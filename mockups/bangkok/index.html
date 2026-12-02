@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1c1d">
+  <title>Christmas in Bangkok · ฉากต้นแบบ</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="experience.js" defer></script>
+</head>
+<body>
+  <header class="site-head">
+    <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">✦</span><span lang="en">Christmas &amp; Happy New Year</span><span class="year">2027</span></a>
+    <span class="prototype">ฉากต้นแบบ · กรุงเทพฯ</span>
+  </header>
+  <main class="layout" id="experience">
+    <section class="stage" id="stage" aria-label="ฉากวัดอรุณและต้นคริสต์มาส">
+      <div class="world" id="world">
+        <img class="scene" id="scene" src="assets/bangkok.webp" alt="ต้นคริสต์มาสบนลานริมน้ำ ตรงข้ามวัดอรุณในยามค่ำ">
+        <div class="anchors" id="anchors"></div>
+      </div>
+      <div class="shade" aria-hidden="true"></div>
+      <div class="scene-tools">
+        <span class="location"><span aria-hidden="true">●</span> กรุงเทพมหานคร</span>
+        <button type="button" id="panel-toggle" class="quiet" aria-controls="panel" aria-expanded="true">ซ่อนแถบ</button>
+      </div>
+      <button type="button" id="back-scene" class="quiet back-scene" hidden>กลับฉากเต็ม</button>
+      <div class="story" id="story">
+        <p class="landmark">วัดอรุณราชวราราม · ริมเจ้าพระยา</p>
+        <h1 lang="en">Christmas<br>in Bangkok</h1>
+        <p class="scene-copy">ฝากคำอวยพรบนกิ่งไม้ในคืนคริสต์มาส</p>
+        <button type="button" id="hero-decorate" class="gold">ประดับต้นคริสต์มาส</button>
+      </div>
+    </section>
+    <aside class="panel" id="panel" aria-label="กิจกรรมกรุงเทพฯ">
+      <nav class="tabs" aria-label="มุมมองกิจกรรม">
+        <button type="button" id="activity-tab" aria-pressed="true">ประดับต้นไม้</button>
+        <button type="button" id="community-tab" aria-pressed="false">คำอวยพร <span id="wish-count" class="count">0</span></button>
+      </nav>
+      <div class="panel-content" id="welcome">
+        <h2>ฝากคำอวยพร<br>ไว้บนต้นไม้</h2>
+        <p>เลือกของประดับหนึ่งชิ้น แล้วหากิ่งที่อยากแขวนในฉากกรุงเทพฯ</p>
+        <div class="sample" aria-hidden="true"><span class="ornament-art cranberry"></span><span class="ornament-art starlight"></span><span class="ornament-art evergreen"></span></div>
+        <button type="button" id="panel-decorate" class="gold wide">เริ่มประดับต้นไม้</button>
+        <p class="fine">ความคืบหน้าในตัวอย่างนี้เก็บในเบราว์เซอร์ของคุณ</p>
+      </div>
+      <form id="decorate" class="panel-content editing" hidden>
+        <h2>ประดับต้นไม้</h2>
+        <fieldset>
+          <legend>เลือกของประดับ</legend>
+          <div class="choices" id="choices"></div>
+        </fieldset>
+        <p class="position-status" id="position-status">เลือกจุดแขวนบนกิ่งไม้ในภาพ</p>
+        <label for="wish-text">คำอวยพร <span id="character-count">0/140</span></label>
+        <textarea id="wish-text" placeholder="เขียนคำอวยพรของคุณ…" maxlength="140" rows="2" required></textarea>
+        <button type="submit" id="hang" class="gold wide" disabled>แขวนคำอวยพร</button>
+      </form>
+      <section id="community" class="panel-content" hidden>
+        <h2>คำอวยพรบนต้นไม้</h2>
+        <p id="empty-wishes">ยังไม่มีคำอวยพรในตัวอย่างนี้</p>
+        <ul id="wish-list" class="wish-list"></ul>
+        <button type="button" id="community-decorate" class="gold wide">ประดับต้นคริสต์มาส</button>
+      </section>
+    </aside>
+  </main>
+  <dialog id="wish-dialog" aria-labelledby="wish-title">
+    <div class="dialog-head"><h2 id="wish-title">คำอวยพร</h2><button type="button" id="close-wish" class="close" aria-label="ปิด">×</button></div>
+    <p id="wish-message"></p>
+  </dialog>
+  <p id="notice" class="notice" role="status" hidden></p>
+</body>
+</html>
