@@ -78,5 +78,29 @@
       </section>
     </nav>
   </dialog>
+  <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-title">
+    <div class="menu-head">
+      <h2 id="share-title">แชร์ฉากกรุงเทพมหานคร</h2>
+      <button id="close-share" class="quiet" type="button">ปิด</button>
+    </div>
+    <p>ผู้ที่มีลิงก์เปิดฉากตัวอย่างได้เมื่อใช้ที่อยู่เดียวกัน</p>
+    <label class="share-field">ลิงก์ตัวอย่าง<input id="share-url" type="url" readonly></label>
+    <div class="surface-actions">
+      <button id="copy-share" class="primary" type="button">คัดลอกลิงก์</button>
+      <button id="native-share" class="quiet" type="button" hidden>แชร์</button>
+    </div>
+    <output id="share-status" role="status"></output>
+  </dialog>
+  <template id="letter-sample">
+    <div class="letter-sample">
+      <div class="envelope" aria-hidden="true"><span></span></div>
+      <button class="primary letter-open" type="button" aria-expanded="false" aria-controls="letter-paper">เปิดซองตัวอย่าง</button>
+      <article id="letter-paper" class="letter-paper" tabindex="-1" hidden>
+        <h3>จดหมายจากซานต้า</h3>
+        <p>ขอให้คริสต์มาสปีนี้อบอุ่น และขอให้ปีใหม่มีเรื่องดี ๆ ให้ยิ้มได้ทุกวัน</p>
+        <button class="quiet letter-close" type="button">ปิดจดหมาย</button>
+      </article>
+    </div>
+  </template>
 </body>
 </html>
