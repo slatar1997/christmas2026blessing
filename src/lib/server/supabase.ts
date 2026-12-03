@@ -1,3 +1,7 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+export const ATTACHMENTS_BUCKET = "attachments";
+
 export interface SupabaseServerConfig {
   url: string;
   secretKey: string;
@@ -12,4 +16,15 @@ export function getSupabaseServerConfig(): SupabaseServerConfig | null {
 
 export function isSupabaseConfigured(): boolean {
   return getSupabaseServerConfig() !== null;
+}
+
+export function getSupabaseAdmin(): SupabaseClient | null {
+  const cfg = getSupabaseServerConfig();
+  if (!cfg) return null;
+  return createClient(cfg.url, cfg.secretKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
 }
