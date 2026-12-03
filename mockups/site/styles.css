@@ -1,0 +1,67 @@
+@font-face{font-family:Thai;src:url(../bangkok/assets/noto-sans-thai.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Christmas;src:url(../bangkok/assets/mountains-of-christmas-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--shell:#10251f;--panel:#173127;--card:#213c31;--gold:#f2c572;--ink:#291a0d;--text:#fff3de;--muted:#ced8c9;--line:#506854;--red:#9b2639;--red-hover:#b43147;font-family:Thai,system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--shell);color:var(--text)}
+button,input{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.home{
+  position:relative;isolation:isolate;min-height:100dvh;display:grid;align-items:center;
+  padding:clamp(1.2rem,6vw,6rem);background:var(--shell);overflow:hidden;
+}
+.home-photo,.home-photo img,.home::after{position:absolute;inset:0;width:100%;height:100%}
+.home-photo img{object-fit:cover;object-position:58% 48%}
+.home::after{content:"";background:linear-gradient(90deg,#10271dde,#10271d63 46%,#10271d00 72%);pointer-events:none}
+.home-content{position:relative;z-index:1;width:min(100%,40rem)}
+.home h1{margin:0 0 1.5rem;font:700 clamp(3rem,7.4vw,6.5rem)/.91 Christmas,Georgia,serif;text-shadow:0 3px 16px #10251f;overflow-wrap:anywhere}
+.home h1 span{color:var(--text)}
+.brand span:first-child{color:var(--gold)}
+.primary,.quiet{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;border-radius:.75rem;padding:.45rem .9rem;font-weight:750}
+.primary{background:var(--gold);color:var(--ink);border:1px solid #f7d28e}
+.home-enter{min-height:3rem;margin-bottom:1.6rem;padding-inline:1.15rem;border:0;border-radius:.4rem;background:var(--red);color:var(--text)}
+.home-enter:hover{background:var(--red-hover)}
+.quiet{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.countdowns{display:flex;flex-wrap:wrap;gap:.65rem 1.75rem}
+.countdowns div{display:grid;gap:.12rem}
+.countdowns span{color:var(--muted);font-size:.76rem}
+.countdowns strong{font-size:.9rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.festival{height:100dvh;display:flex;flex-direction:column}
+.site-bar{display:flex;align-items:center;gap:.7rem;justify-content:space-between;min-height:3.65rem;padding:.42rem clamp(.6rem,3vw,2rem);border-bottom:1px solid var(--line)}
+.brand{font:700 clamp(.98rem,2.4vw,1.35rem) Christmas,Georgia,serif}
+.site-bar h1{margin:0;font-size:clamp(.83rem,2vw,1.04rem);overflow-wrap:anywhere;text-align:center}
+.toolbar{display:flex;gap:.4rem;flex:none}
+.toolbar .quiet{font-size:.84rem;padding-inline:.65rem}
+.menu-trigger{background:var(--red);border-color:#b96871}
+.small-only{display:none}
+.route-stage{flex:1;min-height:0;position:relative}
+.route-stage iframe{display:block;width:100%;height:100%;border:0}
+.scaffold{min-height:100%;height:100%;overflow:auto;display:grid;align-items:start;justify-items:center;padding:clamp(1rem,6vw,4rem);background:linear-gradient(90deg,#0b1b15ec,#0b1b1555 72%),linear-gradient(0deg,#0b1b15b3,transparent 65%),url(../bangkok/assets/bangkok.webp) center/cover}
+.surface{width:min(100%,31rem);background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:clamp(1rem,3.5vw,1.65rem)}
+.surface h2{margin:.65rem 0 .35rem;font-size:clamp(1.35rem,4vw,2rem)}
+.surface p{margin:.35rem 0 1rem;color:var(--muted)}
+.surface-actions{display:flex;flex-wrap:wrap;gap:.45rem}
+.back{display:inline-flex;align-items:center;min-height:2.75rem;color:var(--gold);font-size:.9rem}
+.share-field{display:grid;gap:.35rem;width:100%}
+.share-field input{width:100%;min-height:2.75rem;background:var(--shell);border:1px solid var(--line);border-radius:.6rem;color:var(--text);padding:.4rem .6rem}
+#menu{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(25rem,100vw);max-width:none;padding:1rem 1.1rem 1.2rem;border:1px solid var(--line);border-radius:1rem 0 0 1rem;background:var(--panel);color:var(--text);overflow:auto}
+#menu::backdrop{background:#081711ba}
+.menu-head{display:flex;align-items:center;justify-content:space-between;gap:.7rem}
+.menu-head h2{margin:0;font-size:1.3rem}
+#menu nav section{border-top:1px solid var(--line);margin-top:.75rem;padding-top:.58rem}
+#menu h3{margin:0 .5rem .15rem;color:var(--muted);font-size:.8rem}
+#menu nav a{display:flex;align-items:center;min-height:2.75rem;padding:.3rem .52rem;border-radius:.6rem;font-size:.93rem}
+#menu nav a:hover,#menu nav a[aria-current]{background:var(--card);color:var(--gold)}
+@media(max-width:660px){
+ .home{align-items:end;padding-bottom:max(2.1rem,env(safe-area-inset-bottom))}
+ .home::after{background:linear-gradient(0deg,#10271df7,#10271d9e 33%,#10271d00 68%)}
+ .home-photo img{object-position:50% 40%}
+ .home h1{font-size:clamp(2.7rem,11vw,4.5rem);margin-bottom:1.15rem}
+ .home-enter{margin-bottom:1.15rem}
+ .site-bar h1{max-width:35%;font-size:.82rem}
+ .small-only{display:block}
+ .toolbar .choose{display:none}
+ #menu{inset:auto 0 0;margin:auto 0 0;height:auto;max-height:80dvh;width:100%;border-radius:1.45rem 1.45rem 0 0;padding-bottom:max(1.1rem,env(safe-area-inset-bottom))}
+}

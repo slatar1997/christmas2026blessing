@@ -1,14 +1,14 @@
 ﻿# PROJECT STATUS — Christmas & Happy New Year 2027
 
-Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. [workflow.md](workflow.md) sets the current acceptance criteria. The prior single-player preview provides historical evidence. The new Bangkok pilot is **PENDING** and the separate Supabase project remains **BLOCKED** based on the last recorded access check. Workflow 15 requires the Bangkok pilot to pass and the user to approve it. Public deployment still requires user authorization.
+Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. [workflow.md](workflow.md) sets the current acceptance criteria. The prior single-player preview provides historical evidence. The Bangkok UI mockup is under design review. The integrated Bangkok pilot is **PENDING** and the separate Supabase project remains **BLOCKED** based on the last recorded access check. Workflow 15 requires the Bangkok pilot to pass and the user to approve it. Public deployment still requires user authorization.
 
 ## Implementation checklist
 
 | Workflow | Work and acceptance evidence | Status |
 | --- | --- | --- |
 | 0 | Review instructions and project documents. Inventory source, mockups and fireworks demo. Documentation now defines the Hybrid 2D/2.5D and 3D target. | COMPLETED |
-| 1 | Review layouts, gift flow and responsive states against DESIGN. The legacy design review is complete. Review the new Bangkok scene and decoration layout when prepared. | PENDING |
-| 2 | Create the Next.js App Router, TypeScript, React and Tailwind foundation. Set route structure, server/client boundaries, dependency lockfile, local and Vercel configuration. Run dev, type, lint and production build checks. | COMPLETED |
+| 1 | Review the Bangkok scene mockup, location selector, and gift creator and recipient flows at mobile and desktop widths. See the current design review below. | IN PROGRESS |
+| 2 | Create the Next.js App Router, TypeScript, React and Tailwind foundation. Set route structure, server/client boundaries, dependency lockfile, local and Vercel configuration. Run dev, type, lint and production build checks. The earlier build is recorded below. Its source is required to verify this checkout. | BLOCKED |
 | 3 · System 12 | Create the separate Christmas Supabase project under the existing account. Configure server-only access, versioned migrations, RLS, private image storage, validated uploads, rate limits and idempotency. Verify on the Christmas project. | BLOCKED |
 | 4 | Implement shared controls, two fonts, city shell, desktop edge arrow, mobile activity sheet, focus return, creator and reader layouts, and feedback states. Verify by keyboard and touch. | IN PROGRESS |
 | 4 · Solo city shell | Verify desktop right-edge toggle, mobile bottom sheet, fonts, accessible dialogs and focus return on the single-player city. | COMPLETED |
@@ -26,6 +26,25 @@ Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. 
 | 15 | Expand to 85 locations (8 countries and 77 Thai provinces) after Bangkok satisfies the pilot checklist and receives user approval. Check real landmarks, coordinates, unique IDs, asset rights, responsive composition, links, date and wish behavior. | PENDING |
 | 16 | Run relevant automated and interactive checks, production build and bundle analysis. Deliver functional interactive preview and desktop/mobile screenshots with test results. | PENDING |
 | 17 | Public Vercel release and post-release checks after explicit authorization. | PENDING |
+
+## Current checkout and Workflow 1 design review
+
+This checkpoint extends the Bangkok mockup at base commit `1ebc7e1` with the integrated site, location picker and gift mockups. The Git history available here contains no Next.js App Router source, package manifest or lockfile. The earlier build and the separate fireworks demo are historical evidence. Recover the prior app source before starting Workflow 2 verification and reuse it when available. Confirm the branch or source location with the project owner if it cannot be recovered.
+
+| Workflow 1 deliverable | Evidence or remaining work |
+| --- | --- |
+| Site navigation shell | The [integrated mockup](mockups/site/index.html) starts with the festival landing page and connects the Bangkok scene, location picker, decorating, community wishes and gift prototype. Its menu also exposes the planned entry routes for the Santa letter, snow globe, countdown, public fireworks, effects, sound and sharing. Browser checks covered navigation at 360 and 1440 px. |
+| Bangkok on mobile and desktop | The standalone mockup covers the city, opening and closing the activity panel, branch selection, and writing and reading browser-local wishes. Browser checks covered 320, 390, 768 and 1440 px. The mobile sheet and desktop side drawer are layout references. The user approved the full-screen map and full-bleed Bangkok mockup with automatic CSS snow as the design baseline on 3 Dec 2026. The activity panel starts closed. This approval covers the mockup baseline. |
+| Location selection | The [clickable location mockup](mockups/locations/index.html) covers map and list, 8 countries, 77 Thai provinces, Thai/English/landmark search, empty results, and confirmation into the Bangkok scene. Verified at 360 and 1440 px, including the long name พระนครศรีอยุธยา. Its Canvas basemap and approximate province markers are for design review. Only Bangkok has a scene in this mockup. The production MapLibre integration remains in Workflow 5. |
+| Gift creator and recipient | The [clickable gift mockup](mockups/gifts/index.html) covers wrapping, attachments, preview, a simulated locked and ready recipient, and the opening and replay sequence with a reduced-motion variant. The recipient simulation uses the current browser window. Production sharing and time authorization remain in Workflow 11. |
+| Shared controls and feedback | Bangkok provides a working primary action, tabs, a text field and an empty wish list. The map loading state, fallback list, retry and empty search work in the prototype. The gift mockup has validation and simulated receiver states. Full shared states for the production routes remain pending. |
+
+### Checkpoint · 3 Dec 2026
+
+- Completed in this checkpoint: minimalist festive landing page, unified navigation, map and list with retry, full-bleed Bangkok with automatic CSS snow and browser-local wishes, and the sender/receiver gift mockup.
+- Assets: optimized WebP Christmas-village images for [desktop](mockups/site/assets/christmas-village.webp) and [mobile](mockups/site/assets/christmas-village-portrait.webp), plus the [Bangkok portrait](mockups/bangkok/assets/bangkok-portrait.webp). The Bangkok scene photographs already include the tree and planter. The existing ornament sprite is reused.
+- Verified in Chromium at 360 and 1440 px: responsive home image, festival menu and all 12 destinations, Bangkok confirmation, decorating and community routes, and the mock gift sender and receiver. A mobile check forced the first basemap request to fail, recovered through the list and successful map retry, then confirmed particles fell automatically after entering Bangkok.
+- Pending: Workflow 1 review against all design acceptance states, access to the prior Next.js source for Workflow 2, and a separate Supabase project for Workflow 3. The production Bangkok pilot and approval for geographic expansion remain in Workflows 5–6 and 15. The full suite and production build are scheduled for their workflow gates.
 
 ## Dependencies and decisions
 

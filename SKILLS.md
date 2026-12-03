@@ -17,7 +17,20 @@
 | **UI UX Pro Max** | วางระบบสี ระยะห่าง ฟอนต์ ปุ่ม ฟอร์ม และสถานะการใช้งานตาม DESIGN [ต้นทาง](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | ไม่พบ |
 | **Jakub Krehel Skills** | กำหนดพฤติกรรมแถบกิจกรรม การเลือกตำแหน่งแขวน การซูมฉาก การควบคุมด้วยสัมผัส และสถานะกล่อง [ต้นทาง](https://github.com/jakubkrehel/skills) | ไม่พบ |
 | **improve-animations — Emil Kowalski** | ทบทวนจังหวะเปิดแผง เปลี่ยนขั้น เปิดซองและกล่อง พร้อมทางเลือกสำหรับการลดการเคลื่อนไหว [ต้นทาง](https://github.com/emilkowalski/skills/tree/main/skills/improve-animations) | ไม่พบ |
-| **improve-ui — ibelick** | ตรวจการอ่านภาษาไทย ปุ่ม ฟอร์ม และสถานะบนจอมือถือกับเดสก์ท็อป [ต้นทาง](https://github.com/ibelick/ui-skills/tree/main/skills/improve-ui) | ไม่พบ |
+| **improve-ui — ibelick** | ตรวจการอ่านภาษาไทย ปุ่ม ฟอร์ม และสถานะบนจอมือถือกับเดสก์ท็อป [ต้นทาง](https://github.com/ibelick/skills/tree/main/skills/improve-ui) | ไม่พบ |
+
+### ต้นทางที่อ่านสำหรับ Workflow 1
+
+ตารางนี้บันทึกคู่มือที่อ่านจาก GitHub และเกณฑ์ที่จะใช้ตรวจแบบหน้าเมือง หน้าเลือกสถานที่ และหน้าสร้างกับรับของขวัญ การอ่านต้นทางไม่เปลี่ยนสถานะการติดตั้งสกิล
+
+| คู่มือและรุ่นที่อ่าน | ใช้ตรวจอะไรใน Workflow 1 |
+| --- | --- |
+| [Impeccable](https://github.com/pbakaus/impeccable/tree/33b3a17/.agents/skills/impeccable) | ใช้ Shape เรียงเป้าหมาย ปุ่มหลัก ทางย้อน และสถานะก่อนขึ้นหน้าร่าง ใช้แนวทาง Critique ตรวจหน้าที่เรนเดอร์แล้วตามขนาดจอจริง |
+| [Hallmark](https://github.com/Nutlope/hallmark/tree/04977e1/skills/hallmark) | คงภาพจำ «ไฟอุ่นในคืนหนาว» ใช้สีและฟอนต์จากตัวแปรร่วม และให้ภาพฉาก จุดเด่น และปุ่มหลักมีลำดับสายตาชัด |
+| [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/9ef93c0/.claude/skills/ui-ux-pro-max) | ตรวจพื้นที่แตะอย่างน้อย 44 × 44 พิกเซล จุดโฟกัสที่แผงไม่บัง ข้อความยาว และข้อความผิดพลาดที่อยู่ใกล้ช่องพร้อมทางไปต่อ |
+| [Jakub Krehel Skills](https://github.com/jakubkrehel/skills/tree/672ae44/skills) | ใช้ better-layout จัดกลุ่มและทดสอบจอแคบ ใช้ better-motion กำหนดจังหวะเปิดและหุบ ใช้ state-machine เป็นแนวทดสอบสถานะกล่องด้วยข้อมูลตัวอย่างที่เลือกเปิดดูซ้ำได้ |
+| [improve-animations](https://github.com/emilkowalski/skills/tree/f2a50de/skills/improve-animations) | ตรวจว่าแผงกลับทิศได้ระหว่างเคลื่อน เปิดซองและกล่องตามลำดับ และผู้ใช้โหมดลดการเคลื่อนไหวยังเห็นข้อความสำคัญ |
+| [improve-ui](https://github.com/ibelick/skills/tree/d6b14c3/skills/improve-ui) | เทียบข้อกำหนดใน DESIGN กับหน้าที่แสดงจริงก่อนสรุปสิ่งที่ควรแก้ |
 
 ## การสร้างภาพฉากสมจริง 2D/2.5D
 
@@ -49,3 +62,17 @@
 | **ai-dev-kit** | ทบทวนโค้ดร่วมกับข้อมูล Network และ Performance เพื่อหาเหตุของโหลดช้าและหน่วยความจำเพิ่มเมื่อเปิด–ปิดกิจกรรมหรือสลับฉาก [ต้นทาง](https://github.com/AftabIbrahimKazi/ai-dev-kit) | ไม่พบ |
 
 ใช้คู่มือที่มากับ Next.js รุ่นของโปรเจกต์ตรวจวิธี Lazy Loading และ Bundle Analyzer เมื่อถึงงานพัฒนา ใช้ผลวัดจากมือถือและเดสก์ท็อปตัดสินตามเกณฑ์ของฉากกรุงเทพฯ
+
+### ต้นทางที่อ่านสำหรับ Workflow 2–16
+
+อ่านคู่มือหลักและส่วนอ้างอิงที่เกี่ยวข้องกับโครงการจากต้นทางในตารางนี้ รวมกับตาราง Workflow 1 แล้วครอบคลุมครบ 13 รายการของโครงการ เกณฑ์เฉพาะของเว็บใช้ตาม `workflow.md` และ `DESIGN.md`.
+
+| คู่มือและรุ่นที่อ่าน | ใช้กับช่วงไหน |
+| --- | --- |
+| [3D-Experiences](https://github.com/HardikCoder45/3D-Experiences/tree/32b0362) | **Workflow 9, 14, 16** วางขอบเขต Canvas และกล้องสำหรับลูกแก้ว ตรวจ GLB และขนาดเท็กซ์เจอร์ เตรียมภาพสำรองกับข้อความที่อ่านได้ และวัดบนมือถือ |
+| [Threejs Awesome Graphics Agent Skills](https://github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills/tree/3bd9528/skills) | **Workflow 9, 13–14** อ่าน procedural VFX, lighting, atmosphere, optics และ visual validation ใช้คิวกับอายุอนุภาคที่กำหนดได้ ใช้พูลสำหรับประกายและหางพลุ และตรวจว่าเอฟเฟกต์ยังอ่านออกเมื่อปิด bloom |
+| [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills/tree/8cbda8b/skills) | **Workflow 9, 13–14, 16** อ่าน graphics builder, gameplay systems, VFX builder, debug profiler และ QA release ใช้กล้องและวัสดุที่เข้ากับลูกแก้ว ตรวจการลากและหมุนจริง และวัดช่วงเขย่าหรือเล่นพลุพร้อมตรวจการคืนทรัพยากร |
+| [Vercel React Best Practices](https://github.com/vercel-labs/agent-skills/tree/5a37a63/skills/react-best-practices) | **Workflow 2, 4–5, 16** ส่งเฉพาะข้อมูลที่ Client Components ใช้ เปิดแผนที่หรือ 3D แล้วจึงโหลดโมดูล ให้อินพุตถี่อย่างการลากอยู่ในขอบเขตที่ไม่ทำให้ทั้งฉากเรนเดอร์ใหม่ |
+| [improve-react](https://github.com/millionco/react-doctor/tree/04648c5/skills/improve-react) | **Workflow 4, 12, 16** ใช้ผลตรวจและ Profiler เทียบการกรอกฟอร์ม เคาท์ดาวน์ และเปลี่ยนฉากก่อนสรุปจุดที่ควรแก้ โดยให้น้ำหนักกับหน้าที่ถูกเรียกใช้บ่อย |
+| [next-bundle-optimizer](https://github.com/vercel/next.js/tree/822a20a8b16a1f36d78f89c6039a8732c063390a/skills/next-bundle-optimizer) | **Workflow 2, 5, 16** ตรวจรุ่น Next.js ก่อนใช้ Analyzer เก็บ snapshot คนละชื่อก่อนและหลัง ไล่เส้นทาง import ที่ทำให้โหลดโมดูลใหญ่ และยืนยันเวลาโหลดจริงจาก Network |
+| [ai-dev-kit / perf-audit](https://github.com/AftabIbrahimKazi/ai-dev-kit/blob/1c98e1b/skills/workflow/perf-audit.md) | **Workflow 5, 14, 16** ใช้คู่มือ `perf-audit` ของคลังนี้กับขนาดไฟล์ ลำดับการโหลด และเวลาเฟรม วัดก่อนและหลังในสถานการณ์เดียวกัน รวมถึงหน่วยความจำเมื่อสลับฉาก |

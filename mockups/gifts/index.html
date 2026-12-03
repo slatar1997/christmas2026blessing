@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10251f">
+  <title>กล่องของขวัญ · Christmas &amp; Happy New Year 2027</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="experience.js" defer></script>
+</head>
+<body>
+  <header class="site-head">
+    <span class="brand" lang="en">Christmas &amp; Happy New Year <span>2027</span></span>
+    <span class="mockup-label">ต้นแบบของขวัญ</span>
+  </header>
+  <main class="layout">
+    <section class="stage" aria-label="ภาพกล่องของขวัญ">
+      <p class="scene-title" lang="en">Christmas<br><span>in Bangkok</span></p>
+      <div id="gift" class="gift" data-shape="square" data-paper="cranberry" data-ribbon="gold" role="img" aria-label="กล่องของขวัญแบบที่เลือก">
+        <div class="gift-body"></div><div class="gift-lid"></div><div class="gift-bow"></div>
+      </div>
+      <div class="stage-note" id="stage-note">ตัวอย่างกล่อง</div>
+    </section>
+    <section class="workshop" id="creator" aria-labelledby="creator-title">
+      <h1 id="creator-title">สร้างกล่องของขวัญ</h1>
+      <ol class="steps" aria-label="ขั้นตอนสร้างของขวัญ">
+        <li aria-current="step">แต่งกล่อง</li><li>เลือกของข้างใน</li><li>ดูตัวอย่าง</li>
+      </ol>
+      <form id="gift-form" novalidate>
+        <section class="step" id="step-wrap" aria-labelledby="wrap-title">
+          <h2 id="wrap-title" tabindex="-1">แต่งกล่อง</h2>
+          <fieldset>
+            <legend>ทรงกล่อง</legend>
+            <div class="choices">
+              <label><input type="radio" name="shape" value="square" checked><span>ทรงสูง</span></label>
+              <label><input type="radio" name="shape" value="wide"><span>ทรงกว้าง</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>สีกระดาษ</legend>
+            <div class="choices">
+              <label><input type="radio" name="paper" value="cranberry" checked><span class="swatch cranberry">แดงเบอร์รี</span></label>
+              <label><input type="radio" name="paper" value="fir"><span class="swatch fir">เขียวสน</span></label>
+              <label><input type="radio" name="paper" value="cream"><span class="swatch cream">ครีม</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>สีริบบิ้น</legend>
+            <div class="choices">
+              <label><input type="radio" name="ribbon" value="gold" checked><span class="swatch gold">ทอง</span></label>
+              <label><input type="radio" name="ribbon" value="ivory"><span class="swatch ivory">งาช้าง</span></label>
+              <label><input type="radio" name="ribbon" value="red"><span class="swatch red">แดง</span></label>
+            </div>
+          </fieldset>
+        </section>
+        <section class="step" id="step-fill" aria-labelledby="fill-title" hidden>
+          <h2 id="fill-title" tabindex="-1">เลือกของข้างใน</h2>
+          <label class="field">ชื่อบนฟ้า<input id="sky-name" maxlength="40" placeholder="ชื่อคนที่อยากให้เห็นบนฟ้า"></label>
+          <label class="field">คำอวยพร<textarea id="wish" rows="3" maxlength="200" placeholder="เขียนสิ่งที่อยากบอก"></textarea></label>
+          <label class="field">แนบรูป<input id="photo" type="file" accept="image/*" aria-describedby="photo-error"></label>
+          <p class="error" id="photo-error" role="alert" hidden></p>
+          <label class="field">แนบลิงก์เพลง<input id="song" type="url" inputmode="url" placeholder="https://…" aria-describedby="song-help"></label>
+          <p class="hint" id="song-help">ลองฟังได้เมื่อเป็นลิงก์ไฟล์เสียงโดยตรง</p>
+          <div class="inline"><button class="quiet" id="play-song" type="button">ฟังตัวอย่าง</button><audio id="song-player" controls preload="none" hidden></audio></div>
+          <p class="error" id="song-error" role="alert" hidden></p>
+          <fieldset class="attachments">
+            <legend>แนบของจากกิจกรรม</legend>
+            <label><input id="letter" type="checkbox"> จดหมายซานต้าตัวอย่าง</label>
+            <label><input id="globe" type="checkbox"> ลูกแก้วหิมะตัวอย่าง</label>
+          </fieldset>
+        </section>
+        <section class="step" id="step-review" aria-labelledby="review-title" hidden>
+          <h2 id="review-title" tabindex="-1">ดูตัวอย่าง</h2>
+          <dl id="review-data"></dl>
+          <button class="quiet" id="preview-fireworks" type="button" hidden>ดูตัวอย่างพลุ</button>
+          <fieldset>
+            <legend>ตั้งวันเปิด</legend>
+            <div class="choices">
+              <label><input type="radio" name="release" value="instant" checked><span>เปิดได้ทันที</span></label>
+              <label><input type="radio" name="release" value="scheduled"><span>เลือกวันที่</span></label>
+            </div>
+            <label id="day-field" class="field" hidden>วันที่เปิดตามเวลาไทย<input id="open-day" type="date" max="2027-01-01" value="2027-01-01" aria-describedby="day-error"></label>
+            <p class="error" id="day-error" role="alert" hidden></p>
+          </fieldset>
+        </section>
+        <div class="actions">
+          <button class="quiet" id="back" type="button" hidden>ย้อนกลับ</button>
+          <button class="primary" id="next" type="submit">เลือกของข้างใน</button>
+        </div>
+      </form>
+      <section id="share" class="share" aria-labelledby="share-title" hidden>
+        <h2 id="share-title">พร้อมลองเปิดของขวัญ</h2>
+        <p>ลิงก์ตัวอย่างใช้กับกล่องที่สร้างในหน้าต่างนี้</p>
+        <div class="actions"><button class="quiet" id="copy" type="button">คัดลอกลิงก์ตัวอย่าง</button><a class="primary" href="#receive">ดูฝั่งผู้รับ</a></div>
+        <output id="copy-status" role="status"></output>
+      </section>
+    </section>
+    <section class="workshop receiver" id="receiver" aria-labelledby="receiver-title" hidden>
+      <h1 id="receiver-title" tabindex="-1">ของขวัญถึงคุณแล้ว</h1>
+      <p id="receive-status" aria-live="polite"></p>
+      <button class="primary" id="open-gift" type="button">เปิดของขวัญ</button>
+      <section id="contents" hidden aria-labelledby="contents-title">
+        <h2 id="contents-title" tabindex="-1">ของข้างใน</h2>
+        <p class="recipient-name" id="received-name"></p><p class="recipient-wish" id="received-wish"></p>
+        <img id="received-photo" alt="รูปที่ผู้ส่งแนบมา" hidden>
+        <audio id="received-song" controls preload="none" hidden></audio><a id="received-link" target="_blank" rel="noopener" hidden>เปิดลิงก์เพลง</a>
+        <details id="received-letter" hidden><summary>เปิดจดหมายซานต้า</summary><p>ขอให้มีความสุขในทุกวัน แล้วเจอกันปีใหม่นะ</p></details>
+        <details id="received-globe" hidden><summary>ดูลูกแก้วหิมะ</summary><p>ตัวอย่างของแนบจากกิจกรรมลูกแก้วหิมะ</p></details>
+        <button type="button" class="quiet" id="replay" hidden>เล่นพลุข้อความซ้ำ</button>
+      </section>
+      <details class="simulation" id="simulation">
+        <summary>ทดสอบสถานะกล่อง</summary>
+        <button class="quiet" id="simulate-ready" type="button">จำลองถึงวันเปิด</button>
+      </details>
+      <a class="back-link" href="#create">← กลับหน้าสร้างกล่อง</a>
+    </section>
+  </main>
+  <dialog id="fireworks" aria-labelledby="fireworks-title">
+    <h2 id="fireworks-title" class="visually-hidden">พลุข้อความ</h2>
+    <div class="sparks" aria-hidden="true"></div>
+    <p id="fireworks-message" class="fireworks-message" aria-live="polite"></p>
+    <div class="actions"><button class="quiet" id="skip-fireworks" type="button">ข้ามไปดูของข้างใน</button></div>
+  </dialog>
+</body>
+</html>

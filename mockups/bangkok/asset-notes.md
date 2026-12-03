@@ -9,3 +9,9 @@ Use case: photorealistic-natural. Asset type: a single landscape photographic sc
 ## Ornaments
 
 Use case: product-mockup. Asset type: four isolated photoreal Christmas tree ornaments in a precisely arranged 2x2 square sprite sheet on genuine transparent background for an interactive website mockup. Each photo exactly centered in its quadrant with margins and no intersection, same relative size; narrow hanging brass string/hook attached and fully visible. Top left a cranberry red blown-glass sphere with fine ribbed reflections. Top right a champagne-gold five-point beveled metal star. Bottom left a deep emerald ribbed glass teardrop finial. Bottom right a champagne-bronze classic bell with an oxblood red ribbon. Warm soft holiday highlights from top left, physically realistic materials, clean edged alpha, no objects other than exactly those four ornaments. No text, ground, stand, casting floor shadows, or colored background.
+
+## Portrait scene
+
+The portrait WebP is a separate ImageGen composition based on the landscape scene. The prang and the tree sit closer together horizontally so a cover crop can retain both. The portrait uses its own branch coordinates for the same saved ornament slots.
+
+The mockup hangs five starter ornaments from the sprite sheet. These decorations have no wish or count. A saved ornament replaces the starter decoration at its branch.

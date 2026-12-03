@@ -1,0 +1,145 @@
+const byId = (id) => document.getElementById(id);
+const menu = byId("menu");
+const frames = {
+  scene: { element: byId("scene-frame"), source: "../bangkok/index.html" },
+  map: { element: byId("map-frame"), source: "../locations/index.html" },
+  gift: { element: byId("gift-frame"), source: "../gifts/index.html" },
+};
+const routes = {
+  scene: { title: "ฉากกรุงเทพมหานคร", frame: "scene", mode: "scene" },
+  map: { title: "เลือกสถานที่", frame: "map" },
+  tree: { title: "ประดับต้นคริสต์มาส", frame: "scene", mode: "decorate" },
+  wishes: { title: "ชุมชนคำอวยพร", frame: "scene", mode: "community" },
+  gift: { title: "กล่องของขวัญ", frame: "gift" },
+  letter: { title: "เขียนจดหมายซานต้า", copy: "เส้นทางของจดหมายคือ เลือกกระดาษและซอง → เขียน → ดูตัวอย่าง → แชร์หรือแนบในกล่อง", links: [["ไปที่กล่องของขวัญ", "gift"]] },
+  globe: { title: "สร้างลูกแก้วหิมะ", copy: "เส้นทางของลูกแก้วคือ เลือกฐานและวัตถุ → จัดวาง → หมุนดูและเขย่า → แชร์หรือแนบในกล่อง", links: [["ไปที่กล่องของขวัญ", "gift"]] },
+  countdown: { title: "เคาท์ดาวน์พร้อมกัน", copy: "ตัวอย่างนับถอยหลังตามเวลาไทย", countdown: true, links: [["ชวนเพื่อนเข้าฉาก", "share"], ["ไปที่โชว์พลุ", "fireworks"]] },
+  fireworks: { title: "โชว์พลุปีใหม่ 2027", copy: "กำหนดเริ่ม 1 มกราคม 2027 เวลา 00:00 น. ตามเวลาไทย ระยะเวลา 120 วินาที", links: [["กลับไปดูเคาท์ดาวน์", "countdown"]] },
+  effects: { title: "หิมะและเอฟเฟกต์", copy: "เปิดหรือปิดหิมะได้ด้วยปุ่มหิมะในฉากกรุงเทพฯ", links: [["เปิดฉากกรุงเทพฯ", "scene"]] },
+  sound: { title: "เพลงและเสียง", copy: "หน้านี้เป็นตำแหน่งตัวควบคุมเพลงและเสียงของฉาก ในเดโม่ของขวัญลองเล่นลิงก์ไฟล์เสียงได้", links: [["ไปที่กล่องของขวัญ", "gift"]] },
+  share: { title: "แชร์ลิงก์ฉาก", copy: "ตัวอย่างลิงก์เปิดฉากกรุงเทพฯ ในเดโม่นี้", share: true },
+};
+const deadlines = {
+  christmas: Date.parse("2026-12-25T00:00:00+07:00"),
+  "new-year": Date.parse("2027-01-01T00:00:00+07:00"),
+};
+let activeRoute;
+let previousRoute;
+let requestedSceneMode = "scene";
+
+function tick() {
+  document.querySelectorAll("[data-countdown]").forEach((target) => {
+    let seconds = Math.max(0, Math.floor((deadlines[target.dataset.countdown] - Date.now()) / 1000));
+    if (seconds === 0) {
+      target.textContent = "ถึงกำหนดแล้ว";
+      return;
+    }
+    const days = Math.floor(seconds / 86400);
+    seconds %= 86400;
+    const clock = [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60]
+      .map((value) => String(value).padStart(2, "0")).join(":");
+    target.textContent = `${days} วัน ${clock}`;
+  });
+}
+
+function sendSceneMode() {
+  frames.scene.element.contentWindow?.postMessage({ type: "festival:scene-mode", mode: requestedSceneMode }, "*");
+}
+
+function showFrame(id) {
+  const { element, source } = frames[id];
+  if (!element.hasAttribute("src") && !element.hasAttribute("srcdoc")) {
+    if (typeof bundledPages !== "undefined") element.srcdoc = bundledPages[id];
+    else element.src = source;
+  }
+  element.hidden = false;
+}
+
+function showScaffold(route) {
+  byId("scaffold").hidden = false;
+  byId("scaffold-title").textContent = route.title;
+  byId("scaffold-copy").textContent = route.copy;
+  const actions = byId("scaffold-actions");
+  actions.replaceChildren();
+  if (route.countdown) actions.append(byId("home").querySelector(".countdowns").cloneNode(true));
+  for (const [label, target] of route.links ?? []) {
+    const link = document.createElement("a");
+    link.className = "quiet";
+    link.href = "#" + target;
+    link.textContent = label;
+    actions.append(link);
+  }
+  if (route.share) {
+    const label = document.createElement("label");
+    label.className = "share-field";
+    label.textContent = "ลิงก์ตัวอย่าง";
+    const input = document.createElement("input");
+    input.readOnly = true;
+    input.value = new URL("#scene", location.href).href;
+    label.append(input);
+    const button = document.createElement("button");
+    button.className = "quiet";
+    button.type = "button";
+    button.textContent = "คัดลอกลิงก์";
+    const status = document.createElement("output");
+    status.setAttribute("role", "status");
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(input.value);
+        status.textContent = "คัดลอกแล้ว";
+      } catch {
+        input.select();
+        status.textContent = "เลือกลิงก์แล้ว คัดลอกจากช่องได้เลย";
+      }
+    });
+    actions.append(label, button, status);
+  }
+  tick();
+}
+
+function render(focus = true) {
+  const key = location.hash.slice(1);
+  const route = Object.hasOwn(routes, key) ? routes[key] : null;
+  if (menu.open) menu.close();
+  byId("home").hidden = Boolean(route);
+  byId("festival").hidden = !route;
+  for (const { element } of Object.values(frames)) element.hidden = true;
+  byId("scaffold").hidden = true;
+  previousRoute = activeRoute;
+  activeRoute = route ? key : "home";
+  if (!route) {
+    if (focus) byId("home").querySelector(".home-enter").focus({ preventScroll: true });
+    return;
+  }
+  byId("route-name").textContent = route.title;
+  menu.querySelectorAll("nav a").forEach((link) => {
+    if (link.hash === location.hash) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  if (route.frame === "scene") requestedSceneMode = route.mode;
+  if (route.frame) showFrame(route.frame);
+  else showScaffold(route);
+  if (route.frame === "scene" && previousRoute !== activeRoute) sendSceneMode();
+  if (focus) byId("route-name").focus({ preventScroll: true });
+}
+
+frames.scene.element.addEventListener("load", sendSceneMode);
+byId("open-menu").addEventListener("click", () => menu.showModal());
+byId("close-menu").addEventListener("click", () => menu.close());
+menu.addEventListener("click", (event) => {
+  if (event.target.closest("nav a")) menu.close();
+  else if (event.target === menu) {
+    const bounds = menu.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientY < bounds.top) menu.close();
+  }
+});
+
+window.addEventListener("message", ({ source, data }) => {
+  if (source === frames.map.element.contentWindow && data?.type === "festival:open-bangkok") location.hash = "scene";
+  if (source === frames.scene.element.contentWindow && data?.type === "festival:route"
+    && ["scene", "tree", "wishes", "gift", "letter", "fireworks", "map"].includes(data.route)) location.hash = data.route;
+});
+window.addEventListener("hashchange", () => render());
+render(false);
+tick();
+setInterval(tick, 1000);

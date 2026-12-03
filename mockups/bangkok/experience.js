@@ -7,9 +7,22 @@ const catalog = [
   { id: "bell", label: "กระดิ่ง" },
 ];
 
+const festiveOrnaments = {
+  0: "starlight",
+  2: "cranberry",
+  4: "bell",
+  5: "cranberry",
+  7: "evergreen",
+};
+
 const sceneConfig = {
   locationId: "bangkok",
   treeCenter: { x: .655, y: .51 },
+  portraitTreeCenter: { x: .655, y: .57 },
+  portraitAnchorPoints: [
+    [.635, .47], [.687, .50], [.606, .525], [.655, .545],
+    [.722, .56], [.58, .59], [.672, .625], [.728, .647],
+  ],
   anchorPoints: [
     { x: .63, y: .36, masked: true },
     { x: .68, y: .43, masked: false },
@@ -29,14 +42,15 @@ const scene = byId("scene");
 const draft = byId("wish-text");
 const dialog = byId("wish-dialog");
 const anchorLayer = byId("anchors");
+const activityDrawer = byId("activity-drawer");
 const choiceList = byId("choices");
 
 let mode = "scene";
 let selectedOrnament = catalog[0].id;
 let selectedAnchor = null;
-let panelVisible = true;
 let wishes = readWishes();
 let noticeTimeout;
+const mobileLayout = matchMedia("(max-width: 760px)");
 
 function readWishes() {
   try {
@@ -67,30 +81,44 @@ function setGeometry() {
   const masterHeight = scene.naturalHeight;
   world.style.width = masterWidth + "px";
   world.style.height = masterHeight + "px";
-  world.style.setProperty("--ornament-size", Math.round(masterHeight * .098) + "px");
+  const portrait = masterWidth < masterHeight;
+  world.style.setProperty("--ornament-size", Math.round(masterHeight * (portrait ? .061 : .098)) + "px");
+  for (const [index, button] of [...anchorLayer.children].entries()) {
+    const point = sceneConfig.anchorPoints[index];
+    const [x, y] = portrait ? sceneConfig.portraitAnchorPoints[index] : [point.x, point.y];
+    button.style.setProperty("--x", x * 100 + "%");
+    button.style.setProperty("--y", y * 100 + "%");
+  }
 
+  const editing = mode === "decorate";
+  const drawerOpen = editing && activityDrawer.open;
+  const mobile = mobileLayout.matches;
+  const availableWidth = drawerOpen && !mobile ? width - activityDrawer.offsetWidth : width;
+  const availableHeight = drawerOpen && mobile ? height - activityDrawer.offsetHeight : height;
+  const targetX = availableWidth * (drawerOpen && !mobile ? .68 : .5);
+  const targetY = availableHeight * (drawerOpen ? (mobile ? .60 : .57) : .52);
+  const treeCenter = portrait ? sceneConfig.portraitTreeCenter : sceneConfig.treeCenter;
+  const focus = editing ? treeCenter : { x: .47, y: portrait ? .56 : .5 };
   const cover = Math.max(width / masterWidth, height / masterHeight);
-  const editScale = Math.max(cover, height / (masterHeight * .76), width / (masterWidth * .78));
-  const scale = mode === "decorate" ? editScale : cover;
-  const focus = mode === "decorate" ? sceneConfig.treeCenter : { x: .525, y: .5 };
-  const left = Math.max(width - masterWidth * scale, Math.min(0, width * .5 - focus.x * masterWidth * scale));
-  const top = Math.max(height - masterHeight * scale, Math.min(0, height * .5 - focus.y * masterHeight * scale));
-  world.style.transform = "translate(" + left + "px," + top + "px) scale(" + scale + ")";
-}
-
-function setPanel(visible) {
-  panelVisible = visible;
-  byId("panel").hidden = !visible;
-  byId("experience").classList.toggle("panel-hidden", !visible);
-  byId("panel-toggle").setAttribute("aria-expanded", String(visible));
-  byId("panel-toggle").textContent = visible ? "ซ่อนแถบ" : "แสดงแถบ";
+  const scale = editing ? Math.max(
+    cover * 1.17,
+    (width - targetX) / (masterWidth * (1 - focus.x)),
+    (height - targetY) / (masterHeight * (1 - focus.y)),
+  ) : cover;
+  const left = Math.max(width - masterWidth * scale, Math.min(0, targetX - focus.x * masterWidth * scale));
+  const top = Math.max(height - masterHeight * scale, Math.min(0, targetY - focus.y * masterHeight * scale));
+  const wasPositioned = Boolean(world.style.transform);
+  world.style.transform = `translate(${left}px,${top}px) scale(${scale})`;
+  if (!wasPositioned) requestAnimationFrame(() => world.classList.add("is-positioned"));
 }
 
 function setMode(next) {
   mode = next;
   const editing = mode === "decorate";
   const community = mode === "community";
-  if (editing || community) setPanel(true);
+  byId("experience").dataset.mode = mode;
+  byId("panel").scrollTop = 0;
+  if (editing || community) activityDrawer.open = true;
   stage.classList.toggle("in-editor", editing);
   byId("story").hidden = editing;
   byId("back-scene").hidden = !editing;
@@ -121,12 +149,10 @@ function buildChoices() {
 }
 
 function buildAnchors() {
-  sceneConfig.anchorPoints.forEach((point, index) => {
+  sceneConfig.anchorPoints.forEach((_, index) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "anchor";
-    button.style.setProperty("--x", point.x * 100 + "%");
-    button.style.setProperty("--y", point.y * 100 + "%");
     button.addEventListener("click", () => {
       if (mode === "decorate") {
         selectedAnchor = index;
@@ -154,7 +180,9 @@ function drawAnchors() {
     button.setAttribute("aria-label", editing ? "เลือกกิ่ง " + (index + 1) : "อ่านคำอวยพร กิ่ง " + (index + 1));
     if (editing) button.setAttribute("aria-pressed", String(selected));
     else button.removeAttribute("aria-pressed");
-    const art = selected ? selectedOrnament : wish?.ornament;
+    const decoration = !selected && !wish && festiveOrnaments[index];
+    button.classList.toggle("has-decoration", Boolean(decoration));
+    const art = selected ? selectedOrnament : wish?.ornament ?? decoration;
     button.replaceChildren(...(art ? [ornamentArt(art, point.masked && !selected)] : []));
   }
 }
@@ -173,6 +201,7 @@ function renderForm() {
 function renderWishes() {
   const list = byId("wish-list");
   byId("wish-count").textContent = wishes.length;
+  byId("sheet-wish-count").textContent = wishes.length;
   byId("empty-wishes").hidden = wishes.length > 0;
   list.replaceChildren();
   for (const wish of [...wishes].reverse()) {
@@ -214,7 +243,7 @@ byId("decorate").addEventListener("submit", (event) => {
   selectedAnchor = null;
   renderWishes();
   setMode("scene");
-  byId("hero-decorate").focus({ preventScroll: true });
+  byId(mobileLayout.matches && activityDrawer.open ? "panel-decorate" : "hero-decorate").focus({ preventScroll: true });
   notify(stored ? "แขวนคำอวยพรแล้ว" : "แขวนแล้วในหน้านี้ เบราว์เซอร์ไม่พร้อมบันทึกเมื่อปิดหน้า");
 });
 
@@ -230,17 +259,145 @@ byId("activity-tab").addEventListener("click", () => {
   if (mode === "community") setMode("scene");
 });
 byId("community-tab").addEventListener("click", () => setMode("community"));
-byId("panel-toggle").addEventListener("click", () => setPanel(!panelVisible));
+byId("sheet-read-wishes").addEventListener("click", () => {
+  setMode("community");
+  byId("community-tab").focus({ preventScroll: true });
+});
+
+const panelToggle = byId("panel-toggle");
+let gesture = null;
+let suppressGestureClick = false;
+
+activityDrawer.addEventListener("toggle", setGeometry);
+
+panelToggle.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  const vertical = mobileLayout.matches;
+  gesture = { id: event.pointerId, vertical, start: vertical ? event.clientY : event.clientX };
+  suppressGestureClick = false;
+});
+
+window.addEventListener("pointerup", (event) => {
+  if (gesture?.id !== event.pointerId) return;
+  const position = gesture.vertical ? event.clientY : event.clientX;
+  const distance = position - gesture.start;
+  gesture = null;
+  if (Math.abs(distance) < 28) return;
+  suppressGestureClick = true;
+  activityDrawer.open = distance < 0;
+});
+
+window.addEventListener("pointercancel", (event) => {
+  if (gesture?.id === event.pointerId) gesture = null;
+});
+
+panelToggle.addEventListener("click", (event) => {
+  if (suppressGestureClick && event.detail > 0) event.preventDefault();
+  suppressGestureClick = false;
+});
 byId("back-scene").addEventListener("click", () => {
   setMode("scene");
-  byId("hero-decorate").focus({ preventScroll: true });
+  byId(mobileLayout.matches && activityDrawer.open ? "panel-decorate" : "hero-decorate").focus({ preventScroll: true });
 });
 byId("close-wish").addEventListener("click", () => dialog.close());
 draft.addEventListener("input", renderForm);
 scene.addEventListener("load", setGeometry);
+mobileLayout.addEventListener("change", setGeometry);
 new ResizeObserver(setGeometry).observe(stage);
 
 buildChoices();
 buildAnchors();
 renderWishes();
 setMode("scene");
+
+function startSnow() {
+  const snow = byId("snow");
+  const toggle = byId("snow-toggle");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const flakes = document.createDocumentFragment();
+  for (let index = 0; index < 84; index++) {
+    const close = index % 4 === 0;
+    const flake = document.createElement("span");
+    const duration = close ? 6 + Math.random() * 4 : 10 + Math.random() * 8;
+    const progress = ((index * .61803398875) % 1);
+    const direction = index % 2 === 0 ? 1 : -1;
+    flake.className = "snow-flake";
+    flake.style.setProperty("--x", `${3 + Math.random() * 94}%`);
+    flake.style.setProperty("--size", `${close ? 3.3 + Math.random() * 2.5 : 1.8 + Math.random() * 1.65}px`);
+    flake.style.setProperty("--alpha", close ? .74 + Math.random() * .21 : .49 + Math.random() * .3);
+    flake.style.setProperty("--duration", `${duration}s`);
+    flake.style.setProperty("--delay", `${-progress * duration}s`);
+    flake.style.setProperty("--sway", `${direction * (10 + Math.random() * 18)}px`);
+    flake.style.setProperty("--drift", `${direction * (-12 + Math.random() * 20)}px`);
+    flake.style.setProperty("--end", `${direction * (22 + Math.random() * 36)}px`);
+    flakes.append(flake);
+  }
+  snow.append(flakes);
+
+  let visible = false;
+  let preference;
+  function updatePlayback() {
+    const enabled = preference ?? !reducedMotion.matches;
+    snow.hidden = !enabled;
+    snow.classList.toggle("is-playing", enabled && visible && !document.hidden);
+    toggle.setAttribute("aria-pressed", String(enabled));
+    toggle.title = enabled ? "ปิดหิมะ" : "เปิดหิมะ";
+  }
+
+  toggle.addEventListener("click", () => {
+    preference = snow.hidden;
+    updatePlayback();
+  });
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    updatePlayback();
+  }).observe(stage);
+  reducedMotion.addEventListener("change", updatePlayback);
+  document.addEventListener("visibilitychange", updatePlayback);
+  updatePlayback();
+  toggle.hidden = false;
+}
+
+startSnow();
+
+if (window.name === "festival-scene" && window.parent !== window) {
+  document.body.classList.add("embedded");
+  const routes = { scene: "scene", decorate: "tree", community: "wishes" };
+  const postRoute = (route) => window.parent.postMessage({ type: "festival:route", route }, "*");
+  const current = document.querySelector(".scene-tools .location");
+  const locationButton = document.createElement("button");
+  locationButton.type = "button";
+  locationButton.className = current.className;
+  locationButton.textContent = "กรุงเทพมหานคร";
+  locationButton.setAttribute("aria-label", "เปลี่ยนสถานที่");
+  locationButton.addEventListener("click", () => postRoute("map"));
+  current.replaceWith(locationButton);
+  document.querySelectorAll(".sheet-activities li").forEach((item, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.append(...item.childNodes);
+    button.addEventListener("click", () => postRoute(["gift", "letter", "fireworks"][index]));
+    item.append(button);
+  });
+  document.querySelector(".sheet-activities").setAttribute("aria-label", "กิจกรรมเทศกาล");
+
+  window.addEventListener("message", ({ source, data }) => {
+    if (source === window.parent && data?.type === "festival:scene-mode" && Object.hasOwn(routes, data.mode)) {
+      if (mode !== data.mode) setMode(data.mode);
+      if (data.mode === "scene") activityDrawer.open = false;
+    }
+  });
+  for (const id of ["hero-decorate", "panel-decorate", "community-decorate"]) {
+    byId(id).addEventListener("click", () => postRoute(routes.decorate));
+  }
+  for (const id of ["community-tab", "sheet-read-wishes"]) {
+    byId(id).addEventListener("click", () => postRoute(routes.community));
+  }
+  byId("back-scene").addEventListener("click", () => postRoute(routes.scene));
+  byId("activity-tab").addEventListener("click", () => {
+    if (mode === "scene") postRoute(routes.scene);
+  });
+  byId("decorate").addEventListener("submit", () => {
+    if (mode === "scene") postRoute(routes.scene);
+  });
+}

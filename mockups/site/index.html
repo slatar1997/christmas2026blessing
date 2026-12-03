@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#142d22">
+  <title>Christmas &amp; Happy New Year 2027</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="experience.js" defer></script>
+</head>
+<body>
+  <main id="home" class="home">
+    <picture class="home-photo">
+      <source media="(max-width: 660px)" srcset="assets/christmas-village-portrait.webp">
+      <img src="assets/christmas-village.webp" alt="ซานตาคลอสบนรถเลื่อนที่กวางเรนเดียร์ลากเหนือหมู่บ้านหิมะ" fetchpriority="high">
+    </picture>
+    <div class="home-content">
+      <h1 lang="en">Christmas &amp;<br>Happy New Year <span>2027</span></h1>
+      <a class="primary home-enter" href="#scene">เข้าสู่เทศกาล</a>
+      <div class="countdowns" aria-label="นับถอยหลังตามเวลาไทย">
+        <div><span>คริสต์มาส</span><strong data-countdown="christmas">—</strong></div>
+        <div><span>ปีใหม่</span><strong data-countdown="new-year">—</strong></div>
+      </div>
+    </div>
+  </main>
+  <div id="festival" class="festival" hidden>
+    <header class="site-bar">
+      <a class="brand" href="#home" aria-label="กลับหน้าแรก"><span aria-hidden="true">✦</span><span lang="en">Christmas &amp; New Year<br class="small-only"> 2027</span></a>
+      <h1 id="route-name" tabindex="-1">ฉากกรุงเทพมหานคร</h1>
+      <div class="toolbar">
+        <a class="quiet choose" href="#map">เลือกสถานที่</a>
+        <button id="open-menu" type="button" class="quiet menu-trigger" aria-haspopup="dialog" aria-controls="menu">เมนู</button>
+      </div>
+    </header>
+    <main class="route-stage" id="route-stage" aria-labelledby="route-name">
+      <iframe id="scene-frame" name="festival-scene" title="ฉากและกิจกรรมกรุงเทพมหานคร" hidden></iframe>
+      <iframe id="map-frame" name="festival-map" title="เลือกประเทศหรือจังหวัดไทย" hidden></iframe>
+      <iframe id="gift-frame" name="festival-gift" title="ตัวอย่างสร้างและเปิดของขวัญ" hidden></iframe>
+      <section id="scaffold" class="scaffold" hidden>
+        <div class="surface">
+          <a class="back" href="#scene">← กลับฉากกรุงเทพฯ</a>
+          <h2 id="scaffold-title"></h2>
+          <p id="scaffold-copy"></p>
+          <div id="scaffold-actions" class="surface-actions"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="menu" aria-labelledby="menu-title">
+    <div class="menu-head">
+      <h2 id="menu-title">เมนูเทศกาล</h2>
+      <button id="close-menu" class="quiet" type="button" aria-label="ปิดเมนู">ปิด</button>
+    </div>
+    <nav aria-label="เมนูหลัก">
+      <section aria-labelledby="places-label">
+        <h3 id="places-label">สถานที่</h3>
+        <a href="#scene">ฉากกรุงเทพมหานคร</a>
+        <a href="#map">เลือกประเทศหรือจังหวัดไทย</a>
+      </section>
+      <section aria-labelledby="activity-label">
+        <h3 id="activity-label">กิจกรรมคริสต์มาส</h3>
+        <a href="#tree">ประดับต้นคริสต์มาส</a>
+        <a href="#letter">เขียนจดหมายซานต้า</a>
+        <a href="#globe">สร้างลูกแก้วหิมะ</a>
+        <a href="#gift">สร้างกล่องของขวัญ</a>
+        <a href="#wishes">ชุมชนคำอวยพร</a>
+      </section>
+      <section aria-labelledby="new-year-label">
+        <h3 id="new-year-label">ปีใหม่</h3>
+        <a href="#countdown">เคาท์ดาวน์พร้อมกัน</a>
+        <a href="#fireworks">โชว์พลุปีใหม่ 2027</a>
+      </section>
+      <section aria-labelledby="controls-label">
+        <h3 id="controls-label">ตั้งค่าฉากและแชร์</h3>
+        <a href="#effects">หิมะและเอฟเฟกต์</a>
+        <a href="#sound">เพลงและเสียง</a>
+        <a href="#share">แชร์ลิงก์ฉาก</a>
+      </section>
+    </nav>
+  </dialog>
+</body>
+</html>
