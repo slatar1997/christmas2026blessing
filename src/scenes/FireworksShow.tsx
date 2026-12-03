@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, Square } from "lucide-react";
+import { Check, Copy, Sparkles, Square, Users } from "lucide-react";
+import { connectSceneRealtime, type SceneRealtimeConnection } from "@/lib/client/realtime";
 
 interface Particle {
   x: number;
@@ -16,10 +17,40 @@ interface Particle {
 
 const COLORS = ["#f2c572", "#ff91b3", "#fff3de", "#ffc775", "#94dcc2"];
 
-export function FireworksShow({ locationName }: { locationName: string }) {
+export function FireworksShow({
+  locationId,
+  locationName,
+}: {
+  locationId: string;
+  locationName: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const realtimeRef = useRef<SceneRealtimeConnection | null>(null);
+  const manualBurstQueueRef = useRef<number>(0);
+
   const [previewing, setPreviewing] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [onlineCount, setOnlineCount] = useState(1);
+  const [roomCode, setRoomCode] = useState(() => {
+    if (typeof window === "undefined") return "main";
+    return new URLSearchParams(window.location.search).get("room")?.trim() || "main";
+  });
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
+  useEffect(() => {
+    const rt = connectSceneRealtime(`countdown:${locationId}:${roomCode}`, locationId, {
+      onOnlineCount: (c) => setOnlineCount(c),
+      onFireworkBurst: () => {
+        manualBurstQueueRef.current += 1;
+        setPreviewing(true);
+      },
+    });
+    realtimeRef.current = rt;
+    return () => {
+      rt.close();
+      realtimeRef.current = null;
+    };
+  }, [locationId, roomCode]);
 
   useEffect(() => {
     if (!previewing) return;
@@ -73,6 +104,11 @@ export function FireworksShow({ locationName }: { locationName: string }) {
         return;
       }
 
+      if (manualBurstQueueRef.current > 0) {
+        manualBurstQueueRef.current -= 1;
+        spawnBurst(canvas.width, canvas.height);
+      }
+
       if (now - lastBurst > (reduced ? 1200 : 650)) {
         spawnBurst(canvas.width, canvas.height);
         lastBurst = now;
@@ -107,8 +143,36 @@ export function FireworksShow({ locationName }: { locationName: string }) {
     return () => window.cancelAnimationFrame(rafId);
   }, [previewing]);
 
+  function handleCopyInvite() {
+    const code = roomCode === "main" ? Math.random().toString(36).slice(2, 8) : roomCode;
+    const url = `${window.location.origin}/countdown/${locationId}?room=${code}`;
+    if (roomCode === "main") {
+      setRoomCode(code);
+      window.history.replaceState(null, "", `?room=${code}`);
+    }
+    navigator.clipboard.writeText(url).then(() => {
+      setCopiedInvite(true);
+      window.setTimeout(() => setCopiedInvite(false), 2400);
+    });
+  }
+
   return (
     <div className="mt-5 flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--night)]/70 px-3.5 py-2.5 text-xs">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--success)]">
+          <Users className="h-4 w-4" aria-hidden="true" />
+          อยู่ในห้องเคาท์ดาวน์เดียวกัน: {onlineCount} คน
+        </span>
+        <button
+          type="button"
+          onClick={handleCopyInvite}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[var(--raised)] px-3 font-bold text-[var(--action)] hover:border-[var(--action)]"
+        >
+          {copiedInvite ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+          {copiedInvite ? "คัดลอกลิงก์ชวนแล้ว!" : "ชวนเพื่อนเคาท์ดาวน์ด้วยกัน"}
+        </button>
+      </div>
+
       {previewing ? (
         <div className="relative h-64 w-full overflow-hidden rounded-2xl border border-[var(--action)]/50 bg-[#081512]">
           <canvas ref={canvasRef} className="h-full w-full" />
@@ -123,14 +187,27 @@ export function FireworksShow({ locationName }: { locationName: string }) {
               {locationName} · วินาทีที่ {elapsed} / 120
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setPreviewing(false)}
-            className="absolute bottom-3 right-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--night)]/90 px-3 text-xs font-bold text-[var(--text)] hover:border-[var(--action)]"
-          >
-            <Square className="h-3.5 w-3.5" aria-hidden="true" />
-            หยุดตัวอย่าง
-          </button>
+          <div className="absolute bottom-3 left-3 right-3 flex justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                manualBurstQueueRef.current += 1;
+                realtimeRef.current?.sendFireworkBurst();
+              }}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[var(--action)] px-3.5 text-xs font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)]"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              จุดพลุฉลองพร้อมเพื่อน
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewing(false)}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--night)]/90 px-3 text-xs font-bold text-[var(--text)] hover:border-[var(--action)]"
+            >
+              <Square className="h-3.5 w-3.5" aria-hidden="true" />
+              หยุดตัวอย่าง
+            </button>
+          </div>
         </div>
       ) : (
         <button
@@ -138,11 +215,12 @@ export function FireworksShow({ locationName }: { locationName: string }) {
           onClick={() => {
             setElapsed(0);
             setPreviewing(true);
+            realtimeRef.current?.sendFireworkBurst();
           }}
           className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl border border-[var(--action)]/70 bg-[var(--raised)] px-4 text-sm font-bold text-[var(--action)] hover:bg-[#2b4b3c]"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          <span>ทดสอบชมโชว์พลุปีใหม่ 2027 (120 วินาที)</span>
+          <span>จุดพลุ / ทดสอบโชว์ปีใหม่ 2027 พร้อมกัน</span>
         </button>
       )}
     </div>

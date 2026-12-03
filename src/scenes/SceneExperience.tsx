@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Sparkles, Snowflake, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Sparkles, Snowflake, Users, WifiOff, X } from "lucide-react";
 import type { FestivalLocation } from "@/config/locations";
+import { connectSceneRealtime, type SceneRealtimeConnection } from "@/lib/client/realtime";
+import { enqueueWishOutbox, flushWishOutbox } from "@/lib/client/offlineOutbox";
 
 interface WishEntry {
   id: string;
@@ -63,35 +65,74 @@ export function SceneExperience({
   const [text, setText] = useState("");
   const [wishes, setWishes] = useState<WishEntry[]>(() => loadSavedWishes(storageKey));
   const [saving, setSaving] = useState(false);
+  const [onlineCount, setOnlineCount] = useState(1);
+  const [isOffline, setIsOffline] = useState(
+    typeof navigator !== "undefined" ? !navigator.onLine : false
+  );
   const [activeWish, setActiveWish] = useState<WishEntry | null>(null);
   const [notice, setNotice] = useState("");
+  const realtimeRef = useRef<SceneRealtimeConnection | null>(null);
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/wishes?locationId=${encodeURIComponent(location.id)}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!active || !data?.configured || !Array.isArray(data.wishes)) return;
-        const remote: WishEntry[] = data.wishes.map(
-          (w: {
-            id: string;
-            anchor_index: number;
-            ornament_type: string;
-            sender_name?: string | null;
-            message: string;
-          }) => ({
-            id: w.id,
-            anchor: w.anchor_index,
-            ornament: w.ornament_type,
-            sender: w.sender_name ?? undefined,
-            text: w.message,
-          })
-        );
-        setWishes(remote);
-      })
-      .catch(() => {});
+
+    const loadRemote = () => {
+      fetch(`/api/wishes?locationId=${encodeURIComponent(location.id)}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!active || !data?.configured || !Array.isArray(data.wishes)) return;
+          const remote: WishEntry[] = data.wishes.map(
+            (w: {
+              id: string;
+              anchor_index: number;
+              ornament_type: string;
+              sender_name?: string | null;
+              message: string;
+            }) => ({
+              id: w.id,
+              anchor: w.anchor_index,
+              ornament: w.ornament_type,
+              sender: w.sender_name ?? undefined,
+              text: w.message,
+            })
+          );
+          setWishes(remote);
+        })
+        .catch(() => {});
+    };
+
+    loadRemote();
+    const rt = connectSceneRealtime(`scene:${location.id}`, location.id, {
+      onOnlineCount: (count) => {
+        if (active) setOnlineCount(count);
+      },
+      onWishAdded: (incoming) => {
+        if (!active) return;
+        setWishes((prev) => (prev.some((w) => w.id === incoming.id) ? prev : [incoming, ...prev]));
+      },
+    });
+    realtimeRef.current = rt;
+
+    const onOnline = async () => {
+      setIsOffline(false);
+      const synced = await flushWishOutbox();
+      if (synced > 0) {
+        loadRemote();
+        setNotice(`ซิงก์คำอวยพรที่ค้างไว้ ${synced} รายการขึ้นระบบแล้ว`);
+        window.setTimeout(() => setNotice(""), 3200);
+      }
+    };
+    const onOffline = () => setIsOffline(true);
+
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+
     return () => {
       active = false;
+      rt.close();
+      realtimeRef.current = null;
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
     };
   }, [location.id]);
 
@@ -114,6 +155,15 @@ export function SceneExperience({
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random()}`;
 
+    const payload = {
+      locationId: location.id,
+      anchorIndex: selectedAnchor,
+      ornamentType: selectedOrnament,
+      senderName: sender.trim() || null,
+      message: trimmed,
+      idempotencyKey,
+    };
+
     let entry: WishEntry = {
       id: idempotencyKey,
       anchor: selectedAnchor,
@@ -122,33 +172,36 @@ export function SceneExperience({
       text: trimmed,
     };
 
-    try {
-      const res = await fetch("/api/wishes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          locationId: location.id,
-          anchorIndex: selectedAnchor,
-          ornamentType: selectedOrnament,
-          senderName: sender.trim() || null,
-          message: trimmed,
-          idempotencyKey,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.wish?.id) {
-          entry = {
-            id: data.wish.id,
-            anchor: data.wish.anchor_index,
-            ornament: data.wish.ornament_type,
-            sender: data.wish.sender_name ?? undefined,
-            text: data.wish.message,
-          };
+    let syncedRemote = false;
+    if (typeof navigator === "undefined" || navigator.onLine) {
+      try {
+        const res = await fetch("/api/wishes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          syncedRemote = true;
+          const data = await res.json();
+          if (data?.wish?.id) {
+            entry = {
+              id: data.wish.id,
+              anchor: data.wish.anchor_index,
+              ornament: data.wish.ornament_type,
+              sender: data.wish.sender_name ?? undefined,
+              text: data.wish.message,
+            };
+          }
         }
+      } catch {
+        syncedRemote = false;
       }
-    } catch {
-      // keep local entry if offline
+    }
+
+    if (!syncedRemote) {
+      enqueueWishOutbox(payload);
+    } else {
+      realtimeRef.current?.sendWishBroadcast(entry);
     }
 
     const next = [entry, ...wishes];
@@ -163,8 +216,12 @@ export function SceneExperience({
     setSender("");
     setSelectedAnchor(null);
     setMode("scene");
-    setNotice("แขวนคำอวยพรบนต้นไม้แล้ว");
-    window.setTimeout(() => setNotice(""), 3200);
+    setNotice(
+      syncedRemote
+        ? "แขวนคำอวยพรบนต้นไม้แล้ว"
+        : "บันทึกไว้ในโหมดออฟไลน์แล้ว จะซิงก์อัตโนมัติเมื่อต่อเน็ต"
+    );
+    window.setTimeout(() => setNotice(""), 3400);
   }
 
   return (
@@ -302,19 +359,32 @@ export function SceneExperience({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSnowOn((v) => !v)}
-            aria-pressed={snowOn}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold backdrop-blur-md transition ${
-              snowOn
-                ? "border-[var(--action)]/70 bg-[var(--night)]/90 text-[var(--action)]"
-                : "border-[var(--border)] bg-[var(--night)]/85 text-[var(--muted)]"
-            }`}
-          >
-            <Snowflake className="h-4 w-4" aria-hidden="true" />
-            <span>หิมะ</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {isOffline ? (
+              <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--night)]/90 px-3 text-xs font-semibold text-[var(--muted)] backdrop-blur-md">
+                <WifiOff className="h-3.5 w-3.5 text-[var(--error)]" aria-hidden="true" />
+                ออฟไลน์
+              </span>
+            ) : (
+              <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--night)]/90 px-3 text-xs font-semibold text-[var(--success)] backdrop-blur-md">
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                Online {onlineCount} คน
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setSnowOn((v) => !v)}
+              aria-pressed={snowOn}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold backdrop-blur-md transition ${
+                snowOn
+                  ? "border-[var(--action)]/70 bg-[var(--night)]/90 text-[var(--action)]"
+                  : "border-[var(--border)] bg-[var(--night)]/85 text-[var(--muted)]"
+              }`}
+            >
+              <Snowflake className="h-4 w-4" aria-hidden="true" />
+              <span>หิมะ</span>
+            </button>
+          </div>
         </div>
 
         {/* Story overlay in scene mode */}

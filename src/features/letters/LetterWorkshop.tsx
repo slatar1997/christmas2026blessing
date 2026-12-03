@@ -24,9 +24,12 @@ export function LetterWorkshop() {
   const [message, setMessage] = useState("ขอให้คริสต์มาสปีนี้อบอุ่น และขอให้ปี 2027 มีเรื่องดี ๆ ให้ยิ้มได้ทุกวันนะ");
   const [visibility, setVisibility] = useState<"link" | "public" | "gift_only">("link");
   const [photoUrl, setPhotoUrl] = useState("");
+  const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [photoInfo, setPhotoInfo] = useState("");
   const [photoError, setPhotoError] = useState("");
   const [isOpen, setIsOpen] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
 
   const paperStyle = PAPER_STYLES.find((p) => p.id === paper) ?? PAPER_STYLES[0];
@@ -38,6 +41,7 @@ export function LetterWorkshop() {
     setPhotoInfo("");
     if (!file) {
       setPhotoUrl("");
+      setPhotoPath(null);
       return;
     }
     if (!file.type.startsWith("image/")) {
@@ -51,23 +55,64 @@ export function LetterWorkshop() {
       return;
     }
     setPhotoUrl(URL.createObjectURL(compressed));
-    if (wasCompressed) {
-      setPhotoInfo(
-        `ย่อขนาดอัตโนมัติแล้ว ${(originalBytes / 1024).toFixed(0)} KB → ${(compressedBytes / 1024).toFixed(0)} KB (WebP)`
-      );
+    setPhotoInfo(
+      wasCompressed
+        ? `ย่อขนาดแล้ว ${(originalBytes / 1024).toFixed(0)} KB → ${(compressedBytes / 1024).toFixed(0)} KB (กำลังอัปโหลด…)`
+        : "กำลังอัปโหลดรูป…"
+    );
+
+    const form = new FormData();
+    form.append("file", compressed);
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: form });
+      const data = await res.json();
+      if (res.ok && data.path) {
+        setPhotoPath(data.path);
+        setPhotoInfo(
+          wasCompressed
+            ? `อัปโหลดแล้ว (ย่อจาก ${(originalBytes / 1024).toFixed(0)} KB → ${(compressedBytes / 1024).toFixed(0)} KB)`
+            : `อัปโหลดแล้ว (${(compressedBytes / 1024).toFixed(0)} KB)`
+        );
+      } else {
+        setPhotoInfo("แสดงตัวอย่างในเครื่อง (ยังไม่เชื่อมต่อเซิร์ฟเวอร์อัปโหลด)");
+      }
+    } catch {
+      setPhotoInfo("แสดงตัวอย่างในเครื่อง (ออฟไลน์)");
     }
   }
 
-  function handleSave(e: React.FormEvent) {
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!message.trim()) return;
-    setSavedNotice(
-      visibility === "public"
-        ? "บันทึกร่างจดหมาย (เผยแพร่สาธารณะ) เรียบร้อย — พร้อมเชื่อม Supabase ใน Workflow 3"
-        : visibility === "gift_only"
-          ? "เตรียมจดหมายสำหรับใส่ในกล่องของขวัญเรียบร้อย"
-          : "สร้างลิงก์ตัวอย่างสำหรับผู้รับเรียบร้อย"
-    );
+    if (!message.trim() || saving) return;
+    setSaving(true);
+    setSavedNotice("");
+    try {
+      const res = await fetch("/api/letters", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          paperStyle: paper,
+          envelopeStyle: envelope,
+          senderName: sender,
+          recipientName: recipient,
+          message,
+          photoPath,
+          visibility,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.token) {
+        const url = `${window.location.origin}/letters/${data.token}`;
+        setShareUrl(url);
+        setSavedNotice("สร้างลิงก์จดหมายซานต้าเรียบร้อย! ส่งให้เพื่อนเปิดอ่านได้เลย");
+      } else {
+        setSavedNotice(data.error || "บันทึกจดหมายไม่สำเร็จ");
+      }
+    } catch {
+      setSavedNotice("ออฟไลน์อยู่ — สามารถดูตัวอย่างจดหมายบนเครื่องได้");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -273,11 +318,31 @@ export function LetterWorkshop() {
 
         <button
           type="submit"
-          className="mt-1 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--action)] text-sm font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)]"
+          disabled={saving}
+          className="mt-1 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--action)] text-sm font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)] disabled:opacity-60"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
-          <span>บันทึกและสร้างลิงก์จดหมาย</span>
+          <span>{saving ? "กำลังบันทึก…" : "บันทึกและสร้างลิงก์จดหมาย"}</span>
         </button>
+
+        {shareUrl && (
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--success)]/40 bg-[var(--night)] p-2.5 text-xs">
+            <input
+              type="url"
+              readOnly
+              value={shareUrl}
+              aria-label="ลิงก์จดหมายซานต้า"
+              className="min-w-0 flex-1 bg-transparent text-[var(--text)] outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => navigator.clipboard.writeText(shareUrl)}
+              className="shrink-0 rounded-lg bg-[var(--action)] px-2.5 py-1.5 font-bold text-[var(--action-ink)]"
+            >
+              คัดลอก
+            </button>
+          </div>
+        )}
 
         {savedNotice && (
           <p role="status" className="rounded-xl border border-[var(--success)]/40 bg-[var(--night)] p-3 text-xs font-semibold text-[var(--success)]">

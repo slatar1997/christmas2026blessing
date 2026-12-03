@@ -25,12 +25,49 @@ interface SnowFlake {
   alpha: number;
 }
 
-export function SnowGlobeWorkshop() {
-  const [base, setBase] = useState<(typeof BASES)[number]["id"]>("bronze");
-  const [sceneObj, setSceneObj] = useState<(typeof OBJECTS)[number]["id"]>("tree");
-  const [message, setMessage] = useState("Merry Christmas 2026");
+interface SnowGlobeWorkshopProps {
+  initialBase?: (typeof BASES)[number]["id"];
+  initialObject?: (typeof OBJECTS)[number]["id"];
+  initialMessage?: string;
+  readOnly?: boolean;
+}
+
+export function SnowGlobeWorkshop({
+  initialBase = "bronze",
+  initialObject = "tree",
+  initialMessage = "Merry Christmas 2026",
+  readOnly = false,
+}: SnowGlobeWorkshopProps) {
+  const [base, setBase] = useState<(typeof BASES)[number]["id"]>(initialBase);
+  const [sceneObj, setSceneObj] = useState<(typeof OBJECTS)[number]["id"]>(initialObject);
+  const [message, setMessage] = useState(initialMessage);
   const [angle, setAngle] = useState(0);
   const [shaking, setShaking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
+
+  async function handleCreateLink() {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/globes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          baseStyle: base,
+          sceneObj,
+          message,
+          visibility: "link",
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.token) {
+        setShareUrl(`${window.location.origin}/globes/${data.token}`);
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const flakesRef = useRef<SnowFlake[]>([]);
@@ -266,66 +303,96 @@ export function SnowGlobeWorkshop() {
       </section>
 
       {/* Customization Panel */}
-      <section className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-xl">
-        <h2 className="text-xl font-bold text-[var(--text)]">แต่งลูกแก้วหิมะ</h2>
-        <p className="text-xs text-[var(--muted)]">
-          ลากนิ้วหรือเมาส์ซ้าย–ขวาบนลูกแก้วเพื่อหมุนดู 360° และกดเขย่าซ้ำได้ตลอดเวลา
-        </p>
+      {!readOnly && (
+        <section className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-xl">
+          <h2 className="text-xl font-bold text-[var(--text)]">แต่งลูกแก้วหิมะ</h2>
+          <p className="text-xs text-[var(--muted)]">
+            ลากนิ้วหรือเมาส์ซ้าย–ขวาบนลูกแก้วเพื่อหมุนดู 360° และกดเขย่าซ้ำได้ตลอดเวลา
+          </p>
 
-        <fieldset>
-          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">วัตถุในลูกแก้ว</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {OBJECTS.map((obj) => (
+          <fieldset>
+            <legend className="mb-2 text-xs font-bold text-[var(--muted)]">วัตถุในลูกแก้ว</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {OBJECTS.map((obj) => (
+                <button
+                  key={obj.id}
+                  type="button"
+                  onClick={() => setSceneObj(obj.id)}
+                  aria-pressed={sceneObj === obj.id}
+                  className={`min-h-11 rounded-xl border px-3 text-xs font-semibold transition ${
+                    sceneObj === obj.id
+                      ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
+                      : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
+                  }`}
+                >
+                  {obj.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="mb-2 text-xs font-bold text-[var(--muted)]">ฐานลูกแก้ว</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {BASES.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => setBase(b.id)}
+                  aria-pressed={base === b.id}
+                  className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
+                    base === b.id
+                      ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
+                      : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
+                  }`}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <label className="flex flex-col gap-1 text-xs font-bold">
+            <span>ข้อความบนฐานลูกแก้ว</span>
+            <input
+              type="text"
+              maxLength={40}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="เช่น สุขสันต์วันคริสต์มาส 2026"
+              className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal text-[var(--text)]"
+            />
+          </label>
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleCreateLink}
+            className="mt-1 min-h-12 w-full rounded-xl bg-[var(--action)] text-sm font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)] disabled:opacity-60"
+          >
+            {saving ? "กำลังสร้างลิงก์…" : "สร้างลิงก์ส่งลูกแก้วให้เพื่อน"}
+          </button>
+
+          {shareUrl && (
+            <div className="flex items-center gap-2 rounded-xl border border-[var(--success)]/40 bg-[var(--night)] p-2.5 text-xs">
+              <input
+                type="url"
+                readOnly
+                value={shareUrl}
+                aria-label="ลิงก์ลูกแก้วหิมะ"
+                className="min-w-0 flex-1 bg-transparent text-[var(--text)] outline-none"
+              />
               <button
-                key={obj.id}
                 type="button"
-                onClick={() => setSceneObj(obj.id)}
-                aria-pressed={sceneObj === obj.id}
-                className={`min-h-11 rounded-xl border px-3 text-xs font-semibold transition ${
-                  sceneObj === obj.id
-                    ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
-                    : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
-                }`}
+                onClick={() => navigator.clipboard.writeText(shareUrl)}
+                className="shrink-0 rounded-lg bg-[var(--action)] px-2.5 py-1.5 font-bold text-[var(--action-ink)]"
               >
-                {obj.label}
+                คัดลอก
               </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">ฐานลูกแก้ว</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {BASES.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => setBase(b.id)}
-                aria-pressed={base === b.id}
-                className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
-                  base === b.id
-                    ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
-                    : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
-                }`}
-              >
-                {b.label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <label className="flex flex-col gap-1 text-xs font-bold">
-          <span>ข้อความบนฐานลูกแก้ว</span>
-          <input
-            type="text"
-            maxLength={40}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="เช่น สุขสันต์วันคริสต์มาส 2026"
-            className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal text-[var(--text)]"
-          />
-        </label>
-      </section>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
