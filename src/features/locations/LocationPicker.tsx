@@ -204,7 +204,7 @@ export function LocationPicker() {
                       </span>
                     )}
                   </div>
-                  <span className="text-xs text-[var(--muted)]" lang="en">
+                  <span className="text-xs text-[var(--muted)]">
                     {loc.landmark}
                   </span>
                 </button>
@@ -231,7 +231,11 @@ export function LocationPicker() {
             </div>
 
             {selected.previewImage ? (
-              <div className="aspect-video w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--night)]">
+              <div
+                className={`w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--night)] ${
+                  selected.treeBounds ? "aspect-square" : "aspect-video"
+                }`}
+              >
                 <img
                   src={selected.previewImage}
                   alt={`ภาพตัวอย่างฉาก ${selected.nameTh}`}

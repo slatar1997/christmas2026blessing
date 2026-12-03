@@ -28,6 +28,13 @@ const ANCHORS: Array<[number, number]> = [
   [67.2, 18.4], [64.7, 36.1], [56.8, 50.6], [72.4, 45.9],
 ];
 
+// Branch positions within the tree, ordered to keep saved ornament indices stable.
+const TREE_ANCHORS: Array<[number, number]> = [
+  [0.46, 0.21], [0.62, 0.33], [0.36, 0.39], [0.52, 0.49],
+  [0.73, 0.56], [0.26, 0.65], [0.53, 0.76], [0.77, 0.85],
+  [0.5, 0.11], [0.49, 0.35], [0.31, 0.52], [0.66, 0.47],
+];
+
 const SNOW_SEEDS = Array.from({ length: 36 }, (_, i) => ({
   left: `${(i * 29 + 5) % 96}%`,
   size: `${i % 3 === 0 ? 4 : 2.5}px`,
@@ -135,6 +142,14 @@ export function SceneExperience({
       window.removeEventListener("offline", onOffline);
     };
   }, [location.id]);
+  const sceneImage = location.sceneImage ?? "/assets/scenes/bangkok.webp";
+  const treeBounds = location.treeBounds;
+  const anchors = treeBounds
+    ? TREE_ANCHORS.map(([x, y]) => [
+        treeBounds[0] + x * treeBounds[2],
+        treeBounds[1] + y * treeBounds[3],
+      ])
+    : ANCHORS;
 
   const wishByAnchor = useMemo(() => {
     const map = new Map<number, WishEntry>();
@@ -229,19 +244,33 @@ export function SceneExperience({
       {/* Main 2D/2.5D Photorealistic Stage */}
       <section
         aria-label={`ฉาก ${location.nameTh}`}
-        className="relative flex-1 overflow-hidden"
+        className={`relative flex-1 overflow-hidden ${
+          treeBounds ? "grid place-items-center [container-type:size] max-md:mr-11" : ""
+        }`}
       >
+        {treeBounds && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center opacity-40 blur-3xl"
+            style={{ backgroundImage: `url(${sceneImage})` }}
+          />
+        )}
         <div
-          className={`relative h-full w-full transition-transform duration-300 ${
+          className={`relative transition-transform duration-300 ${
+            treeBounds ? "aspect-square w-[min(100cqw,100cqh)]" : "h-full w-full"
+          } ${
             mode === "decorate" ? "scale-[1.14] origin-[72%_52%]" : "scale-100"
           }`}
+          style={treeBounds ? {
+            transformOrigin: `${treeBounds[0] + treeBounds[2] / 2}% ${treeBounds[1] + treeBounds[3] / 2}%`,
+          } : undefined}
         >
           <picture className="block h-full w-full">
             {location.portraitImage && (
               <source media="(max-width: 900px)" srcSet={location.portraitImage} />
             )}
             <img
-              src={location.sceneImage ?? "/assets/scenes/bangkok.webp"}
+              src={sceneImage}
               alt={`ต้นคริสต์มาสในฉาก ${location.nameTh}`}
               className="h-full w-full object-cover"
             />
@@ -249,7 +278,7 @@ export function SceneExperience({
 
           {/* Branch anchors */}
           <div className="pointer-events-none absolute inset-0">
-            {ANCHORS.map(([x, y], index) => {
+            {anchors.map(([x, y], index) => {
               const wish = wishByAnchor.get(index);
               const isSelected = mode === "decorate" && selectedAnchor === index;
               const visible = mode === "decorate" || Boolean(wish);
@@ -539,7 +568,7 @@ export function SceneExperience({
 
               <p className="text-xs font-semibold text-[var(--action-hover)]">
                 {selectedAnchor === null
-                  ? `แตะจุดแขวนบนกิ่งไม้ในภาพ (${ANCHORS.length} จุด)`
+                  ? `แตะจุดแขวนบนกิ่งไม้ในภาพ (${anchors.length} จุด)`
                   : `เลือกกิ่งที่ ${selectedAnchor + 1} แล้ว`}
               </p>
 
