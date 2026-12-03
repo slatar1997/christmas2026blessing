@@ -3,6 +3,7 @@ const mapPanel = byId("map-panel");
 const canvas = byId("map");
 const pins = byId("pins");
 const preview = byId("preview");
+const previewImage = byId("preview-image");
 const search = byId("query");
 const go = byId("go");
 const bangkok = provinces.find(([id]) => id === "bangkok");
@@ -53,6 +54,8 @@ function renderPreview() {
   byId("place-detail").textContent = ready
     ? "วัดอรุณราชวราราม · ต้นคริสต์มาสริมเจ้าพระยา"
     : selected ? [landmark || en, "ฉากยังไม่เปิดในต้นแบบ"].join(" · ") : "";
+  if (ready && !previewImage.hasAttribute("src")) previewImage.src = previewImage.dataset.src;
+  previewImage.hidden = !ready;
   go.hidden = !ready;
 }
 

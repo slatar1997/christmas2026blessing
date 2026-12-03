@@ -12,7 +12,7 @@ Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. 
 | 3 · System 12 | Create the separate Christmas Supabase project under the existing account. Configure server-only access, versioned migrations, RLS, private image storage, validated uploads, rate limits and idempotency. Verify on the Christmas project. | BLOCKED |
 | 4 | Implement shared controls, two fonts, city shell, desktop edge arrow, mobile activity sheet, focus return, creator and reader layouts, and feedback states. Verify by keyboard and touch. | IN PROGRESS |
 | 4 · Solo city shell | Verify desktop right-edge toggle, mobile bottom sheet, fonts, accessible dialogs and focus return on the single-player city. | COMPLETED |
-| 5 · System 1 | Keep the verified Location Engine, GeoJSON, MapLibre map/list/search, shared previews and direct routes. Prepare Bangkok’s photorealistic scene with its tree in the source image, Scene Configuration, responsive crop and lazy loading. | PENDING |
+| 5 · System 1 | Bangkok mockup has landscape, portrait and on-demand map preview assets. Production Location Engine, MapLibre and scene integration remain pending. | IN PROGRESS |
 | 6 · Systems 2 and 6 | Build Bangkok decoration and Community Wishes using one scene, component and Supabase data set per location. Verify branch anchors, occlusion, immediate visibility, full-capacity rotation and reading from another device. | PENDING |
 | 6 · Legacy solo decorating | Verified local-only decoration with the 3D tree and photo cutout views, including local read and remove. | COMPLETED |
 | 7 · System 11 | Implement direct scene links, private share IDs, receiver access checks, copy/native share, invalid-link behavior, and safe chat previews. | PENDING |
@@ -51,12 +51,33 @@ This checkpoint extends the Bangkok mockup at base commit `1ebc7e1` with the int
 - **เข้าสู่เทศกาล** opens a dedicated selection page with eight image cards. Every card has a matching existing route, and the global **กิจกรรม** link restores the selection screen. Existing draft routes still show their planned entry states.
 - Six optimized WebP thumbnails were generated from one artwork sheet for the letter, snow globe, gift, wish community, countdown and fireworks. The location and decorating cards reuse the Bangkok assets.
 - Verified every card, picture loading, map-to-Bangkok transition and keyboard activation at 360 and 1440 px. The menu is two columns on mobile and four on desktop.
+- Renamed the location card and menu entry to **เลือกสถานที่** and reused the Christmas village illustration for the card. Verified the village image and navigation to the country and province lists at 360 and 1440 px.
 
 ### Workflow 1 acceptance · 3 Dec 2026
 
 - Reviewed the shared navigation and primary/back actions at 360 and 1440 px. A Thai search for พระนครศรีอยุธยา remained readable at both widths, and an unmatched query correctly showed the empty state.
 - Added the share dialog and the sample Santa envelope storyboard. Verified clipboard success, clipboard-denied fallback, Escape dismissal and return focus, and envelope reveal with both normal and reduced motion. The gift storyboard was verified previously in both variants.
 - Workflow 2 remains blocked on the prior Next.js source. The available Git history contains only documentation and static mockups, so the previous application cannot be verified here. Workflow 3 still needs access to the separate Christmas Supabase project.
+
+### Larger Bangkok tree mockup · 3 Dec 2026
+
+- Updated the landscape and portrait scene WebPs with a larger fir planted visually at terrace level. The trunk and the contact shadow are part of the image, and the view of Wat Arun remains visible. Realigned the eight hanging positions while preserving the saved slot numbers.
+- Tested the updated standalone demo in Chromium at 320, 360 and 1440 px. Verified the responsive scene crop, automatic snowfall, selecting all eight branches and saving and reopening a wish. Also checked the menu, location picker, activity panel and gift routes at 360 and 1440 px. The new images and tester are local.
+
+### Bangkok tree lighting mockup · 3 Dec 2026
+
+- Added warm twinkling lights aligned to each crop, with small rising sparks. The lighting uses the same scene transform during decoration. A separate control toggles the lights without changing the snow setting. Reduced motion keeps a steady glow and hides the drifting sparks.
+- Verified the animations, independent controls, pausing off scene and reduced motion in Chromium at 360 and 1440 px. The effect runs locally in the standalone tester and uses the existing scene images.
+
+### Sixteen Bangkok hanging points · 3 Dec 2026
+
+- Added eight branch positions to each crop and preserved the original eight positions and storage IDs. The mobile decoration sheet is shorter, and the point hit areas are sized independently of the ornaments.
+- Verified all 16 targets with the decoration panel open at 320, 360, 768 and 1440 px. Reopened old and new wishes after reloading and verified that a full tree still accepts further wishes. The local tester also passed the navigation and lighting checks.
+
+### Bangkok scene preview image · 3 Dec 2026
+
+- Exported a 720 × 451 WebP (60,642 bytes) from the updated landscape master. The Bangkok pin and list entry share this preview. It loads the first time Bangkok is selected, before the user confirms entry into the full scene.
+- Verified the image loading, absence of the Bangkok image on other locations, and map-to-scene navigation at 360 and 1440 px. Database work was deferred at the user's request. This checkpoint covers the mockup assets for Bangkok. Production tests and expansion remain pending.
 
 ## Dependencies and decisions
 

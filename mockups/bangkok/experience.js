@@ -17,22 +17,48 @@ const festiveOrnaments = {
 
 const sceneConfig = {
   locationId: "bangkok",
-  treeCenter: { x: .655, y: .51 },
-  portraitTreeCenter: { x: .655, y: .57 },
+  treeCenter: { x: .666, y: .51 },
+  portraitTreeCenter: { x: .623, y: .49 },
   portraitAnchorPoints: [
-    [.635, .47], [.687, .50], [.606, .525], [.655, .545],
-    [.722, .56], [.58, .59], [.672, .625], [.728, .647],
+    [.584, .311], [.664, .357], [.541, .413], [.625, .462],
+    [.730, .480], [.511, .537], [.646, .605], [.743, .648],
+    [.627, .269], [.609, .384], [.580, .484], [.685, .526],
+    [.459, .598], [.556, .624], [.743, .569], [.740, .411],
   ],
   anchorPoints: [
-    { x: .63, y: .36, masked: true },
-    { x: .68, y: .43, masked: false },
-    { x: .60, y: .47, masked: false },
-    { x: .65, y: .53, masked: true },
-    { x: .72, y: .58, masked: false },
-    { x: .585, y: .63, masked: true },
-    { x: .68, y: .68, masked: true },
-    { x: .75, y: .72, masked: false },
+    { x: .640, y: .267, masked: true },
+    { x: .700, y: .350, masked: false },
+    { x: .593, y: .417, masked: false },
+    { x: .654, y: .509, masked: true },
+    { x: .751, y: .557, masked: false },
+    { x: .554, y: .631, masked: true },
+    { x: .675, y: .724, masked: true },
+    { x: .751, y: .785, masked: false },
+    { x: .672, y: .184, masked: true },
+    { x: .647, y: .361, masked: false },
+    { x: .568, y: .506, masked: true },
+    { x: .724, y: .459, masked: false },
+    { x: .558, y: .780, masked: false },
+    { x: .615, y: .690, masked: true },
+    { x: .811, y: .650, masked: false },
+    { x: .751, y: .372, masked: true },
   ],
+  lightPoints: {
+    landscape: [
+      [.658, .150], [.695, .201], [.632, .240], [.724, .303], [.650, .314], [.594, .372],
+      [.681, .403], [.749, .431], [.567, .475], [.717, .490], [.618, .495], [.787, .548],
+      [.533, .578], [.646, .574], [.738, .600], [.600, .645], [.675, .669], [.812, .708],
+      [.553, .736], [.742, .761], [.626, .813], [.779, .826], [.713, .259], [.601, .414],
+      [.760, .480], [.541, .665], [.714, .683], [.573, .795], [.832, .804], [.675, .844],
+    ],
+    portrait: [
+      [.629, .275], [.602, .307], [.675, .336], [.560, .363], [.635, .367], [.712, .400],
+      [.539, .424], [.661, .441], [.769, .457], [.507, .485], [.605, .496], [.730, .518],
+      [.554, .544], [.791, .569], [.632, .574], [.483, .604], [.699, .611], [.802, .637],
+      [.542, .664], [.649, .679], [.740, .685], [.801, .711], [.644, .323], [.580, .407],
+      [.708, .457], [.512, .541], [.685, .553], [.597, .618], [.770, .658], [.625, .719],
+    ],
+  },
 };
 
 const storageKey = "christmas-bangkok-mockup-wishes-v1";
@@ -42,6 +68,7 @@ const scene = byId("scene");
 const draft = byId("wish-text");
 const dialog = byId("wish-dialog");
 const anchorLayer = byId("anchors");
+const treeLights = byId("tree-lights");
 const activityDrawer = byId("activity-drawer");
 const choiceList = byId("choices");
 
@@ -73,6 +100,24 @@ function ornamentArt(id, masked = false) {
   return art;
 }
 
+function positionTreeLights(portrait) {
+  const crop = portrait ? "portrait" : "landscape";
+  if (treeLights.dataset.crop === crop) return;
+
+  const bulbs = sceneConfig.lightPoints[crop].map(([x, y], index) => {
+    const bulb = document.createElement("span");
+    bulb.className = "tree-light";
+    bulb.style.setProperty("--x", `${x * 100}%`);
+    bulb.style.setProperty("--y", `${y * 100}%`);
+    bulb.style.setProperty("--glow-duration", `${4 + (index % 7) * .53}s`);
+    bulb.style.setProperty("--glow-delay", `${-(index % 9) * .67}s`);
+    bulb.style.setProperty("--spark-drift", `${index % 8 < 4 ? -24 : 21}px`);
+    return bulb;
+  });
+  treeLights.replaceChildren(...bulbs);
+  treeLights.dataset.crop = crop;
+}
+
 function setGeometry() {
   if (!scene.naturalWidth || !stage.clientWidth) return;
   const width = stage.clientWidth;
@@ -82,7 +127,8 @@ function setGeometry() {
   world.style.width = masterWidth + "px";
   world.style.height = masterHeight + "px";
   const portrait = masterWidth < masterHeight;
-  world.style.setProperty("--ornament-size", Math.round(masterHeight * (portrait ? .061 : .098)) + "px");
+  positionTreeLights(portrait);
+  world.style.setProperty("--ornament-size", Math.round(masterHeight * (portrait ? .055 : .081)) + "px");
   for (const [index, button] of [...anchorLayer.children].entries()) {
     const point = sceneConfig.anchorPoints[index];
     const [x, y] = portrait ? sceneConfig.portraitAnchorPoints[index] : [point.x, point.y];
@@ -96,9 +142,9 @@ function setGeometry() {
   const availableWidth = drawerOpen && !mobile ? width - activityDrawer.offsetWidth : width;
   const availableHeight = drawerOpen && mobile ? height - activityDrawer.offsetHeight : height;
   const targetX = availableWidth * (drawerOpen && !mobile ? .68 : .5);
-  const targetY = availableHeight * (drawerOpen ? (mobile ? .60 : .57) : .52);
+  const targetY = availableHeight * (drawerOpen ? (mobile ? .60 : .55) : .52);
   const treeCenter = portrait ? sceneConfig.portraitTreeCenter : sceneConfig.treeCenter;
-  const focus = editing ? treeCenter : { x: .47, y: portrait ? .56 : .5 };
+  const focus = editing ? treeCenter : { x: portrait ? .51 : .47, y: portrait ? .56 : .5 };
   const cover = Math.max(width / masterWidth, height / masterHeight);
   const scale = editing ? Math.max(
     cover * 1.17,
@@ -108,6 +154,7 @@ function setGeometry() {
   const left = Math.max(width - masterWidth * scale, Math.min(0, targetX - focus.x * masterWidth * scale));
   const top = Math.max(height - masterHeight * scale, Math.min(0, targetY - focus.y * masterHeight * scale));
   const wasPositioned = Boolean(world.style.transform);
+  world.style.setProperty("--anchor-hit-size", `${34 / scale}px`);
   world.style.transform = `translate(${left}px,${top}px) scale(${scale})`;
   if (!wasPositioned) requestAnimationFrame(() => world.classList.add("is-positioned"));
 }
@@ -192,7 +239,7 @@ function renderForm() {
     item.setAttribute("aria-pressed", String(item.dataset.ornament === selectedOrnament));
   }
   byId("position-status").textContent = selectedAnchor === null
-    ? "เลือกจุดแขวนบนกิ่งไม้ในภาพ"
+    ? `เลือกจุดแขวนบนกิ่งไม้ได้ ${sceneConfig.anchorPoints.length} จุด`
     : "เลือกกิ่งที่ " + (selectedAnchor + 1) + " แล้ว";
   byId("character-count").textContent = draft.value.length + "/140";
   byId("hang").disabled = selectedAnchor === null || !draft.value.trim();
@@ -310,9 +357,10 @@ buildAnchors();
 renderWishes();
 setMode("scene");
 
-function startSnow() {
+function startSceneEffects() {
   const snow = byId("snow");
-  const toggle = byId("snow-toggle");
+  const snowToggle = byId("snow-toggle");
+  const lightsToggle = byId("lights-toggle");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const flakes = document.createDocumentFragment();
   for (let index = 0; index < 84; index++) {
@@ -335,17 +383,28 @@ function startSnow() {
   snow.append(flakes);
 
   let visible = false;
-  let preference;
+  let snowPreference;
+  let lightsEnabled = true;
   function updatePlayback() {
-    const enabled = preference ?? !reducedMotion.matches;
-    snow.hidden = !enabled;
-    snow.classList.toggle("is-playing", enabled && visible && !document.hidden);
-    toggle.setAttribute("aria-pressed", String(enabled));
-    toggle.title = enabled ? "ปิดหิมะ" : "เปิดหิมะ";
+    const playing = visible && !document.hidden;
+    const snowEnabled = snowPreference ?? !reducedMotion.matches;
+    snow.hidden = !snowEnabled;
+    snow.classList.toggle("is-playing", snowEnabled && playing);
+    snowToggle.setAttribute("aria-pressed", String(snowEnabled));
+    snowToggle.title = snowEnabled ? "ปิดหิมะ" : "เปิดหิมะ";
+
+    treeLights.hidden = !lightsEnabled;
+    treeLights.classList.toggle("is-playing", lightsEnabled && playing && !reducedMotion.matches);
+    lightsToggle.setAttribute("aria-pressed", String(lightsEnabled));
+    lightsToggle.title = lightsEnabled ? "ปิดไฟประดับ" : "เปิดไฟประดับ";
   }
 
-  toggle.addEventListener("click", () => {
-    preference = snow.hidden;
+  snowToggle.addEventListener("click", () => {
+    snowPreference = snow.hidden;
+    updatePlayback();
+  });
+  lightsToggle.addEventListener("click", () => {
+    lightsEnabled = !lightsEnabled;
     updatePlayback();
   });
   new IntersectionObserver(([entry]) => {
@@ -355,10 +414,11 @@ function startSnow() {
   reducedMotion.addEventListener("change", updatePlayback);
   document.addEventListener("visibilitychange", updatePlayback);
   updatePlayback();
-  toggle.hidden = false;
+  snowToggle.hidden = false;
+  lightsToggle.hidden = false;
 }
 
-startSnow();
+startSceneEffects();
 
 if (window.name === "festival-scene" && window.parent !== window) {
   document.body.classList.add("embedded");

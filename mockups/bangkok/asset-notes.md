@@ -4,7 +4,9 @@ Scene and ornament sheet generated with the built-in ImageGen tool. [Tourism Aut
 
 ## Scene
 
-Use case: photorealistic-natural. Asset type: a single landscape photographic scene background for an interactive website mockup. Bangkok, across the Chao Phraya River from Wat Arun at deep blue hour, viewed from an eye-level stone terrace on the opposite bank. Geographically and architecturally recognizable Wat Arun on the left: the real tall tapered stepped Khmer central prang, much shorter satellite prangs, ivory ceramic relief under warm floodlights, flanking Thai riverside pavilions, real river reflections. Tall real fir Christmas tree naturally erected on the near terrace in the right half, centered horizontally around 64 percent of image, spanning x=51–77%, from y=14% for its small brass star to y=88% for its weighted bronze planter supported on stone. It must feel physically photographed in that location with believable branch texture, openings on visible lateral branches, grounded shadows and matched lighting. Delicate warm-white pin lights and only a few muted gold baubles; keep branches available for future overlay ornaments. Open deep teal-blue sky across the upper part for UI fireworks, some thin twilight clouds, lower left shaded river and low stone railing, subtle seasonal lanterns along terrace, no fences obscuring tree. Camera pro travel photograph, crisp intricate details, atmospheric warm brass versus deep teal throughout, premium realistic exposure, no fog over foreground. Wide landscape 16:10. No lettering, no watermark, no UI, no snow, no people, no fireworks, no artificial-looking composite.
+The landscape WebP shows Wat Arun across the Chao Phraya River at blue hour from the original stone terrace. ImageGen enlarged the fir and reworked its contact shadow and the surrounding pavement. The star sits near the top of the image, and the trunk meets the terrace at about 93% of image height without a planter or raised plinth. The tree stands to the right of the temple, leaving both subjects visible. The restrained lighting and visible branches leave room for interactive ornaments. The 1585 × 992 WebP is about 275 KiB.
+
+The map preview is a 720 × 451 WebP derivative of the current landscape image. The picker loads it when Bangkok is selected from the map or list.
 
 ## Ornaments
 
@@ -12,6 +14,6 @@ Use case: product-mockup. Asset type: four isolated photoreal Christmas tree orn
 
 ## Portrait scene
 
-The portrait WebP is a separate ImageGen composition based on the landscape scene. The prang and the tree sit closer together horizontally so a cover crop can retain both. The portrait uses its own branch coordinates for the same saved ornament slots.
+The portrait WebP uses a separate ImageGen edit with a taller fir anchored on the stone. Its star and base span about 55% of image height. The prang and the tree sit closer together horizontally for a narrow cover crop. The 860 × 1290 WebP is about 143 KiB and has its own branch coordinates for the same saved ornament slots.
 
 The mockup hangs five starter ornaments from the sprite sheet. These decorations have no wish or count. A saved ornament replaces the starter decoration at its branch.

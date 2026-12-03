@@ -18,6 +18,34 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid #f
 .world.is-positioned{transition:transform .32s cubic-bezier(.2,.75,.25,1)}
 .world picture,.scene{display:block;width:100%;height:100%;pointer-events:none}
 .scene{object-fit:cover}
+.tree-lights{position:absolute;inset:0;pointer-events:none}
+.tree-light{
+ position:absolute;left:var(--x);top:var(--y);
+ --halo:#ffaf436e;
+}
+.tree-light:nth-child(3n){--halo:#ffd87480}
+.tree-light:nth-child(5n){--halo:#ff924c73}
+.tree-light::before{
+ content:"";position:absolute;inset:-18px;width:36px;height:36px;border-radius:50%;
+ background:radial-gradient(circle,#fffceb 0 9%,#ffd782 12%,var(--halo) 28%,transparent 68%);
+ opacity:.64;animation:tree-light-glow var(--glow-duration) var(--glow-delay) ease-in-out infinite paused;
+}
+.tree-light:nth-child(4n+1)::after{
+ content:"";position:absolute;left:-2px;top:-2px;width:5px;height:5px;border-radius:50%;
+ background:#fff0a9;box-shadow:0 0 5px 2px #ffac539e;opacity:0;
+ animation:tree-light-spark 7.5s var(--glow-delay) ease-out infinite paused;
+}
+.tree-lights.is-playing .tree-light::before,.tree-lights.is-playing .tree-light::after{animation-play-state:running}
+@keyframes tree-light-glow{
+ 0%,100%{opacity:.38;transform:scale(.75)}
+ 44%{opacity:.92;transform:scale(1.15)}
+ 68%{opacity:.58;transform:scale(.92)}
+}
+@keyframes tree-light-spark{
+ 0%,18%{opacity:0;transform:translate3d(0,0,0)}
+ 36%{opacity:.86}
+ 72%,100%{opacity:0;transform:translate3d(var(--spark-drift),-70px,0) scale(.4)}
+}
 .anchors,.shade,.snow{z-index:2;pointer-events:none;overflow:hidden}
 .snow-flake{
   position:absolute;top:-.5rem;left:var(--x);width:var(--size);height:var(--size);
@@ -34,12 +62,14 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid #f
 }
 .shade{pointer-events:none;z-index:1;background:linear-gradient(90deg,#061313c9 0%,#07171838 46%,transparent 73%),linear-gradient(0deg,#071717c7 0%,transparent 48%)}
 .stage.in-editor .shade{background:linear-gradient(0deg,#07171769 0%,transparent 32%)}
-.scene-tools{z-index:3;position:absolute;top:4.3rem;left:1rem;right:1rem;display:flex;align-items:center;gap:.4rem}
+.scene-tools{z-index:3;position:absolute;top:4.3rem;left:1rem;right:1rem;display:flex;align-items:center;gap:.4rem;pointer-events:none}
+.scene-tools button{pointer-events:auto}
 .location,.quiet{display:inline-flex;align-items:center;gap:.5rem;border:1px solid #ced2ac55;background:#101e20d9;color:var(--text);border-radius:1.8rem;padding:.45rem .82rem;min-height:2.7rem;font-size:.88rem}
 .location span{color:var(--gold);font-size:.64rem}
 .quiet:hover{background:#263b3b}
-.snow-toggle{padding-inline:.7rem}
-.snow-toggle[aria-pressed="true"]{border-color:#dec28b99;color:var(--gold)}
+.scene-effects{display:flex;gap:.4rem}
+.scene-effects .quiet{padding-inline:.7rem}
+.scene-effects [aria-pressed="true"]{border-color:#dec28b99;color:var(--gold)}
 .back-scene{position:absolute;z-index:3;top:7.5rem;left:1rem}
 .story{position:absolute;z-index:2;left:clamp(1.1rem,4.5vw,4.1rem);bottom:clamp(1.3rem,7vh,4rem);max-width:57%;pointer-events:none}
 .story button{pointer-events:auto}
@@ -79,10 +109,11 @@ label[for="wish-text"]{display:flex;justify-content:space-between;align-items:ce
 #character-count{font-size:.76rem;color:var(--muted);font-weight:450}
 textarea{width:100%;min-height:4.1rem;resize:vertical;padding:.65rem;border:1px solid #53615b;border-radius:.64rem;background:#0e2021;color:var(--text);margin-bottom:.55rem;line-height:1.45}
 textarea::placeholder{color:#aab4a5}
-.anchor{background:none;border:0;position:absolute;pointer-events:auto;z-index:2;left:var(--x);top:var(--y);transform:translate(-50%,-22%);width:var(--ornament-size);height:var(--ornament-size);padding:0;outline-offset:-2px}
-.anchor .ornament-art{filter:drop-shadow(.035rem .12rem .125rem #050807a0)}
+.anchor{background:none;border:0;position:absolute;pointer-events:auto;z-index:2;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:var(--anchor-hit-size);height:var(--anchor-hit-size);padding:0;outline-offset:-2px}
+.anchor .ornament-art{position:absolute;top:50%;left:50%;width:var(--ornament-size);translate:-50% -22%;filter:drop-shadow(.035rem .12rem .125rem #050807a0)}
+.stage:not(.in-editor) .anchor[aria-hidden="false"] .ornament-art{pointer-events:auto}
 .anchor .branch-occlusion{clip-path:polygon(0 0,37% 0,46% 21%,59% 18%,68% 0,100% 0,100% 100%,0 100%)}
-.anchor::before{content:"";position:absolute;z-index:2;left:50%;top:18%;width:1rem;height:1rem;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+.anchor::before{content:"";position:absolute;z-index:2;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
 .in-editor .anchor::before{background:#142d27c9;border:1px solid #ffe1a3;box-shadow:0 0 0 3px #402f1a6b}
 .in-editor .anchor.selected::before{background:#ffd47e;box-shadow:0 0 0 3px #513b20,0 0 1rem #f5cd7390}
 .in-editor .anchor.selected .ornament-art{opacity:.86}
@@ -118,6 +149,7 @@ dialog::backdrop{background:#030e12bb}
  body{overflow:hidden;overscroll-behavior:none}
  .site-head{display:none}
  .snow-flake:nth-child(n+49){display:none}
+ .tree-light:nth-child(n+23){display:none}
  .layout:has(.panel[open]) .story{visibility:hidden}
  .panel{
   --peek:calc(3rem + env(safe-area-inset-bottom));
@@ -128,7 +160,7 @@ dialog::backdrop{background:#030e12bb}
   box-shadow:0 -1rem 3rem #050e1050;
   transition:transform .32s cubic-bezier(.2,.75,.25,1);
  }
- .layout[data-mode="decorate"] .panel{height:48dvh}
+ .layout[data-mode="decorate"] .panel{height:40dvh}
  .panel:not([open]){transform:translateY(calc(100% - var(--peek)))}
  .panel-toggle{
   position:static;width:100%;height:3rem;
@@ -157,12 +189,17 @@ dialog::backdrop{background:#030e12bb}
  .story .gold{margin-top:.85rem;font-size:.94rem}
  .scene-tools{top:max(.65rem,env(safe-area-inset-top));left:.65rem;right:.65rem}
  .back-scene{top:3.65rem;left:.65rem}
- .snow-toggle{position:absolute;right:0;top:3rem}
+ .scene-effects{position:absolute;right:0;top:3rem}
+ .in-editor .scene-effects{top:0}
  .choices{grid-template-columns:repeat(4,1fr);gap:.32rem}
  .choice{font-size:.73rem}
  .choice .ornament-art{max-width:3.1rem}
 }
-@media(prefers-reduced-motion:reduce){.world.is-positioned,.panel{transition:none}}
+@media(prefers-reduced-motion:reduce){
+ .world.is-positioned,.panel{transition:none}
+ .tree-light::before{animation:none}
+ .tree-light::after{display:none}
+}
 
 .embedded .site-head{display:none}
 .embedded .scene-tools{top:max(.65rem,env(safe-area-inset-top))}

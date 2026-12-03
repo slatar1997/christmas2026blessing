@@ -19,13 +19,17 @@
           <source media="(max-width: 1100px)" srcset="assets/bangkok-portrait.webp">
           <img class="scene" id="scene" src="assets/bangkok.webp" alt="ต้นคริสต์มาสบนลานริมน้ำ ตรงข้ามวัดอรุณในยามค่ำ">
         </picture>
+        <div id="tree-lights" class="tree-lights" aria-hidden="true"></div>
         <div class="anchors" id="anchors"></div>
       </div>
       <div id="snow" class="snow" aria-hidden="true"></div>
       <div class="shade" aria-hidden="true"></div>
       <div class="scene-tools">
         <span class="location"><span aria-hidden="true">●</span> กรุงเทพมหานคร</span>
-        <button type="button" id="snow-toggle" class="quiet snow-toggle" aria-controls="snow" aria-pressed="false" hidden>หิมะ</button>
+        <div class="scene-effects">
+          <button type="button" id="snow-toggle" class="quiet" aria-controls="snow" aria-pressed="false" hidden>หิมะ</button>
+          <button type="button" id="lights-toggle" class="quiet" aria-controls="tree-lights" aria-pressed="false" hidden>ไฟประดับ</button>
+        </div>
       </div>
       <button type="button" id="back-scene" class="quiet back-scene" hidden>กลับฉากเต็ม</button>
       <div class="story" id="story">

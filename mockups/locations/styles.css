@@ -70,6 +70,7 @@ h1{margin:0 0 .55rem;font-size:1.3rem;line-height:1.35}
 }
 .preview h2{font-size:1.28rem;overflow-wrap:anywhere;margin:.15rem 0}
 .preview p{color:var(--muted);font-size:.86rem;margin:0}
+.preview-image{grid-column:1/-1;display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:.65rem;background:var(--panel)}
 #close-preview{height:2.75rem;padding:0;border:none;border-radius:.6rem;background:none;color:var(--muted);font-size:1.4rem}
 .primary{
   grid-column:1/-1;display:grid;place-items:center;min-height:2.85rem;padding:.35rem .8rem;
@@ -105,6 +106,9 @@ h1{margin:0 0 .55rem;font-size:1.3rem;line-height:1.35}
   .place-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:25dvh}
   .preview{bottom:max(.7rem,env(safe-area-inset-bottom))}
   .picker:has(.preview:not([hidden])) .map-footer{bottom:calc(max(.7rem,env(safe-area-inset-bottom)) + 8.6rem)}
+  .picker:has(.preview:not([hidden]) .preview-image:not([hidden])) .map-footer{
+    bottom:calc(max(.7rem,env(safe-area-inset-bottom)) + 9.1rem + min(12rem,(100vw - 3.1rem) * .5625));
+  }
 }
 @media(max-height:550px){
   .location-panel{max-height:calc(100dvh - 5.4rem);overflow:auto}
