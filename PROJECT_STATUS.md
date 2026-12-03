@@ -33,7 +33,7 @@ This checkpoint extends the Bangkok mockup at base commit `1ebc7e1` with the int
 
 | Workflow 1 deliverable | Evidence or remaining work |
 | --- | --- |
-| Site navigation shell | The [integrated mockup](mockups/site/index.html) starts with the festival landing page and connects the Bangkok scene, location picker, decorating, community wishes and gift prototype. Its menu also exposes the planned entry routes for the Santa letter, snow globe, countdown, public fireworks, effects, sound and sharing. Browser checks covered navigation at 360 and 1440 px. |
+| Site navigation shell | The [integrated mockup](mockups/site/index.html) starts with the festival landing page and connects the Bangkok scene, location picker, decorating, community wishes and gift prototype. The landing CTA now opens eight illustrated activity cards before entering a scene. The menu also exposes the planned entry routes for the Santa letter, snow globe, countdown, public fireworks, effects, sound and sharing. Browser checks covered navigation at 360 and 1440 px. |
 | Bangkok on mobile and desktop | The standalone mockup covers the city, opening and closing the activity panel, branch selection, and writing and reading browser-local wishes. Browser checks covered 320, 390, 768 and 1440 px. The mobile sheet and desktop side drawer are layout references. The user approved the full-screen map and full-bleed Bangkok mockup with automatic CSS snow as the design baseline on 3 Dec 2026. The activity panel starts closed. This approval covers the mockup baseline. |
 | Location selection | The [clickable location mockup](mockups/locations/index.html) covers map and list, 8 countries, 77 Thai provinces, Thai/English/landmark search, empty results, and confirmation into the Bangkok scene. Verified at 360 and 1440 px, including the long name พระนครศรีอยุธยา. Its Canvas basemap and approximate province markers are for design review. Only Bangkok has a scene in this mockup. The production MapLibre integration remains in Workflow 5. |
 | Gift creator and recipient | The [clickable gift mockup](mockups/gifts/index.html) covers wrapping, attachments, preview, a simulated locked and ready recipient, and the opening and replay sequence with a reduced-motion variant. The recipient simulation uses the current browser window. Production sharing and time authorization remain in Workflow 11. |
@@ -45,6 +45,12 @@ This checkpoint extends the Bangkok mockup at base commit `1ebc7e1` with the int
 - Assets: optimized WebP Christmas-village images for [desktop](mockups/site/assets/christmas-village.webp) and [mobile](mockups/site/assets/christmas-village-portrait.webp), plus the [Bangkok portrait](mockups/bangkok/assets/bangkok-portrait.webp). The Bangkok scene photographs already include the tree and planter. The existing ornament sprite is reused.
 - Verified in Chromium at 360 and 1440 px: responsive home image, festival menu and all 12 destinations, Bangkok confirmation, decorating and community routes, and the mock gift sender and receiver. A mobile check forced the first basemap request to fail, recovered through the list and successful map retry, then confirmed particles fell automatically after entering Bangkok.
 - Pending: Workflow 1 review against all design acceptance states, access to the prior Next.js source for Workflow 2, and a separate Supabase project for Workflow 3. The production Bangkok pilot and approval for geographic expansion remain in Workflows 5–6 and 15. The full suite and production build are scheduled for their workflow gates.
+
+### Activity menu revision · 3 Dec 2026
+
+- **เข้าสู่เทศกาล** opens a dedicated selection page with eight image cards. Every card has a matching existing route, and the global **กิจกรรม** link restores the selection screen. Existing draft routes still show their planned entry states.
+- Six optimized WebP thumbnails were generated from one artwork sheet for the letter, snow globe, gift, wish community, countdown and fireworks. The location and decorating cards reuse the Bangkok assets.
+- Verified every card, picture loading, map-to-Bangkok transition and keyboard activation at 360 and 1440 px. The menu is two columns on mobile and four on desktop.
 
 ### Workflow 1 acceptance · 3 Dec 2026
 

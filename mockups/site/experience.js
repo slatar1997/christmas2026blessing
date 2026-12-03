@@ -7,6 +7,7 @@ const frames = {
   gift: { element: byId("gift-frame"), source: "../gifts/index.html" },
 };
 const routes = {
+  activities: { title: "เลือกกิจกรรม" },
   scene: { title: "ฉากกรุงเทพมหานคร", frame: "scene", mode: "scene" },
   map: { title: "เลือกสถานที่", frame: "map" },
   tree: { title: "ประดับต้นคริสต์มาส", frame: "scene", mode: "decorate" },
@@ -117,6 +118,9 @@ function render(focus = true) {
   byId("festival").hidden = !route;
   for (const { element } of Object.values(frames)) element.hidden = true;
   byId("scaffold").hidden = true;
+  byId("activities").hidden = key !== "activities";
+  byId("activities-link").hidden = key === "activities";
+  byId("festival").classList.toggle("is-activities", key === "activities");
   previousRoute = activeRoute;
   activeRoute = route ? key : "home";
   if (!route) {
@@ -130,9 +134,9 @@ function render(focus = true) {
   });
   if (route.frame === "scene") requestedSceneMode = route.mode;
   if (route.frame) showFrame(route.frame);
-  else showScaffold(route);
+  else if (key !== "activities") showScaffold(route);
   if (route.frame === "scene" && previousRoute !== activeRoute) sendSceneMode();
-  if (focus) byId("route-name").focus({ preventScroll: true });
+  if (focus) byId(key === "activities" ? "activities-title" : "route-name").focus({ preventScroll: true });
 }
 
 frames.scene.element.addEventListener("load", sendSceneMode);

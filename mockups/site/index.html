@@ -16,7 +16,7 @@
     </picture>
     <div class="home-content">
       <h1 lang="en">Christmas &amp;<br>Happy New Year <span>2027</span></h1>
-      <a class="primary home-enter" href="#scene">เข้าสู่เทศกาล</a>
+      <a class="primary home-enter" href="#activities">เข้าสู่เทศกาล</a>
       <div class="countdowns" aria-label="นับถอยหลังตามเวลาไทย">
         <div><span>คริสต์มาส</span><strong data-countdown="christmas">—</strong></div>
         <div><span>ปีใหม่</span><strong data-countdown="new-year">—</strong></div>
@@ -25,14 +25,53 @@
   </main>
   <div id="festival" class="festival" hidden>
     <header class="site-bar">
-      <a class="brand" href="#home" aria-label="กลับหน้าแรก"><span aria-hidden="true">✦</span><span lang="en">Christmas &amp; New Year<br class="small-only"> 2027</span></a>
+      <a class="brand" href="#home" aria-label="กลับหน้าแรก"><span aria-hidden="true">✦</span><span class="brand-name" lang="en">Christmas &amp; New Year<br class="small-only"> 2027</span></a>
       <h1 id="route-name" tabindex="-1">ฉากกรุงเทพมหานคร</h1>
       <div class="toolbar">
-        <a class="quiet choose" href="#map">เลือกสถานที่</a>
+        <a id="activities-link" class="quiet activities-link" href="#activities">กิจกรรม</a>
         <button id="open-menu" type="button" class="quiet menu-trigger" aria-haspopup="dialog" aria-controls="menu">เมนู</button>
       </div>
     </header>
     <main class="route-stage" id="route-stage" aria-labelledby="route-name">
+      <section id="activities" class="activities-page" aria-labelledby="activities-title" hidden>
+        <div class="activities-content">
+          <h2 id="activities-title" tabindex="-1">เลือกกิจกรรม</h2>
+          <nav class="activity-grid" aria-label="กิจกรรมเทศกาล">
+            <a class="activity-card" href="#map">
+              <img src="../bangkok/assets/bangkok.webp" alt="" loading="lazy">
+              <span>เลือกประเทศหรือจังหวัดไทย</span>
+            </a>
+            <a class="activity-card" href="#tree">
+              <div class="tree-preview"><img src="../bangkok/assets/bangkok-portrait.webp" alt="" loading="lazy"></div>
+              <span>ประดับต้นคริสต์มาส</span>
+            </a>
+            <a class="activity-card" href="#letter">
+              <img src="assets/activity-letter.webp" alt="" loading="lazy">
+              <span>เขียนจดหมายซานต้า</span>
+            </a>
+            <a class="activity-card" href="#globe">
+              <img src="assets/activity-globe.webp" alt="" loading="lazy">
+              <span>สร้างลูกแก้วหิมะ</span>
+            </a>
+            <a class="activity-card" href="#gift">
+              <img src="assets/activity-gift.webp" alt="" loading="lazy">
+              <span>สร้างกล่องของขวัญ</span>
+            </a>
+            <a class="activity-card" href="#wishes">
+              <img src="assets/activity-wishes.webp" alt="" loading="lazy">
+              <span>ชุมชนคำอวยพร</span>
+            </a>
+            <a class="activity-card" href="#countdown">
+              <img src="assets/activity-countdown.webp" alt="" loading="lazy">
+              <span>เคาท์ดาวน์พร้อมกัน</span>
+            </a>
+            <a class="activity-card" href="#fireworks">
+              <img src="assets/activity-fireworks.webp" alt="" loading="lazy">
+              <span>โชว์พลุปีใหม่ 2027</span>
+            </a>
+          </nav>
+        </div>
+      </section>
       <iframe id="scene-frame" name="festival-scene" title="ฉากและกิจกรรมกรุงเทพมหานคร" hidden></iframe>
       <iframe id="map-frame" name="festival-map" title="เลือกประเทศหรือจังหวัดไทย" hidden></iframe>
       <iframe id="gift-frame" name="festival-gift" title="ตัวอย่างสร้างและเปิดของขวัญ" hidden></iframe>
@@ -52,6 +91,7 @@
       <button id="close-menu" class="quiet" type="button" aria-label="ปิดเมนู">ปิด</button>
     </div>
     <nav aria-label="เมนูหลัก">
+      <a href="#activities">เลือกกิจกรรมทั้งหมด</a>
       <section aria-labelledby="places-label">
         <h3 id="places-label">สถานที่</h3>
         <a href="#scene">ฉากกรุงเทพมหานคร</a>
