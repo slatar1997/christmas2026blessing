@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { getLocation } from "@/config/locations";
+import { CommunityWishes } from "@/features/community/CommunityWishes";
 
 export default async function CommunityPage({
   params,
@@ -23,14 +24,13 @@ export default async function CommunityPage({
           <h2 className="mt-1 text-2xl font-bold text-[var(--text)]">
             ชุมชนคำอวยพร — {location.nameTh}
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-            คำอวยพรสาธารณะของทุกพื้นที่เชื่อมต่อกับฐานข้อมูล Supabase ตาม Workflow 3 &amp; 6
-            ระหว่างนี้สามารถแขวนและอ่านคำอวยพรในเบราว์เซอร์ได้ทันทีในฉากต้นไม้
-          </p>
+          <div className="mt-4">
+            <CommunityWishes key={location.id} locationId={location.id} />
+          </div>
           <div className="mt-6 flex flex-wrap gap-3">
             {location.hasScene && (
               <Link
-                href={`/scene/${location.id}?mode=community`}
+                href={`/scene/${location.id}`}
                 className="inline-flex min-h-11 items-center rounded-xl bg-[var(--action)] px-5 text-sm font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)]"
               >
                 กลับไปที่ต้นไม้

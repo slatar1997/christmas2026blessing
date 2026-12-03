@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { MailOpen, Paperclip, Send } from "lucide-react";
 import { compressImageForUpload } from "@/lib/client/compressImage";
 
@@ -158,10 +159,13 @@ export function LetterWorkshop() {
             </p>
             {photoUrl && (
               <div className="mt-4 overflow-hidden rounded-xl border border-black/15">
-                <img
+                <Image
                   src={photoUrl}
                   alt="รูปภาพแนบในจดหมาย"
-                  className="max-h-64 w-full object-cover"
+                  width={0}
+                  height={0}
+                  unoptimized
+                  className="h-auto max-h-64 w-full object-cover"
                 />
               </div>
             )}

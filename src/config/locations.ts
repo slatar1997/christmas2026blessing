@@ -14,6 +14,8 @@ export interface FestivalLocation {
   previewImage: string | null;
   /** Crop-safe tree bounds in percentages of the square scene image. */
   treeBounds?: [left: number, top: number, width: number, height: number];
+  /** Ornament positions normalized within the tree bounds. */
+  ornamentAnchorPoints?: readonly (readonly [x: number, y: number])[];
 }
 
 export const LOCATIONS: FestivalLocation[] = [
@@ -1203,5 +1205,5 @@ export const LOCATION_BY_ID: Record<string, FestivalLocation> = Object.fromEntri
 );
 
 export function getLocation(id: string): FestivalLocation | undefined {
-  return LOCATION_BY_ID[id];
+  return Object.hasOwn(LOCATION_BY_ID, id) ? LOCATION_BY_ID[id] : undefined;
 }

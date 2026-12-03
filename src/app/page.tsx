@@ -43,12 +43,6 @@ export default function HomePage() {
           >
             เข้าสู่เทศกาล
           </Link>
-          <Link
-            href="/locations"
-            className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--panel)]/85 px-5 text-sm font-semibold text-[var(--text)] backdrop-blur-xs transition hover:border-[var(--action)] hover:text-[var(--action)]"
-          >
-            เลือกสถานที่ (85 แห่ง)
-          </Link>
         </div>
 
         <CountdownStrip initialNowMs={nowMs} />

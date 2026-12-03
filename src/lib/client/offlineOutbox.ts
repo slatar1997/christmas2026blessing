@@ -1,5 +1,7 @@
 "use client";
 
+import type { PublicWish } from "@/features/community/wishes";
+
 export interface QueuedWishPayload {
   locationId: string;
   anchorIndex: number;
@@ -22,46 +24,72 @@ export function readWishOutbox(): QueuedWishPayload[] {
   }
 }
 
-export function enqueueWishOutbox(item: QueuedWishPayload): void {
-  if (typeof window === "undefined") return;
+export function enqueueWishOutbox(item: QueuedWishPayload): boolean {
   try {
     const current = readWishOutbox();
     if (!current.some((x) => x.idempotencyKey === item.idempotencyKey)) {
       window.localStorage.setItem(OUTBOX_KEY, JSON.stringify([...current, item]));
     }
+    return true;
   } catch {
-    // ignore storage errors
+    return false;
   }
 }
 
-export async function flushWishOutbox(): Promise<number> {
-  const queue = readWishOutbox();
-  if (queue.length === 0) return 0;
-
-  const remaining: QueuedWishPayload[] = [];
-  let synced = 0;
-
-  for (const item of queue) {
-    try {
-      const res = await fetch("/api/wishes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(item),
-      });
-      if (res.ok) {
-        synced += 1;
-      } else {
-        remaining.push(item);
-      }
-    } catch {
-      remaining.push(item);
-    }
-  }
-
+export function removeQueuedWish(idempotencyKey: string) {
   try {
+    const remaining = readWishOutbox().filter((item) => item.idempotencyKey !== idempotencyKey);
     window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(remaining));
   } catch {
-    // ignore
+    // The server accepts another retry of the same request without creating a new wish.
   }
-  return synced;
+}
+
+export async function sendWish(item: QueuedWishPayload) {
+  const response = await fetch("/api/wishes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(item),
+    signal: AbortSignal.timeout(15000),
+  });
+  let data: { wish?: PublicWish; error?: string } | null = null;
+  try {
+    const parsed: unknown = await response.json();
+    if (parsed && typeof parsed === "object") {
+      data = parsed as { wish?: PublicWish; error?: string };
+    }
+  } catch {
+    data = null;
+  }
+  if (response.ok && data?.wish) {
+    removeQueuedWish(item.idempotencyKey);
+    return { wish: data.wish };
+  }
+  const error = typeof data?.error === "string" ? data.error : undefined;
+  const rejected =
+    response.status >= 400 &&
+    response.status < 500 &&
+    response.status !== 408 &&
+    response.status !== 429;
+  return { error, rejected };
+}
+
+let pendingFlush: Promise<PublicWish[]> | null = null;
+
+export function flushWishOutbox(): Promise<PublicWish[]> {
+  pendingFlush ??= (async () => {
+    const synced: PublicWish[] = [];
+    for (const item of readWishOutbox()) {
+      try {
+        const { wish, rejected } = await sendWish(item);
+        if (wish) synced.push(wish);
+        else if (rejected) removeQueuedWish(item.idempotencyKey);
+        else break;
+      } catch {
+        break;
+      }
+    }
+    return synced;
+  })().finally(() => { pendingFlush = null; });
+  return pendingFlush;
 }

@@ -12,3 +12,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - อ่าน [README.md](README.md), [DESIGN.md](DESIGN.md), [workflow.md](workflow.md), [SKILLS.md](SKILLS.md) และ [PROJECT_STATUS.md](PROJECT_STATUS.md) ก่อนเริ่มงานที่กระทบการออกแบบหรือขอบเขตฟีเจอร์
 - ฉากสถานที่และต้นคริสต์มาสใช้ภาพสมจริง 2D/2.5D ตาม DESIGN กิจกรรมที่ต้องใช้ 3D แยกโหลดตามการใช้งาน เริ่มจากฉากกรุงเทพมหานคร และขยายพื้นที่เมื่อผ่านเกณฑ์ใน workflow และผู้ใช้อนุมัติแล้ว
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

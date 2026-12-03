@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { MailOpen } from "lucide-react";
 
@@ -74,10 +75,13 @@ export function LetterReader({
           </p>
           {photoUrl && (
             <div className="mt-4 overflow-hidden rounded-xl border border-black/15">
-              <img
+              <Image
                 src={photoUrl}
                 alt="รูปภาพแนบในจดหมาย"
-                className="max-h-96 w-full object-contain"
+                width={0}
+                height={0}
+                unoptimized
+                className="h-auto max-h-96 w-full object-contain"
               />
             </div>
           )}

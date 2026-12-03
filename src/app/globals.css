@@ -82,9 +82,125 @@ body {
   animation: snow-fall var(--dur, 10s) var(--del, 0s) linear infinite;
 }
 
+@keyframes tree-twinkle {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: translate(-50%, -50%) scale(0.86);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.18);
+  }
+}
+
+@keyframes tree-spark-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.6);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -26px) scale(1.1);
+  }
+}
+
+@keyframes tree-star-pulse {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+}
+
+.tree-fairy-light {
+  position: absolute;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  animation: tree-twinkle var(--twinkle-dur, 3.2s) var(--twinkle-del, 0s) ease-in-out infinite;
+}
+
+.tree-spark-mote {
+  position: absolute;
+  border-radius: 9999px;
+  background: #fff6dc;
+  box-shadow: 0 0 6px 1px rgba(255, 226, 150, 0.85);
+  animation: tree-spark-rise var(--spark-dur, 5s) var(--spark-del, 0s) ease-out infinite;
+}
+
+.tree-apex-star {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  animation: tree-star-pulse 3s ease-in-out infinite;
+}
+
+.tree-apex-halo {
+  position: absolute;
+  inset: -14px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 240, 190, 0.75) 0%, rgba(242, 197, 114, 0.25) 45%, rgba(242, 197, 114, 0) 74%);
+  mix-blend-mode: screen;
+}
+
+.tree-apex-ray-h,
+.tree-apex-ray-v {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(255, 246, 220, 0), rgba(255, 246, 220, 0.95), rgba(255, 246, 220, 0));
+}
+
+.tree-apex-ray-h {
+  width: 34px;
+  height: 2px;
+}
+
+.tree-apex-ray-v {
+  width: 2px;
+  height: 34px;
+  background: linear-gradient(180deg, rgba(255, 246, 220, 0), rgba(255, 246, 220, 0.95), rgba(255, 246, 220, 0));
+}
+
+.tree-apex-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  background: #fffaf0;
+  box-shadow: 0 0 12px 4px rgba(255, 226, 150, 0.95);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .snow-particle {
+  .snow-particle,
+  .tree-spark-mote {
     animation: none;
     display: none;
+  }
+
+  .tree-fairy-light {
+    animation: none;
+    opacity: 0.85;
+  }
+
+  .tree-apex-star {
+    animation: none;
+    opacity: 0.92;
   }
 }

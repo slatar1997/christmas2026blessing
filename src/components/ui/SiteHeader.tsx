@@ -4,38 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
-import { ShareButton } from "@/components/ui/ShareButton";
+import { ACTIVITIES } from "@/config/activities";
 import { SoundToggle } from "@/components/ui/SoundToggle";
 
 interface SiteHeaderProps {
   title: string;
 }
-
-const NAV_SECTIONS = [
-  {
-    label: "สถานที่",
-    links: [
-      { href: "/scene/bangkok", text: "ฉากกรุงเทพมหานคร" },
-      { href: "/locations", text: "เลือกสถานที่ (85 แห่ง)" },
-    ],
-  },
-  {
-    label: "กิจกรรมคริสต์มาส",
-    links: [
-      { href: "/scene/bangkok?mode=decorate", text: "ประดับต้นคริสต์มาส" },
-      { href: "/letters/new", text: "เขียนจดหมายซานต้า" },
-      { href: "/globes/new", text: "สร้างลูกแก้วหิมะ" },
-      { href: "/gifts/new", text: "สร้างกล่องของขวัญ" },
-      { href: "/community/bangkok", text: "ชุมชนคำอวยพร" },
-    ],
-  },
-  {
-    label: "ปีใหม่ 2027",
-    links: [
-      { href: "/countdown/bangkok", text: "เคาท์ดาวน์และโชว์พลุ 2027" },
-    ],
-  },
-];
 
 export function SiteHeader({ title }: SiteHeaderProps) {
   const pathname = usePathname();
@@ -67,7 +41,6 @@ export function SiteHeader({ title }: SiteHeaderProps) {
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <SoundToggle />
-          <ShareButton title={title} />
           {pathname !== "/activities" && (
             <Link
               href="/activities"
@@ -115,44 +88,25 @@ export function SiteHeader({ title }: SiteHeaderProps) {
               </button>
             </div>
 
-            <nav className="flex flex-col gap-4" aria-label="เมนูหลัก">
-              <Link
-                href="/activities"
-                onClick={() => setOpen(false)}
-                className="rounded-xl bg-[var(--raised)] px-3.5 py-2.5 text-sm font-semibold text-[var(--action)] hover:bg-[var(--raised)]/80"
-              >
-                เลือกกิจกรรมทั้งหมด
-              </Link>
-              {NAV_SECTIONS.map((section) => (
-                <section
-                  key={section.label}
-                  className="border-t border-[var(--border)] pt-3"
-                >
-                  <h3 className="mb-1.5 px-2 text-xs font-semibold text-[var(--muted)]">
-                    {section.label}
-                  </h3>
-                  <div className="flex flex-col gap-1">
-                    {section.links.map((item) => {
-                      const active = pathname === item.href;
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setOpen(false)}
-                          aria-current={active ? "page" : undefined}
-                          className={`rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                            active
-                              ? "bg-[var(--raised)] text-[var(--action)]"
-                              : "text-[var(--text)] hover:bg-[var(--raised)]"
-                          }`}
-                        >
-                          {item.text}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))}
+            <nav className="flex flex-col gap-1" aria-label="เมนูหลัก">
+              {ACTIVITIES.map(({ href, title: label }) => {
+                const active = pathname === href;
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={`rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                      active
+                        ? "bg-[var(--raised)] text-[var(--action)]"
+                        : "text-[var(--text)] hover:bg-[var(--raised)]"
+                    }`}
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
             </nav>
           </aside>
         </div>

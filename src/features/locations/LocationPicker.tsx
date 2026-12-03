@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { List, Map as MapIcon, MapPin, Search, Sparkles } from "lucide-react";
-import { LOCATIONS, type FestivalLocation, type LocationScope } from "@/config/locations";
+import { LOCATIONS, type FestivalLocation } from "@/config/locations";
 
 const LocationMap = dynamic(
   () => import("@/features/locations/LocationMap").then((m) => m.LocationMap),
@@ -23,17 +24,13 @@ const normalize = (value: string) =>
 
 export function LocationPicker() {
   const [view, setView] = useState<"map" | "list">("map");
-  const [scope, setScope] = useState<LocationScope>("thai");
   const [query, setQuery] = useState("");
-  const [onlyReady, setOnlyReady] = useState(false);
   const [selectedId, setSelectedId] = useState<string>("bangkok");
   const [mapNotice, setMapNotice] = useState("");
 
   const filtered = useMemo(() => {
     const q = normalize(query);
     return LOCATIONS.filter((loc) => {
-      if (loc.scope !== scope) return false;
-      if (onlyReady && !loc.hasScene) return false;
       if (!q) return true;
       return [loc.nameTh, loc.nameEn, loc.landmark].some((text) =>
         normalize(text).includes(q)
@@ -42,50 +39,16 @@ export function LocationPicker() {
       if (a.hasScene !== b.hasScene) return a.hasScene ? -1 : 1;
       return a.nameTh.localeCompare(b.nameTh, "th");
     });
-  }, [scope, query, onlyReady]);
+  }, [query]);
 
   const selected: FestivalLocation | undefined =
     LOCATIONS.find((l) => l.id === selectedId) ?? filtered[0];
 
-  const readyCount = LOCATIONS.filter((l) => l.hasScene).length;
 
   return (
     <div className="mx-auto grid w-full max-w-6xl flex-1 gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:px-8">
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-4">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="ประเภทสถานที่">
-            <button
-              type="button"
-              onClick={() => {
-                setScope("thai");
-                setSelectedId("bangkok");
-              }}
-              aria-pressed={scope === "thai"}
-              className={`min-h-10 rounded-xl border px-3.5 text-sm font-bold transition ${
-                scope === "thai"
-                  ? "border-[#be656e] bg-[var(--accent)] text-[var(--text)]"
-                  : "border-[var(--border)] bg-[var(--raised)] text-[var(--muted)] hover:text-[var(--text)]"
-              }`}
-            >
-              จังหวัดไทย (77)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setScope("world");
-                setSelectedId("united-kingdom");
-              }}
-              aria-pressed={scope === "world"}
-              className={`min-h-10 rounded-xl border px-3.5 text-sm font-bold transition ${
-                scope === "world"
-                  ? "border-[#be656e] bg-[var(--accent)] text-[var(--text)]"
-                  : "border-[var(--border)] bg-[var(--raised)] text-[var(--muted)] hover:text-[var(--text)]"
-              }`}
-            >
-              ต่างประเทศ (8)
-            </button>
-          </div>
-
           <div
             className="flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--night)] p-1"
             role="group"
@@ -138,16 +101,6 @@ export function LocationPicker() {
               className="min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] pl-10 pr-4 text-sm text-[var(--text)] placeholder:text-[var(--muted)]"
             />
           </div>
-
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-3.5 py-3 text-xs font-semibold text-[var(--muted)]">
-            <input
-              type="checkbox"
-              checked={onlyReady}
-              onChange={(e) => setOnlyReady(e.target.checked)}
-              className="h-4 w-4 accent-[var(--action)]"
-            />
-            <span>เฉพาะพร้อมเปิด ({readyCount}/85)</span>
-          </label>
         </div>
 
         {mapNotice && (
@@ -159,8 +112,6 @@ export function LocationPicker() {
         {view === "map" ? (
           <LocationMap
             locations={filtered}
-            scope={scope}
-            selectedId={selected?.id ?? "bangkok"}
             onSelect={(id) => setSelectedId(id)}
             onFallbackToList={(reason) => {
               setMapNotice(reason);
@@ -171,7 +122,7 @@ export function LocationPicker() {
 
         <p className="text-xs text-[var(--muted)]" role="status">
           {filtered.length > 0
-            ? `พบ ${filtered.length} สถานที่`
+            ? view === "list" ? `พบ ${filtered.length} สถานที่` : "พบสถานที่"
             : "ไม่พบสถานที่ที่ตรงกับคำค้นหา"}
         </p>
 
@@ -232,14 +183,16 @@ export function LocationPicker() {
 
             {selected.previewImage ? (
               <div
-                className={`w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--night)] ${
+                className={`relative w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--night)] ${
                   selected.treeBounds ? "aspect-square" : "aspect-video"
                 }`}
               >
-                <img
+                <Image
                   src={selected.previewImage}
                   alt={`ภาพตัวอย่างฉาก ${selected.nameTh}`}
-                  className="h-full w-full object-cover"
+                  fill
+                  sizes="(min-width: 1024px) 344px, calc(100vw - 4.5rem)"
+                  className="object-cover"
                 />
               </div>
             ) : (

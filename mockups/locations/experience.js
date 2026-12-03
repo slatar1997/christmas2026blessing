@@ -60,7 +60,9 @@ function renderPreview() {
 }
 
 function renderList(matches) {
-  byId("result-count").textContent = matches.length ? `พบ ${matches.length} สถานที่` : "ไม่พบสถานที่";
+  byId("result-count").textContent = matches.length
+    ? view === "list" ? `พบ ${matches.length} สถานที่` : "พบสถานที่"
+    : "ไม่พบสถานที่";
   const currentFocus = document.activeElement?.dataset.place;
   byId("places").replaceChildren(...matches.map((place) => {
     const [id, th, en, , , landmark] = place;
@@ -101,7 +103,7 @@ function loadBasemap() {
 const embedded = window.name === "festival-map" && window.parent !== window;
 if (embedded) document.body.classList.add("embedded");
 
-function addPin(x, y, name, action, place = null, count = 0) {
+function addPin(x, y, name, action, place = null) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "pin";
@@ -115,13 +117,6 @@ function addPin(x, y, name, action, place = null, count = 0) {
     if (place === bangkok) button.dataset.label = "กรุงเทพฯ";
   } else {
     button.classList.add("cluster");
-    if (count > 1) {
-      const badge = document.createElement("span");
-      badge.className = "cluster-count";
-      badge.setAttribute("aria-hidden", "true");
-      badge.textContent = String(count);
-      button.append(badge);
-    }
   }
   button.addEventListener("click", action);
   pins.append(button);
@@ -247,13 +242,13 @@ function drawMap() {
       lon + item.place[3] / group.length,
       lat + item.place[4] / group.length,
     ], [0, 0]);
-    addPin(px, py, `ซูมดู ${group.length} สถานที่`, () => {
+    addPin(px, py, "ซูมดูกลุ่มสถานที่", () => {
       const halfWidth = (east - west) / 4;
       const halfHeight = (north - south) / 4;
       bounds = [center[0] - halfWidth, center[0] + halfWidth, center[1] - halfHeight, center[1] + halfHeight];
       drawMap();
       byId("map-reset").focus({ preventScroll: true });
-    }, null, group.length);
+    });
   }
   byId("map-label").textContent = scope === "thai" ? "แผนที่ประเทศไทย" : "แผนที่โลก";
   byId("map-reset").hidden = bounds === defaultBounds[scope];

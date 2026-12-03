@@ -4,24 +4,13 @@ import { createClient, type RealtimeChannel } from "@supabase/supabase-js";
 
 export interface SceneRealtimeHandlers {
   onOnlineCount: (count: number) => void;
-  onWishAdded?: (wish: {
-    id: string;
-    anchor: number;
-    ornament: string;
-    sender?: string;
-    text: string;
-  }) => void;
+  onWishesChanged?: () => void;
+  onWishSubscription?: () => void;
   onFireworkBurst?: (payload: { sender?: string }) => void;
 }
 
 export interface SceneRealtimeConnection {
-  sendWishBroadcast: (wish: {
-    id: string;
-    anchor: number;
-    ornament: string;
-    sender?: string;
-    text: string;
-  }) => void;
+  sendWishBroadcast: () => void;
   sendFireworkBurst: (sender?: string) => void;
   close: () => void;
 }
@@ -44,7 +33,7 @@ export function connectSceneRealtime(
     bc.onmessage = (event) => {
       const msg = event.data;
       if (!msg || typeof msg !== "object") return;
-      if (msg.type === "wish" && msg.wish) handlers.onWishAdded?.(msg.wish);
+      if (msg.type === "wish") handlers.onWishesChanged?.();
       if (msg.type === "firework") handlers.onFireworkBurst?.({ sender: msg.sender });
     };
   }
@@ -70,13 +59,12 @@ export function connectSceneRealtime(
         const count = Object.keys(state).length;
         handlers.onOnlineCount(Math.max(1, count));
       })
-      .on("broadcast", { event: "wish" }, ({ payload }) => {
-        if (payload?.wish) handlers.onWishAdded?.(payload.wish);
-      })
       .on("broadcast", { event: "firework" }, ({ payload }) => {
         handlers.onFireworkBurst?.({ sender: payload?.sender });
-      })
-      .on(
+      });
+
+    if (handlers.onWishesChanged) {
+      channel.on(
         "postgres_changes",
         {
           event: "INSERT",
@@ -84,38 +72,24 @@ export function connectSceneRealtime(
           table: "wishes",
           filter: `location_id=eq.${locationId}`,
         },
-        (payload) => {
-          const row = payload.new as {
-            id?: string;
-            anchor_index?: number;
-            ornament_type?: string;
-            sender_name?: string | null;
-            message?: string;
-          };
-          if (row?.id && typeof row.anchor_index === "number" && row.message) {
-            handlers.onWishAdded?.({
-              id: row.id,
-              anchor: row.anchor_index,
-              ornament: row.ornament_type ?? "starlight",
-              sender: row.sender_name ?? undefined,
-              text: row.message,
-            });
-          }
-        }
-      )
-      .subscribe(async (status) => {
-        if (status === "SUBSCRIBED" && channel) {
-          await channel.track({ online_at: new Date().toISOString() });
-        }
-      });
+        () => handlers.onWishesChanged?.()
+      );
+    }
+
+    channel.subscribe(async (status) => {
+      if (status === "SUBSCRIBED" && channel) {
+        handlers.onWishSubscription?.();
+        await channel.track({ online_at: new Date().toISOString() });
+      }
+    });
   } else {
     handlers.onOnlineCount(1);
   }
 
   return {
-    sendWishBroadcast(wish) {
-      bc?.postMessage({ type: "wish", wish });
-      channel?.send({ type: "broadcast", event: "wish", payload: { wish } });
+    sendWishBroadcast() {
+      // The database supplies cross-device events when Realtime is configured.
+      if (!url || !anonKey) bc?.postMessage({ type: "wish" });
     },
     sendFireworkBurst(sender) {
       bc?.postMessage({ type: "firework", sender });

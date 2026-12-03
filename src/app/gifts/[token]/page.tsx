@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Lock } from "lucide-react";
@@ -76,10 +77,13 @@ export default async function GiftTokenPage({
               )}
               {photoUrl && (
                 <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--night)]">
-                  <img
+                  <Image
                     src={photoUrl}
                     alt="รูปภาพในกล่องของขวัญ"
-                    className="max-h-96 w-full object-contain"
+                    width={0}
+                    height={0}
+                    unoptimized
+                    className="h-auto max-h-96 w-full object-contain"
                   />
                 </div>
               )}

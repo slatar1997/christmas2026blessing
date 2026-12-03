@@ -30,13 +30,6 @@ button{cursor:pointer;color:inherit}
 }
 .pin.cluster{background:#10251fd4;border:1px solid #f2c57275;box-shadow:0 4px 12px #05110d70}
 .pin.cluster::before{width:1.18rem;height:1.45rem}
-.cluster-count{
-  position:absolute;top:-.22rem;right:-.26rem;min-width:1.35rem;height:1.35rem;
-  display:grid;place-items:center;padding:0 .3rem;border-radius:999px;
-  background:var(--gold);color:var(--ink);border:1.5px solid var(--shell);
-  font-size:.7rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;
-  pointer-events:none;
-}
 .pin:hover,.pin:focus-visible{color:var(--gold);background:var(--shell)}
 .pin[aria-pressed=true]{z-index:2;color:var(--gold);background:var(--cranberry);border:1px solid var(--gold)}
 .site-head{

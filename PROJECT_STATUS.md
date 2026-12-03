@@ -1,6 +1,25 @@
 # PROJECT STATUS — Christmas & Happy New Year 2027
 
-Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. [workflow.md](workflow.md) sets the current acceptance criteria. The prior single-player preview provides historical evidence. Workflow 1 design mockups and the acceptance review are complete. The integrated Bangkok pilot is **PENDING** and the separate Supabase project remains **BLOCKED** based on the last recorded access check. Workflow 15 requires the Bangkok pilot to pass and the user to approve it. Public deployment still requires user authorization.
+Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. [workflow.md](workflow.md) defines acceptance criteria. The local app includes all 85 scene and preview images and connects to the Christmas Supabase project. Bangkok pilot acceptance and full release QA remain open. Public deployment requires explicit authorization.
+
+## Latest verified local state · 4 Dec 2026 (Asia/Bangkok)
+
+- After the shared menu update, `npm run check` exited 0. ESLint reported 0 errors and 0 warnings, and TypeScript passed.
+- After the shared menu update, `npm run build` exited 0 on Next.js 16.5.0 with Turbopack and `.env.local`. Compilation and TypeScript passed, and all 11 scheduled static pages generated. Full production runtime and browser acceptance remain open.
+- The activities page and header drawer share a catalog of six links. The header share button was removed. Chrome verified matching labels, order, and routes at 390 px and 1440 px.
+- **Community Christmas Tree Growth (Systems 2 & 6)**:
+  - Responsive scene checkpoint: the shared viewport uses tree-aware cover with a proportional fallback, a floating left activity panel or a compact bottom sheet, and the existing anchors and masks in one image frame. Browser checks covered Bangkok, Australia and Mae Hong Son on desktop (1905×955), mobile portrait (375×844), and mobile landscape (844×390). The shared frame and branch coordinates stay fixed when toggling the panel, and ornament masks align to the frame. Tight branch hit targets are split without changing the saved indices. After adjusting the compact sheet, all 12 anchor centers stayed reachable in the Mae Hong Son portrait regression and all three landscape cases. DESIGN and Workflow 5–6 record the layout and asset quality gates. Individual photo and landmark acceptance for all 85 locations remains separate.
+  - Engineer 2 confirmed the shared frame and anchors on desktop and both mobile orientations, and reproduced a desktop panel overlapping the main scene title. After limiting the panel to the space available around the title, all three reference scenes had at least a 12 px gap on desktop (1425×900) and portrait (375×844). The image frame stayed fixed when toggling the panel and all 12 anchors and mask alignment passed the portrait retest.
+  - Scene asset quality checkpoint: Graphic reviewed Bangkok (1 of 85) and found the installed assets and generated candidates below the measured resolution target. The draft desktop and portrait masters were 1586×992 and 1024×1536, compared with target image frames of about 2545×1593 and 1923×2886 physical pixels. The portrait candidate also contains baked-in ornaments and the ninth anchor misses the foliage. The candidates remain outside the active asset catalog. The other 84 locations await review after Bangkok passes.
+  - Fixed four QA edge cases. The fallback looks up one ornament per available anchor across the full pool, and landscape scenes without a portrait asset fit inside the viewport to keep the tree and anchors visible. Offline sync retains confirmed wishes per anchor and handles non-JSON errors. The branch mask uses the displayed ornament width, and switching locations resets the visible tree state. Lint and type checking passed after these fixes. The fixer also tested a 5,000-wish simulated pool, multiple offline wishes in one visit, and the Australia and Bangkok portrait views.
+  - Growth Levels 1–6 (`src/features/community/wishes.ts`, `TreeGrowthOverlay.tsx`) are computed from actual saved public wishes per `locationId` (L1: 0%, L2: >0–25%, L3: >25–50%, L4: >50–75%, L5: >75–<100%, L6: 100% with apex starlight halo & golden shimmer), rendered in pure React/CSS aligned to `treeBounds` without changing tree size, overlaying PNG trees, or loading Three.js (`canvas` count = 0).
+  - Ornaments scale proportionally to `treeBounds`, hang from branch anchors with a photo-matched SVG `<clipPath>` Branch Occlusion Mask reusing the original scene image, and share the exact same coordinates and data between scene mode and decorate mode.
+  - Virtual Ornament Pool (`read_community_tree` / `hang_community_wish` migration in `supabase/migrations/20261203184826_community_tree_growth.sql` plus PostgREST fallback in `src/app/api/wishes/route.ts` when the RPC is not yet pushed to Supabase) supports unlimited hangs after capacity is full, preserves the sender's ornament immediately via `keep`/`sessionStorage`, rotates across visits via per-visit UUID `seed`, and exposes all historical wishes in paginated Community Wishes (`/community/[locationId]` and scene drawer).
+  - Verified live against Christmas Supabase (`http://127.0.0.1:3197`): Bangkok `view=tree` (3/12 -> Level 2), idempotent POST + 409 conflict, Virtual Ornament Pool `keep` & `seed` rotation, `view=history`, full-capacity L6 (12/12 occupied, 13 total hangs, cleaned up 13 test rows), plus Desktop (1905×955) and Mobile (375×844 portrait) browser checks with wish modal `Escape` dismissal and 0 horizontal overflow. Note: migration `20261203184826_community_tree_growth.sql` is not yet pushed to Supabase (`PGRST202`), so `/api/wishes` currently runs through the verified PostgREST fallback until the SQL migration is applied.
+- The 74 province scene-and-preview pairs from `map-location-scenes` were imported in GitHub commit `c812511`, bringing the catalog to 85. The current workspace is a local copy without Git metadata. Subsequent map, home, activities, scene alignment, hydration, and migration-file changes were made locally. The user asked to keep changes local until explicitly authorizing a GitHub update.
+- The location picker shows Thai provinces and international locations together. Pine markers and clusters have no numbers. Category toggles, the ready-only filter, and the map legend were removed. The homepage retains the festival entry button. The activities menu has six entries, and all six link targets returned HTTP 200 in local browser tests.
+- The scene image and ornament overlays now share the same image coordinates. Bangkok uses separate portrait bounds. Reviewed the 74 square province images with anchor overlays and checked representative scenes on desktop, portrait mobile and landscape mobile. The hydration fix passed Chrome and Edge checks with saved local wishes in simulated online and offline states.
+- The local Supabase configuration was verified for server reads of wishes, letters, globes, gifts and the attachments bucket. The [Realtime permissions migration](supabase/migrations/20261203172249_allow_anon_to_read_public_wishes_for_realtime.sql) was applied to the Christmas project. Anonymous access is read-only for the relevant columns, and RLS limits it to public wishes. In one direct Chrome–Edge WebSocket test, a public wish rendered on both pages after about 1.15 seconds without refresh, and a private test wish stayed hidden. Both test records were removed.
 
 ## Implementation checklist
 
@@ -9,13 +28,13 @@ Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. 
 | 0 | Review instructions and project documents. Inventory source, mockups and fireworks demo. Documentation now defines the Hybrid 2D/2.5D and 3D target. | COMPLETED |
 | 1 | Verified the integrated mockup at mobile and desktop widths, including location selection, the Bangkok scene, previewing and opening a gift, share feedback, and the envelope storyboard. | COMPLETED |
 | 2 | Create the Next.js 16.5.0 App Router, TypeScript, React 19 and Tailwind CSS v4 foundation (`package.json`, `src/app/`, `src/config/locations.ts`, `src/lib/server/`). Passed `npm run check` (ESLint + TypeScript), `npm run build` (Turbopack), and production HTTP 200/404 smoke tests on all routes. | COMPLETED |
-| 3 · System 12 | Initial Postgres + RLS migration (`supabase/migrations/0001_initial_schema.sql`) and server-only config guard (`src/lib/server/supabase.ts`) created. Still BLOCKED awaiting `SUPABASE_URL` / `SUPABASE_SECRET_KEY` for the separate Christmas Supabase project. | BLOCKED |
+| 3 · System 12 | Christmas Supabase connection verified with local configuration. RLS, attachment storage and public-wish Realtime access are in place. Full permissions, attachment and abuse-case QA remain. | IN PROGRESS |
 | 4 | Shared `SiteHeader`, `CountdownStrip` synced to `/api/time`, unified DESIGN.md tokens, self-hosted Thai/English fonts, and responsive activity/scene shells implemented in Next.js. | IN PROGRESS |
 | 4 · Solo city shell | Verify desktop right-edge toggle, mobile bottom sheet, fonts, accessible dialogs and focus return on the single-player city. | COMPLETED |
-| 5 · System 1 | Next.js Location Engine (`src/config/locations.ts`) covers all 85 locations with lazy-loaded MapLibre GL JS clustering (`src/features/locations/LocationMap.tsx`) and list fallback; 11 photorealistic WebP scenes ready (`bangkok`, `phuket`, `chiang-rai`, and all 8 countries). Remaining 74 Thai provinces await image-generation quota reset. | IN PROGRESS |
-| 6 · Systems 2 and 6 | Interactive 2D/2.5D tree decorating + optional sender name + local per-location persistence implemented in `src/scenes/SceneExperience.tsx`; shared cross-device Supabase sync awaits Workflow 3 credentials. | IN PROGRESS |
+| 5 · System 1 | All 85 locations have scene and preview images. One lazy-loaded MapLibre map shows Thai and international locations together with unnumbered pine markers and a list fallback. Full asset and landmark acceptance remains. | IN PROGRESS |
+| 6 · Systems 2 and 6 | Community Christmas Tree Growth (L1–L6 visuals, photo-matched branch occlusion mask, proportional ornaments, optimistic immediate hang, Virtual Ornament Pool rotation, idempotent API with PostgREST fallback, and paginated Community Wishes) implemented and verified via live API + Desktop/Mobile browser tests. Applying SQL migration `20261203184826_community_tree_growth.sql` to Supabase and auditing all 85-scene branch alignments remain open. | IN PROGRESS |
 | 6 · Legacy solo decorating | Verified local-only decoration with the 3D tree and photo cutout views, including local read and remove. | COMPLETED |
-| 7 · System 11 | Direct scene routes (`/scene/[locationId]`), Web Share API + clipboard copy (`src/components/ui/ShareButton.tsx`) implemented; server-side private share tokens await Workflow 3 Supabase. | IN PROGRESS |
+| 7 · System 11 | Direct scene links, Web Share and clipboard copy are implemented. Recipient token routes exist for letters, globes and gifts. Cross-device recipient and private attachment checks remain. | IN PROGRESS |
 | 8 · System 3 | Interactive Santa Letter workshop (`src/features/letters/LetterWorkshop.tsx`) with paper/envelope styles, validated photo attachment, live preview, animated envelope open/close, and visibility selector implemented and verified in Playwright. | IN PROGRESS |
 | 9 · System 4 | Interactive 360° drag-rotate and multi-size physics snow-shake Snow Globe workshop (`src/features/globes/SnowGlobeWorkshop.tsx`) with accessible rotate buttons and reduced-motion fallback implemented and verified in Playwright. | IN PROGRESS |
 | 10 · System 10 | User-initiated festive chime `SoundToggle` (`src/components/ui/SoundToggle.tsx`) wired into shared `SiteHeader`. YouTube support awaits user decision. | IN PROGRESS |
@@ -23,13 +42,13 @@ Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. 
 | 12 · System 7 | Server-clock `/api/time` synchronization for Dec 25, 2026 and Jan 1, 2027 in `Asia/Bangkok` (`src/components/ui/CountdownStrip.tsx`) implemented with nonnegative counters across all scenes. | COMPLETED |
 | 13 · System 8 | Interactive 120-second New Year 2027 fireworks show (`src/scenes/FireworksShow.tsx`) with round bursts, tilted rings, gold trails, reduced-motion mode, and Happy New Year 2027 greeting implemented and verified in Playwright. | IN PROGRESS |
 | 14 · System 9 | CSS snow atmosphere toggle and `prefers-reduced-motion` support implemented across scenes and activities; mobile memory profiling pending Workflow 16. | IN PROGRESS |
-| 15 | Expand to 85 locations (8 countries and 77 Thai provinces) after Bangkok satisfies the pilot checklist and receives user approval. Check real landmarks, coordinates, unique IDs, asset rights, responsive composition, links, date and wish behavior. | PENDING |
-| 16 | Run relevant automated and interactive checks, production build and bundle analysis. Deliver functional interactive preview and desktop/mobile screenshots with test results. | PENDING |
+| 15 | All 85 locations have scene and preview files. Verify real landmarks, coordinates, asset rights, responsive compositions, links and wish behavior. Full Bangkok pilot and catalog acceptance are still open. | IN PROGRESS |
+| 16 | Latest local lint, TypeScript and production build passed on 4 Dec 2026. Full runtime QA, bundle and device performance measurements, and preview screenshots remain. | IN PROGRESS |
 | 17 | Public Vercel release and post-release checks after explicit authorization. | PENDING |
 
-## Current checkout and Workflow 1 design review
+## Historical Workflow 1 design review
 
-This checkpoint extends the Bangkok mockup at base commit `1ebc7e1` with the integrated site, location picker and gift mockups. The Git history available here contains no Next.js App Router source, package manifest or lockfile. The earlier build and the separate fireworks demo are historical evidence. Recover the prior app source before starting Workflow 2 verification and reuse it when available. Confirm the branch or source location with the project owner if it cannot be recovered.
+This checkpoint records the mockups that extended base commit `1ebc7e1`. See the latest verified local state above for the current Next.js app.
 
 | Workflow 1 deliverable | Evidence or remaining work |
 | --- | --- |
@@ -84,16 +103,16 @@ This checkpoint extends the Bangkok mockup at base commit `1ebc7e1` with the int
 | Dependency | Workflow | Status |
 | --- | --- | --- |
 | Node.js and npm CLI available in workspace | 2 | COMPLETED |
-| Dependency versions and lockfile for Next.js, React, TypeScript, Tailwind, Three.js/R3F, MapLibre and Supabase | 2–5 | PENDING |
+| Current dependency lockfile and installation verified through npm check and build | 2–5 | COMPLETED |
 | Local development and production build, Vercel environment plan, Git branches | 2 | COMPLETED |
-| Access to the existing Supabase organization and the new project, separate from Loy Krathong | 3 | BLOCKED |
+| Connection to the separate Christmas Supabase project from the local app | 3 | COMPLETED |
 | Upload limits/types, retention and anonymous moderation or deletion rules | 3 | PENDING |
 | Noto Sans Thai and Mountains of Christmas files, usage and license | 4 | COMPLETED |
 | Natural Earth basemap and geographic source references | 5, 15 | PENDING |
-| Image generation availability, reference sources and licenses for each site asset | 5, 15 | PENDING |
+| Reference sources and licenses for each scene asset | 5, 15 | PENDING |
 | Licensed background music and effects, permitted gift music sources and how to support YouTube | 10 | PENDING |
 | Exact Thai opening time for a selected gift day | 11 | PENDING |
-| Bangkok pilot acceptance and user approval to start expansion | 5–6, 15 | PENDING |
+| Integrated Bangkok pilot acceptance | 5–6 | PENDING |
 | Vercel public deploy authorization | 17 | PENDING |
 
 ## Test checklist
@@ -109,7 +128,7 @@ This checkpoint extends the Bangkok mockup at base commit `1ebc7e1` with the int
 | Desktop keyboard and right-edge sidebar, mobile touch and bottom sheet, focus and Thai typography | COMPLETED |
 | RLS, token scopes, private image authorization, validation, rate limit and repeated submission | PENDING |
 | Solo ornaments save, remove and restore after reload. Decorations are isolated per location. | COMPLETED |
-| Bangkok ornament persistence on refresh and another device, immediate visibility, capacity rotation and public wishes | PENDING |
+| Bangkok public Realtime delivery, L1–L6 growth visuals, branch occlusion mask, full-capacity Virtual Ornament Pool rotation, and Community Wishes verified locally (API + Desktop/Mobile); cross-device browser check and SQL RPC migration push remain | IN PROGRESS |
 | Two-browser share, Santa Letter, globe and gift recipient journeys | PENDING |
 | Audio playback, failure and mute state across scene switches | PENDING |
 | Gift lock including Jan 1, locked attachments, personalized fireworks order and replay | PENDING |
@@ -121,101 +140,103 @@ This checkpoint extends the Bangkok mockup at base commit `1ebc7e1` with the int
 
 ## Location and asset checklist
 
-The catalog covers 77 Thai provinces and the eight previously selected countries. For each location, verify the physical shape and coordinates of the real landmark, record references, then inspect an optimized photorealistic scene with an integrated tree, mobile crop, open sky, thumbnail, marker, search and direct route. The landmark, background and thumbnail columns retain evidence from the earlier single-player preview where available. The final column uses the current Hybrid acceptance criteria, starting with Bangkok only.
+The catalog contains scene and preview images for 77 Thai provinces and eight countries. **COMPLETED** in the background and thumbnail columns records file availability. The landmark and Hybrid verification columns track acceptance evidence for real landmarks and coordinates, asset provenance, integrated trees, mobile crops, open sky, marker and search behavior, and direct routes.
 
 | Place | Landmark and coordinates | Background evidence | Thumbnail evidence | Hybrid scene and verification |
 | --- | --- | --- | --- | --- |
 | กรุงเทพมหานคร | COMPLETED | COMPLETED | COMPLETED | PENDING |
-| กำแพงเพชร | PENDING | PENDING | PENDING | PENDING |
-| ชัยนาท | PENDING | PENDING | PENDING | PENDING |
-| นครนายก | PENDING | PENDING | PENDING | PENDING |
-| นครปฐม | PENDING | PENDING | PENDING | PENDING |
-| นครสวรรค์ | PENDING | PENDING | PENDING | PENDING |
-| นนทบุรี | PENDING | PENDING | PENDING | PENDING |
-| ปทุมธานี | PENDING | PENDING | PENDING | PENDING |
-| พระนครศรีอยุธยา | PENDING | PENDING | PENDING | PENDING |
-| พิจิตร | PENDING | PENDING | PENDING | PENDING |
-| พิษณุโลก | PENDING | PENDING | PENDING | PENDING |
-| เพชรบูรณ์ | PENDING | PENDING | PENDING | PENDING |
-| ลพบุรี | PENDING | PENDING | PENDING | PENDING |
-| สมุทรปราการ | PENDING | PENDING | PENDING | PENDING |
-| สมุทรสงคราม | PENDING | PENDING | PENDING | PENDING |
-| สมุทรสาคร | PENDING | PENDING | PENDING | PENDING |
-| สระบุรี | PENDING | PENDING | PENDING | PENDING |
-| สิงห์บุรี | PENDING | PENDING | PENDING | PENDING |
-| สุโขทัย | PENDING | PENDING | PENDING | PENDING |
-| สุพรรณบุรี | PENDING | PENDING | PENDING | PENDING |
-| อ่างทอง | PENDING | PENDING | PENDING | PENDING |
-| อุทัยธานี | PENDING | PENDING | PENDING | PENDING |
-| เชียงราย | PENDING | PENDING | PENDING | PENDING |
-| เชียงใหม่ | PENDING | PENDING | PENDING | PENDING |
-| น่าน | PENDING | PENDING | PENDING | PENDING |
-| พะเยา | PENDING | PENDING | PENDING | PENDING |
-| แพร่ | PENDING | PENDING | PENDING | PENDING |
-| แม่ฮ่องสอน | PENDING | PENDING | PENDING | PENDING |
-| ลำปาง | PENDING | PENDING | PENDING | PENDING |
-| ลำพูน | PENDING | PENDING | PENDING | PENDING |
-| อุตรดิตถ์ | PENDING | PENDING | PENDING | PENDING |
-| กาฬสินธุ์ | PENDING | PENDING | PENDING | PENDING |
-| ขอนแก่น | PENDING | PENDING | PENDING | PENDING |
-| ชัยภูมิ | PENDING | PENDING | PENDING | PENDING |
-| นครพนม | PENDING | PENDING | PENDING | PENDING |
-| นครราชสีมา | PENDING | PENDING | PENDING | PENDING |
-| บึงกาฬ | PENDING | PENDING | PENDING | PENDING |
-| บุรีรัมย์ | PENDING | PENDING | PENDING | PENDING |
-| มหาสารคาม | PENDING | PENDING | PENDING | PENDING |
-| มุกดาหาร | PENDING | PENDING | PENDING | PENDING |
-| ยโสธร | PENDING | PENDING | PENDING | PENDING |
-| ร้อยเอ็ด | PENDING | PENDING | PENDING | PENDING |
-| เลย | PENDING | PENDING | PENDING | PENDING |
-| ศรีสะเกษ | PENDING | PENDING | PENDING | PENDING |
-| สกลนคร | PENDING | PENDING | PENDING | PENDING |
-| สุรินทร์ | PENDING | PENDING | PENDING | PENDING |
-| หนองคาย | PENDING | PENDING | PENDING | PENDING |
-| หนองบัวลำภู | PENDING | PENDING | PENDING | PENDING |
-| อำนาจเจริญ | PENDING | PENDING | PENDING | PENDING |
-| อุดรธานี | PENDING | PENDING | PENDING | PENDING |
-| อุบลราชธานี | PENDING | PENDING | PENDING | PENDING |
-| จันทบุรี | PENDING | PENDING | PENDING | PENDING |
-| ฉะเชิงเทรา | PENDING | PENDING | PENDING | PENDING |
-| ชลบุรี | PENDING | PENDING | PENDING | PENDING |
-| ตราด | PENDING | PENDING | PENDING | PENDING |
-| ปราจีนบุรี | PENDING | PENDING | PENDING | PENDING |
-| ระยอง | PENDING | PENDING | PENDING | PENDING |
-| สระแก้ว | PENDING | PENDING | PENDING | PENDING |
-| กาญจนบุรี | PENDING | PENDING | PENDING | PENDING |
-| ตาก | PENDING | PENDING | PENDING | PENDING |
-| ประจวบคีรีขันธ์ | PENDING | PENDING | PENDING | PENDING |
-| เพชรบุรี | PENDING | PENDING | PENDING | PENDING |
-| ราชบุรี | PENDING | PENDING | PENDING | PENDING |
-| กระบี่ | PENDING | PENDING | PENDING | PENDING |
-| ชุมพร | PENDING | PENDING | PENDING | PENDING |
-| ตรัง | PENDING | PENDING | PENDING | PENDING |
-| นครศรีธรรมราช | PENDING | PENDING | PENDING | PENDING |
-| นราธิวาส | PENDING | PENDING | PENDING | PENDING |
-| ปัตตานี | PENDING | PENDING | PENDING | PENDING |
-| พังงา | PENDING | PENDING | PENDING | PENDING |
-| พัทลุง | PENDING | PENDING | PENDING | PENDING |
-| ภูเก็ต | PENDING | PENDING | PENDING | PENDING |
-| ระนอง | PENDING | PENDING | PENDING | PENDING |
-| สงขลา | PENDING | PENDING | PENDING | PENDING |
-| สตูล | PENDING | PENDING | PENDING | PENDING |
-| สุราษฎร์ธานี | PENDING | PENDING | PENDING | PENDING |
-| ยะลา | PENDING | PENDING | PENDING | PENDING |
+| กำแพงเพชร | PENDING | COMPLETED | COMPLETED | PENDING |
+| ชัยนาท | PENDING | COMPLETED | COMPLETED | PENDING |
+| นครนายก | PENDING | COMPLETED | COMPLETED | PENDING |
+| นครปฐม | PENDING | COMPLETED | COMPLETED | PENDING |
+| นครสวรรค์ | PENDING | COMPLETED | COMPLETED | PENDING |
+| นนทบุรี | PENDING | COMPLETED | COMPLETED | PENDING |
+| ปทุมธานี | PENDING | COMPLETED | COMPLETED | PENDING |
+| พระนครศรีอยุธยา | PENDING | COMPLETED | COMPLETED | PENDING |
+| พิจิตร | PENDING | COMPLETED | COMPLETED | PENDING |
+| พิษณุโลก | PENDING | COMPLETED | COMPLETED | PENDING |
+| เพชรบูรณ์ | PENDING | COMPLETED | COMPLETED | PENDING |
+| ลพบุรี | PENDING | COMPLETED | COMPLETED | PENDING |
+| สมุทรปราการ | PENDING | COMPLETED | COMPLETED | PENDING |
+| สมุทรสงคราม | PENDING | COMPLETED | COMPLETED | PENDING |
+| สมุทรสาคร | PENDING | COMPLETED | COMPLETED | PENDING |
+| สระบุรี | PENDING | COMPLETED | COMPLETED | PENDING |
+| สิงห์บุรี | PENDING | COMPLETED | COMPLETED | PENDING |
+| สุโขทัย | PENDING | COMPLETED | COMPLETED | PENDING |
+| สุพรรณบุรี | PENDING | COMPLETED | COMPLETED | PENDING |
+| อ่างทอง | PENDING | COMPLETED | COMPLETED | PENDING |
+| อุทัยธานี | PENDING | COMPLETED | COMPLETED | PENDING |
+| เชียงราย | PENDING | COMPLETED | COMPLETED | PENDING |
+| เชียงใหม่ | PENDING | COMPLETED | COMPLETED | PENDING |
+| น่าน | PENDING | COMPLETED | COMPLETED | PENDING |
+| พะเยา | PENDING | COMPLETED | COMPLETED | PENDING |
+| แพร่ | PENDING | COMPLETED | COMPLETED | PENDING |
+| แม่ฮ่องสอน | PENDING | COMPLETED | COMPLETED | PENDING |
+| ลำปาง | PENDING | COMPLETED | COMPLETED | PENDING |
+| ลำพูน | PENDING | COMPLETED | COMPLETED | PENDING |
+| อุตรดิตถ์ | PENDING | COMPLETED | COMPLETED | PENDING |
+| กาฬสินธุ์ | PENDING | COMPLETED | COMPLETED | PENDING |
+| ขอนแก่น | PENDING | COMPLETED | COMPLETED | PENDING |
+| ชัยภูมิ | PENDING | COMPLETED | COMPLETED | PENDING |
+| นครพนม | PENDING | COMPLETED | COMPLETED | PENDING |
+| นครราชสีมา | PENDING | COMPLETED | COMPLETED | PENDING |
+| บึงกาฬ | PENDING | COMPLETED | COMPLETED | PENDING |
+| บุรีรัมย์ | PENDING | COMPLETED | COMPLETED | PENDING |
+| มหาสารคาม | PENDING | COMPLETED | COMPLETED | PENDING |
+| มุกดาหาร | PENDING | COMPLETED | COMPLETED | PENDING |
+| ยโสธร | PENDING | COMPLETED | COMPLETED | PENDING |
+| ร้อยเอ็ด | PENDING | COMPLETED | COMPLETED | PENDING |
+| เลย | PENDING | COMPLETED | COMPLETED | PENDING |
+| ศรีสะเกษ | PENDING | COMPLETED | COMPLETED | PENDING |
+| สกลนคร | PENDING | COMPLETED | COMPLETED | PENDING |
+| สุรินทร์ | PENDING | COMPLETED | COMPLETED | PENDING |
+| หนองคาย | PENDING | COMPLETED | COMPLETED | PENDING |
+| หนองบัวลำภู | PENDING | COMPLETED | COMPLETED | PENDING |
+| อำนาจเจริญ | PENDING | COMPLETED | COMPLETED | PENDING |
+| อุดรธานี | PENDING | COMPLETED | COMPLETED | PENDING |
+| อุบลราชธานี | PENDING | COMPLETED | COMPLETED | PENDING |
+| จันทบุรี | PENDING | COMPLETED | COMPLETED | PENDING |
+| ฉะเชิงเทรา | PENDING | COMPLETED | COMPLETED | PENDING |
+| ชลบุรี | PENDING | COMPLETED | COMPLETED | PENDING |
+| ตราด | PENDING | COMPLETED | COMPLETED | PENDING |
+| ปราจีนบุรี | PENDING | COMPLETED | COMPLETED | PENDING |
+| ระยอง | PENDING | COMPLETED | COMPLETED | PENDING |
+| สระแก้ว | PENDING | COMPLETED | COMPLETED | PENDING |
+| กาญจนบุรี | PENDING | COMPLETED | COMPLETED | PENDING |
+| ตาก | PENDING | COMPLETED | COMPLETED | PENDING |
+| ประจวบคีรีขันธ์ | PENDING | COMPLETED | COMPLETED | PENDING |
+| เพชรบุรี | PENDING | COMPLETED | COMPLETED | PENDING |
+| ราชบุรี | PENDING | COMPLETED | COMPLETED | PENDING |
+| กระบี่ | PENDING | COMPLETED | COMPLETED | PENDING |
+| ชุมพร | PENDING | COMPLETED | COMPLETED | PENDING |
+| ตรัง | PENDING | COMPLETED | COMPLETED | PENDING |
+| นครศรีธรรมราช | PENDING | COMPLETED | COMPLETED | PENDING |
+| นราธิวาส | PENDING | COMPLETED | COMPLETED | PENDING |
+| ปัตตานี | PENDING | COMPLETED | COMPLETED | PENDING |
+| พังงา | PENDING | COMPLETED | COMPLETED | PENDING |
+| พัทลุง | PENDING | COMPLETED | COMPLETED | PENDING |
+| ภูเก็ต | PENDING | COMPLETED | COMPLETED | PENDING |
+| ระนอง | PENDING | COMPLETED | COMPLETED | PENDING |
+| สงขลา | PENDING | COMPLETED | COMPLETED | PENDING |
+| สตูล | PENDING | COMPLETED | COMPLETED | PENDING |
+| สุราษฎร์ธานี | PENDING | COMPLETED | COMPLETED | PENDING |
+| ยะลา | PENDING | COMPLETED | COMPLETED | PENDING |
 | สหราชอาณาจักร · Big Ben | COMPLETED | COMPLETED | COMPLETED | PENDING |
 | ฝรั่งเศส · Eiffel Tower | COMPLETED | COMPLETED | COMPLETED | PENDING |
-| ญี่ปุ่น · Mount Fuji | PENDING | PENDING | PENDING | PENDING |
-| ฟินแลนด์ · Santa Claus Village | PENDING | PENDING | PENDING | PENDING |
-| อิตาลี · Colosseum | PENDING | PENDING | PENDING | PENDING |
-| สหรัฐอเมริกา · Statue of Liberty | PENDING | PENDING | PENDING | PENDING |
-| ออสเตรเลีย · Sydney Opera House | PENDING | PENDING | PENDING | PENDING |
-| สิงคโปร์ · Merlion | PENDING | PENDING | PENDING | PENDING |
+| ญี่ปุ่น · Mount Fuji | PENDING | COMPLETED | COMPLETED | PENDING |
+| ฟินแลนด์ · Santa Claus Village | PENDING | COMPLETED | COMPLETED | PENDING |
+| อิตาลี · Colosseum | PENDING | COMPLETED | COMPLETED | PENDING |
+| สหรัฐอเมริกา · Statue of Liberty | PENDING | COMPLETED | COMPLETED | PENDING |
+| ออสเตรเลีย · Sydney Opera House | PENDING | COMPLETED | COMPLETED | PENDING |
+| สิงคโปร์ · Merlion | PENDING | COMPLETED | COMPLETED | PENDING |
 
-## Current scope and pending decisions
+## Handoff and remaining work
 
-- Bangkok is the sole pilot. The verified legacy London and Paris scenes remain available as prior work. New scene production for other locations starts after Bangkok passes Workflow 5–6 and the user approves expansion.
-- The current route and source inventory still shows three locations, a 3D tree or photo cutout and browser-local ornament storage. The activity panel reports the current browser’s ornament count. Shared Supabase decoration, Virtual Ornament Pool and Community Wishes are pending.
-- Decisions still open include the way to support YouTube for gift music, the gift opening hour for a selected Thai calendar day, upload policy and retention, anonymous reporting/editing/removal, and landmark details for the remaining provinces. See [README.md](README.md#เรื่องที่ยังต้องตัดสินใจ).
+1. **Finish scene acceptance (Workflows 5–6 and 15).** The shared floating sidebar and responsive framing are implemented and verified locally on Bangkok, Australia and Mae Hong Son. The next asset milestone is to obtain full-resolution Bangkok masters, pass the visual quality gate and recheck all 12 anchors on the replacement images while preserving their saved indices. The current images remain in use, and the other 84 asset reviews resume after Bangkok passes. For each location, audit landmark references, asset licenses, responsive crops, search, thumbnails and direct routes. Check branch positions after resize, rotation and zoom, and confirm that opening or closing the panel keeps the image and anchors fixed. Verify saved wishes on another device, location isolation and capacity rotation.
+2. **Verify creator-to-recipient journeys (Workflows 3 and 7–11).** Run letters, globes and gifts through creation, sharing and recipient opening on another browser or device. Check token scope, private attachments and signed URLs, upload rules and limits, duplicate or rapid submission, gift date locks and personalized fireworks replay. Review Storage access and RLS for all exposed data. Replace the Supabase secret supplied during setup before release and update the local configuration through a secure channel.
+3. **Verify time, sound and performance (Workflows 10 and 12–16).** Test both countdown dates in Asia/Bangkok, time-zone differences, mid-show entry, tab restore and the 119/120-second boundary. Check sound and mute, reduced motion, keyboard/touch navigation, WebGL fallback, desktop/mobile performance and memory. Run the bundle analysis and production smoke tests, and collect full-scope desktop/mobile screenshots. The latest check and build already passed, and should be rerun after code changes.
+4. **Resolve product decisions.** Confirm the exact gift opening hour, supported music sources and YouTube behavior, attachment retention, and anonymous reporting, editing or removal. See [README.md](README.md#เรื่องที่ยังต้องตัดสินใจ).
+5. **Keep release work on hold (Workflow 17).** Work in the local copy and wait for explicit approval before updating GitHub or publishing to Vercel. The working preview, when the local dev server is running, is `http://127.0.0.1:3197/`.
 
 ## Historical evidence and decisions
 
@@ -229,7 +250,7 @@ The catalog covers 77 Thai provinces and the eight previously selected countries
 
 - Workflow 2 created the real Next.js application and local Git repository. Next.js 16.4.6, React 19.3.1, Tailwind, TypeScript, Three.js and R3F are pinned with npm. Lint, type check, Turbopack production build, analyzer snapshot/export, and HTTP 200/404 smoke tests in both dev and production passed. The home route renders the fixed festival schedule. Location and activity routes begin in their respective workflows.
 
-- Workflow 3 is blocked at the connection step. No Christmas project is linked locally and Supabase Dashboard requires sign-in. Recommended resolution is to sign in with the existing account and let the agent create and verify the separate Christmas project. Alternatively, create the separate project in that account and configure its server-only credentials in an ignored local environment file. All downstream workflows remain pending.
+- The initial Workflow 3 checkpoint lacked Supabase access. It predates the verified Christmas connection and Realtime migration recorded above.
 
 - The user approved building the single-player frontend before Supabase. The Thai and English fonts are now self-hosted WOFF2 files with their license texts. City and map results for that sequence are recorded below.
 

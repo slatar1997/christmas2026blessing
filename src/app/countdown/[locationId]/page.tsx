@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/ui/SiteHeader";
@@ -22,10 +23,13 @@ export default async function CountdownPage({
     <div className="flex min-h-dvh flex-col bg-[var(--night)]">
       <SiteHeader title={`เคาท์ดาวน์ · ${location.nameTh}`} />
       <main className="relative isolate flex flex-1 items-center justify-center overflow-hidden p-6">
-        <img
+        <Image
           src={location.sceneImage ?? "/assets/scenes/bangkok.webp"}
           alt=""
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+          fill
+          sizes="100vw"
+          preload
+          className="pointer-events-none object-cover opacity-35"
         />
         <div className="relative z-10 w-full max-w-2xl rounded-2xl border border-[var(--border)] bg-[var(--panel)]/95 p-6 shadow-2xl backdrop-blur-md">
           <p className="text-xs font-semibold text-[var(--action)]">
