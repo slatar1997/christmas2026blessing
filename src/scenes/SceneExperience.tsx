@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Sparkles, Snowflake, X } from "lucide-react";
 import type { FestivalLocation } from "@/config/locations";
 
@@ -62,33 +62,103 @@ export function SceneExperience({
   const [sender, setSender] = useState("");
   const [text, setText] = useState("");
   const [wishes, setWishes] = useState<WishEntry[]>(() => loadSavedWishes(storageKey));
+  const [saving, setSaving] = useState(false);
   const [activeWish, setActiveWish] = useState<WishEntry | null>(null);
   const [notice, setNotice] = useState("");
 
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/wishes?locationId=${encodeURIComponent(location.id)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data?.configured || !Array.isArray(data.wishes)) return;
+        const remote: WishEntry[] = data.wishes.map(
+          (w: {
+            id: string;
+            anchor_index: number;
+            ornament_type: string;
+            sender_name?: string | null;
+            message: string;
+          }) => ({
+            id: w.id,
+            anchor: w.anchor_index,
+            ornament: w.ornament_type,
+            sender: w.sender_name ?? undefined,
+            text: w.message,
+          })
+        );
+        setWishes(remote);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [location.id]);
+
   const wishByAnchor = useMemo(() => {
     const map = new Map<number, WishEntry>();
-    for (const w of wishes) map.set(w.anchor, w);
+    for (const w of wishes) {
+      if (!map.has(w.anchor)) map.set(w.anchor, w);
+    }
     return map;
   }, [wishes]);
 
-  function handleHang(e: React.FormEvent) {
+  async function handleHang(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = text.trim();
-    if (selectedAnchor === null || !trimmed) return;
-    const entry: WishEntry = {
-      id: `${Date.now()}`,
+    if (selectedAnchor === null || !trimmed || saving) return;
+
+    setSaving(true);
+    const idempotencyKey =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random()}`;
+
+    let entry: WishEntry = {
+      id: idempotencyKey,
       anchor: selectedAnchor,
       ornament: selectedOrnament,
       sender: sender.trim() || undefined,
       text: trimmed,
     };
-    const next = [...wishes, entry];
+
+    try {
+      const res = await fetch("/api/wishes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          locationId: location.id,
+          anchorIndex: selectedAnchor,
+          ornamentType: selectedOrnament,
+          senderName: sender.trim() || null,
+          message: trimmed,
+          idempotencyKey,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.wish?.id) {
+          entry = {
+            id: data.wish.id,
+            anchor: data.wish.anchor_index,
+            ornament: data.wish.ornament_type,
+            sender: data.wish.sender_name ?? undefined,
+            text: data.wish.message,
+          };
+        }
+      }
+    } catch {
+      // keep local entry if offline
+    }
+
+    const next = [entry, ...wishes];
     setWishes(next);
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {
       // ignore
     }
+    setSaving(false);
     setText("");
     setSender("");
     setSelectedAnchor(null);

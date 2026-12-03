@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MailOpen, Paperclip, Send } from "lucide-react";
+import { compressImageForUpload } from "@/lib/client/compressImage";
 
 const PAPER_STYLES = [
   { id: "cream", label: "ครีมอบอุ่น", bg: "bg-[#fff3de] text-[#30221b] border-[#dfc9a4]" },
@@ -23,6 +24,7 @@ export function LetterWorkshop() {
   const [message, setMessage] = useState("ขอให้คริสต์มาสปีนี้อบอุ่น และขอให้ปี 2027 มีเรื่องดี ๆ ให้ยิ้มได้ทุกวันนะ");
   const [visibility, setVisibility] = useState<"link" | "public" | "gift_only">("link");
   const [photoUrl, setPhotoUrl] = useState("");
+  const [photoInfo, setPhotoInfo] = useState("");
   const [photoError, setPhotoError] = useState("");
   const [isOpen, setIsOpen] = useState(true);
   const [savedNotice, setSavedNotice] = useState("");
@@ -30,9 +32,10 @@ export function LetterWorkshop() {
   const paperStyle = PAPER_STYLES.find((p) => p.id === paper) ?? PAPER_STYLES[0];
   const envStyle = ENVELOPE_STYLES.find((e) => e.id === envelope) ?? ENVELOPE_STYLES[0];
 
-  function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     setPhotoError("");
+    setPhotoInfo("");
     if (!file) {
       setPhotoUrl("");
       return;
@@ -41,11 +44,18 @@ export function LetterWorkshop() {
       setPhotoError("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
+    const { file: compressed, originalBytes, compressedBytes, wasCompressed } =
+      await compressImageForUpload(file);
+    if (compressed.size > 5 * 1024 * 1024) {
       setPhotoError("รูปใหญ่เกินขนาดที่กำหนด (ไม่เกิน 5 MB)");
       return;
     }
-    setPhotoUrl(URL.createObjectURL(file));
+    setPhotoUrl(URL.createObjectURL(compressed));
+    if (wasCompressed) {
+      setPhotoInfo(
+        `ย่อขนาดอัตโนมัติแล้ว ${(originalBytes / 1024).toFixed(0)} KB → ${(compressedBytes / 1024).toFixed(0)} KB (WebP)`
+      );
+    }
   }
 
   function handleSave(e: React.FormEvent) {
@@ -217,6 +227,11 @@ export function LetterWorkshop() {
             onChange={handlePhoto}
             className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] p-2 text-xs text-[var(--muted)]"
           />
+          {photoInfo && (
+            <span className="text-[11px] font-normal text-[var(--success)]">
+              {photoInfo}
+            </span>
+          )}
           {photoError && (
             <span role="alert" className="text-xs font-semibold text-[var(--error)]">
               {photoError}

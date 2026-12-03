@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Gift, Lock, Sparkles } from "lucide-react";
+import { Check, Copy, Gift, Lock, Paperclip, Sparkles } from "lucide-react";
+import { compressImageForUpload } from "@/lib/client/compressImage";
 
 type BoxShape = "square" | "wide";
 type PaperColor = "cranberry" | "fir" | "cream";
@@ -54,6 +55,12 @@ export function GiftWorkshop() {
   const [ribbon, setRibbon] = useState<RibbonColor>("gold");
   const [skyName, setSkyName] = useState("");
   const [wish, setWish] = useState("");
+  const [photoPath, setPhotoPath] = useState<string | null>(null);
+  const [photoStatus, setPhotoStatus] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  const [creatingLink, setCreatingLink] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
+  const [copiedLink, setCopiedLink] = useState(false);
   const [openDay, setOpenDay] = useState("");
   const [release, setRelease] = useState<"instant" | "scheduled">("instant");
   const [attachLetter, setAttachLetter] = useState(false);
@@ -65,6 +72,72 @@ export function GiftWorkshop() {
   const paperStyle = PAPER_PALETTE[paper];
   const ribbonStyle = RIBBON_PALETTE[ribbon];
   const isLocked = release === "scheduled" && Boolean(openDay) && !simulatedReady;
+
+  async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    setPhotoError("");
+    setPhotoStatus("");
+    if (!file) {
+      setPhotoPath(null);
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      setPhotoError("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
+      return;
+    }
+    setPhotoStatus("กำลังย่อและแปลงรูปเป็น WebP…");
+    const { file: compressed, originalBytes, compressedBytes, wasCompressed } =
+      await compressImageForUpload(file);
+    if (compressed.size > 5 * 1024 * 1024) {
+      setPhotoStatus("");
+      setPhotoError("รูปใหญ่เกิน 5 MB");
+      return;
+    }
+
+    const form = new FormData();
+    form.append("file", compressed);
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "อัปโหลดไม่สำเร็จ");
+      setPhotoPath(data.path);
+      setPhotoStatus(
+        wasCompressed
+          ? `อัปโหลดแล้ว (ย่อจาก ${(originalBytes / 1024).toFixed(0)} KB → ${(compressedBytes / 1024).toFixed(0)} KB)`
+          : `อัปโหลดแล้ว (${(compressedBytes / 1024).toFixed(0)} KB)`
+      );
+    } catch (err) {
+      setPhotoStatus("");
+      setPhotoError(err instanceof Error ? err.message : "อัปโหลดรูปไม่สำเร็จ");
+    }
+  }
+
+  async function handleCreateShareLink() {
+    if (creatingLink) return;
+    setCreatingLink(true);
+    try {
+      const res = await fetch("/api/gifts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          locationId: "bangkok",
+          shape,
+          paper,
+          ribbon,
+          skyName,
+          wishText: wish,
+          photoPath,
+          openDay: release === "scheduled" ? openDay || "2027-01-01" : null,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.token) {
+        setShareUrl(`${window.location.origin}/gifts/${data.token}`);
+      }
+    } finally {
+      setCreatingLink(false);
+    }
+  }
 
   function playFireworksSequence(onDone?: () => void) {
     const cues: Array<{ text: string; tone: "greeting" | "name" | "wish" }> = [
@@ -323,6 +396,29 @@ export function GiftWorkshop() {
                   />
                 </label>
 
+                <label className="flex flex-col gap-1 text-xs font-bold">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Paperclip className="h-3.5 w-3.5 text-[var(--action)]" aria-hidden="true" />
+                    แนบรูป (ย่อขนาดเป็น WebP ให้อัตโนมัติ)
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoUpload}
+                    className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] p-2 text-xs text-[var(--muted)]"
+                  />
+                  {photoStatus && (
+                    <span className="text-[11px] font-normal text-[var(--success)]">
+                      {photoStatus}
+                    </span>
+                  )}
+                  {photoError && (
+                    <span role="alert" className="text-xs font-semibold text-[var(--error)]">
+                      {photoError}
+                    </span>
+                  )}
+                </label>
+
                 <div className="flex flex-col gap-2 pt-1 text-xs font-semibold">
                   <label className="inline-flex cursor-pointer items-center gap-2">
                     <input
@@ -396,6 +492,40 @@ export function GiftWorkshop() {
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
                     ดูตัวอย่างพลุข้อความส่วนตัว
                   </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={creatingLink}
+                  onClick={handleCreateShareLink}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--raised)] text-xs font-bold text-[var(--text)] hover:border-[var(--action)]"
+                >
+                  {creatingLink ? "กำลังสร้างลิงก์…" : "สร้างลิงก์จริงส่งให้เพื่อน (Supabase)"}
+                </button>
+
+                {shareUrl && (
+                  <div className="flex items-center gap-2 rounded-xl border border-[var(--success)]/40 bg-[var(--night)] p-2.5 text-xs">
+                    <input
+                      type="url"
+                      readOnly
+                      value={shareUrl}
+                      aria-label="ลิงก์ส่งของขวัญ"
+                      className="min-w-0 flex-1 bg-transparent text-[var(--text)] outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(shareUrl).then(() => {
+                          setCopiedLink(true);
+                          window.setTimeout(() => setCopiedLink(false), 2000);
+                        });
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--action)] px-2.5 py-1.5 font-bold text-[var(--action-ink)]"
+                    >
+                      {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedLink ? "คัดลอกแล้ว" : "คัดลอก"}
+                    </button>
+                  </div>
                 )}
               </div>
             )}
