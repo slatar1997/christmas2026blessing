@@ -101,27 +101,20 @@ function loadBasemap() {
 const embedded = window.name === "festival-map" && window.parent !== window;
 if (embedded) document.body.classList.add("embedded");
 
-function addPin(x, y, name, action, place = null, count = 0) {
+function addPin(x, y, name, action, place = null) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "pin";
   button.style.left = x + "px";
   button.style.top = y + "px";
   button.setAttribute("aria-label", name);
-  button.title = place ? name : name;
+  button.title = place ? name : "ซูมดูหมุดในกลุ่ม";
   if (place) {
     button.dataset.place = place[0];
     button.setAttribute("aria-pressed", String(place === selected));
     if (place === bangkok) button.dataset.label = "กรุงเทพฯ";
   } else {
     button.classList.add("cluster");
-    if (count > 1) {
-      const badge = document.createElement("span");
-      badge.className = "cluster-count";
-      badge.setAttribute("aria-hidden", "true");
-      badge.textContent = String(count);
-      button.append(badge);
-    }
   }
   button.addEventListener("click", action);
   pins.append(button);
@@ -253,7 +246,7 @@ function drawMap() {
       bounds = [center[0] - halfWidth, center[0] + halfWidth, center[1] - halfHeight, center[1] + halfHeight];
       drawMap();
       byId("map-reset").focus({ preventScroll: true });
-    }, null, group.length);
+    });
   }
   byId("map-label").textContent = scope === "thai" ? "แผนที่ประเทศไทย" : "แผนที่โลก";
   byId("map-reset").hidden = bounds === defaultBounds[scope];

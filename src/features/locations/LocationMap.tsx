@@ -145,19 +145,6 @@ export function LocationMap({
                 },
               },
               {
-                id: "cluster-count",
-                type: "symbol",
-                source: "places",
-                filter: ["has", "point_count"],
-                layout: {
-                  "text-field": "{point_count_abbreviated}",
-                  "text-size": 12,
-                },
-                paint: {
-                  "text-color": "#f2c572",
-                },
-              },
-              {
                 id: "unclustered-point",
                 type: "circle",
                 source: "places",
@@ -280,12 +267,14 @@ export function LocationMap({
           {status}
         </div>
       )}
-      <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-[var(--border)] bg-[var(--night)]/90 px-3 py-1.5 text-xs text-[var(--muted)]">
-        <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[var(--action)] align-middle" />
-        ฉากพร้อมเปิดแล้ว ·
-        <span className="mx-2 inline-block h-2.5 w-2.5 rounded-full bg-[#a3d5a6] align-middle" />
-        รอสร้างภาพ
-      </div>
+      {locations.some((location) => !location.hasScene) && (
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-[var(--border)] bg-[var(--night)]/90 px-3 py-1.5 text-xs text-[var(--muted)]">
+          <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[var(--action)] align-middle" />
+          ฉากพร้อมเปิดแล้ว ·
+          <span className="mx-2 inline-block h-2.5 w-2.5 rounded-full bg-[#a3d5a6] align-middle" />
+          รอสร้างภาพ
+        </div>
+      )}
     </div>
   );
 }
