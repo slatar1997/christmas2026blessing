@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
+import { ShareButton } from "@/components/ui/ShareButton";
+import { SoundToggle } from "@/components/ui/SoundToggle";
 
 interface SiteHeaderProps {
   title: string;
@@ -30,7 +32,7 @@ const NAV_SECTIONS = [
   {
     label: "ปีใหม่ 2027",
     links: [
-      { href: "/countdown/bangkok", text: "เคาท์ดาวน์พร้อมกัน" },
+      { href: "/countdown/bangkok", text: "เคาท์ดาวน์และโชว์พลุ 2027" },
     ],
   },
 ];
@@ -41,7 +43,7 @@ export function SiteHeader({ title }: SiteHeaderProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--night)]/95 px-3 backdrop-blur-md sm:px-6">
+      <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--night)]/95 px-3 backdrop-blur-md sm:px-6">
         <Link
           href="/"
           className="font-display flex items-center gap-1.5 text-lg font-bold text-[var(--text)] sm:text-xl"
@@ -50,7 +52,7 @@ export function SiteHeader({ title }: SiteHeaderProps) {
           <span className="text-[var(--action)]" aria-hidden="true">
             ✦
           </span>
-          <span lang="en" className="hidden xs:inline sm:inline">
+          <span lang="en" className="hidden sm:inline">
             Christmas &amp; New Year{" "}
             <span className="text-[var(--action)]">2027</span>
           </span>
@@ -63,11 +65,13 @@ export function SiteHeader({ title }: SiteHeaderProps) {
           {title}
         </h1>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <SoundToggle />
+          <ShareButton title={title} />
           {pathname !== "/activities" && (
             <Link
               href="/activities"
-              className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--raised)] px-3 text-sm font-semibold text-[var(--text)] transition hover:border-[var(--action)]"
+              className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--raised)] px-2.5 text-xs font-semibold text-[var(--text)] transition hover:border-[var(--action)] sm:px-3 sm:text-sm"
             >
               กิจกรรม
             </Link>
@@ -77,7 +81,7 @@ export function SiteHeader({ title }: SiteHeaderProps) {
             onClick={() => setOpen(true)}
             aria-expanded={open}
             aria-controls="festival-menu"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#be656e] bg-[var(--accent)] px-3 text-sm font-bold text-[var(--text)] transition hover:bg-[var(--accent-hover)]"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#be656e] bg-[var(--accent)] px-3 text-xs font-bold text-[var(--text)] transition hover:bg-[var(--accent-hover)] sm:text-sm"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
             <span>เมนู</span>
