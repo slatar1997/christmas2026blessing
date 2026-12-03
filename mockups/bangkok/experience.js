@@ -255,7 +255,13 @@ function renderWishes() {
     const item = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = wish.text;
+    button.append(document.createTextNode(wish.text));
+    if (wish.sender) {
+      const author = document.createElement("small");
+      author.className = "wish-author";
+      author.textContent = `จาก ${wish.sender}`;
+      button.append(author);
+    }
     button.addEventListener("click", () => openWish(wish));
     item.append(button);
     list.append(item);
@@ -263,6 +269,9 @@ function renderWishes() {
 }
 
 function openWish(wish) {
+  const senderDisplay = byId("wish-sender-display");
+  senderDisplay.textContent = wish.sender ? `จาก ${wish.sender}` : "";
+  senderDisplay.hidden = !wish.sender;
   byId("wish-message").textContent = wish.text;
   dialog.showModal();
 }
@@ -279,7 +288,8 @@ byId("decorate").addEventListener("submit", (event) => {
   event.preventDefault();
   const text = draft.value.trim();
   if (selectedAnchor === null || !text) return;
-  wishes.push({ anchor: selectedAnchor, ornament: selectedOrnament, text });
+  const sender = byId("wish-sender").value.trim();
+  wishes.push({ anchor: selectedAnchor, ornament: selectedOrnament, text, ...(sender ? { sender } : {}) });
   let stored = true;
   try {
     localStorage.setItem(storageKey, JSON.stringify(wishes));
@@ -287,6 +297,7 @@ byId("decorate").addEventListener("submit", (event) => {
     stored = false;
   }
   draft.value = "";
+  byId("wish-sender").value = "";
   selectedAnchor = null;
   renderWishes();
   setMode("scene");
@@ -428,7 +439,7 @@ if (window.name === "festival-scene" && window.parent !== window) {
   const locationButton = document.createElement("button");
   locationButton.type = "button";
   locationButton.className = current.className;
-  locationButton.textContent = "กรุงเทพมหานคร";
+  locationButton.append(...current.childNodes);
   locationButton.setAttribute("aria-label", "เปลี่ยนสถานที่");
   locationButton.addEventListener("click", () => postRoute("map"));
   current.replaceWith(locationButton);

@@ -2,9 +2,10 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10251f">
   <title>กล่องของขวัญ · Christmas &amp; Happy New Year 2027</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <link rel="stylesheet" href="styles.css">
   <script src="experience.js" defer></script>
 </head>
@@ -15,9 +16,69 @@
   </header>
   <main class="layout">
     <section class="stage" aria-label="ภาพกล่องของขวัญ">
-      <p class="scene-title" lang="en">Christmas<br><span>in Bangkok</span></p>
-      <div id="gift" class="gift" data-shape="square" data-paper="cranberry" data-ribbon="gold" role="img" aria-label="กล่องของขวัญแบบที่เลือก">
-        <div class="gift-body"></div><div class="gift-lid"></div><div class="gift-bow"></div>
+      <p class="scene-title" lang="en">Christmas<br><span id="scene-place">in Bangkok</span></p>
+      <div class="stage-bokeh" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="gift-pedestal">
+        <div id="gift" class="gift" data-shape="square" data-paper="cranberry" data-ribbon="gold" role="img" aria-label="กล่องของขวัญแบบที่เลือก">
+          <div class="gift-shadow" aria-hidden="true"></div>
+          <div class="gift-glow" aria-hidden="true">
+            <span class="ray"></span><span class="ray"></span><span class="ray"></span>
+            <i class="mote"></i><i class="mote"></i><i class="mote"></i><i class="mote"></i><i class="mote"></i>
+          </div>
+          <div class="gift-body" aria-hidden="true">
+            <div class="face-front"><span class="paper-grain"></span><span class="ribbon-v"></span><span class="rim-light"></span></div>
+            <div class="face-side"><span class="paper-grain"></span><span class="ribbon-side"></span><span class="side-shade"></span></div>
+            <div class="lid-cast-shadow"></div>
+          </div>
+          <div class="gift-lid" aria-hidden="true">
+            <div class="lid-top"><span class="ribbon-cross-a"></span><span class="ribbon-cross-b"></span></div>
+            <div class="lid-front"><span class="paper-grain"></span><span class="ribbon-v"></span><span class="rim-light"></span></div>
+            <div class="lid-side"><span class="paper-grain"></span><span class="ribbon-side"></span></div>
+          </div>
+          <svg class="gift-bow" viewBox="0 0 220 130" aria-hidden="true">
+            <defs>
+              <linearGradient id="bow-loop-l" x1="0%" y1="15%" x2="100%" y2="85%">
+                <stop offset="0%" stop-color="var(--ribbon-light)"/>
+                <stop offset="48%" stop-color="var(--ribbon)"/>
+                <stop offset="100%" stop-color="var(--ribbon-dark)"/>
+              </linearGradient>
+              <linearGradient id="bow-loop-r" x1="100%" y1="15%" x2="0%" y2="85%">
+                <stop offset="0%" stop-color="var(--ribbon-light)"/>
+                <stop offset="45%" stop-color="var(--ribbon)"/>
+                <stop offset="100%" stop-color="var(--ribbon-dark)"/>
+              </linearGradient>
+              <linearGradient id="bow-inner" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="var(--ribbon-dark)"/>
+                <stop offset="100%" stop-color="var(--ribbon-deep)"/>
+              </linearGradient>
+              <linearGradient id="bow-knot" x1="20%" y1="0%" x2="80%" y2="100%">
+                <stop offset="0%" stop-color="var(--ribbon-light)"/>
+                <stop offset="55%" stop-color="var(--ribbon)"/>
+                <stop offset="100%" stop-color="var(--ribbon-dark)"/>
+              </linearGradient>
+            </defs>
+            <!-- Soft contact shadow of bow onto lid -->
+            <ellipse cx="110" cy="90" rx="64" ry="12" fill="#07110d" opacity="0.48"/>
+            <!-- Flowing ribbon tails -->
+            <path d="M98 78 C84 95, 63 111, 34 121 L52 105 C69 96, 84 85, 95 74 Z" fill="url(#bow-loop-l)"/>
+            <path d="M122 78 C136 96, 158 112, 188 122 L168 106 C150 96, 136 86, 125 74 Z" fill="url(#bow-loop-r)"/>
+            <!-- Back secondary loops for depth -->
+            <path d="M104 68 C78 28, 30 22, 34 56 C37 78, 76 80, 102 74 Z" fill="url(#bow-inner)"/>
+            <path d="M116 68 C142 28, 190 22, 186 56 C183 78, 144 80, 118 74 Z" fill="url(#bow-inner)"/>
+            <!-- Front sculpted satin loops -->
+            <path d="M105 70 C85 20, 18 16, 22 58 C26 89, 76 88, 104 76 Z" fill="url(#bow-loop-l)"/>
+            <path d="M115 70 C135 20, 202 16, 198 58 C194 89, 144 88, 116 76 Z" fill="url(#bow-loop-r)"/>
+            <!-- Inner fold cavities -->
+            <path d="M96 69 C76 45, 44 43, 46 61 C48 73, 74 75, 96 72 Z" fill="url(#bow-inner)" opacity="0.72"/>
+            <path d="M124 69 C144 45, 176 43, 174 61 C172 73, 146 75, 124 72 Z" fill="url(#bow-inner)" opacity="0.72"/>
+            <!-- Specular silk highlights -->
+            <path d="M36 47 C48 31, 78 34, 96 58" fill="none" stroke="#fff7e6" stroke-width="2.6" stroke-linecap="round" opacity="0.45"/>
+            <path d="M184 47 C172 31, 142 34, 124 58" fill="none" stroke="#fff7e6" stroke-width="3" stroke-linecap="round" opacity="0.58"/>
+            <!-- Center satin knot -->
+            <rect x="94" y="54" width="32" height="28" rx="11" fill="url(#bow-knot)"/>
+            <path d="M101 59 C108 56, 114 57, 120 61" fill="none" stroke="#fff7e6" stroke-width="2.4" stroke-linecap="round" opacity="0.55"/>
+          </svg>
+        </div>
       </div>
       <div class="stage-note" id="stage-note">ตัวอย่างกล่อง</div>
     </section>

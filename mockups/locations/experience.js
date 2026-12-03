@@ -98,23 +98,48 @@ function loadBasemap() {
   return mapLoad;
 }
 
-function addPin(x, y, name, action, place = null) {
+const embedded = window.name === "festival-map" && window.parent !== window;
+if (embedded) document.body.classList.add("embedded");
+
+function addPin(x, y, name, action, place = null, count = 0) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "pin";
   button.style.left = x + "px";
   button.style.top = y + "px";
   button.setAttribute("aria-label", name);
-  button.title = place ? name : "ซูมดูพื้นที่นี้";
+  button.title = place ? name : name;
   if (place) {
     button.dataset.place = place[0];
     button.setAttribute("aria-pressed", String(place === selected));
     if (place === bangkok) button.dataset.label = "กรุงเทพฯ";
   } else {
     button.classList.add("cluster");
+    if (count > 1) {
+      const badge = document.createElement("span");
+      badge.className = "cluster-count";
+      badge.setAttribute("aria-hidden", "true");
+      badge.textContent = String(count);
+      button.append(badge);
+    }
   }
   button.addEventListener("click", action);
   pins.append(button);
+}
+
+function zoomBy(factor) {
+  const [west, east, south, north] = bounds;
+  const [dw, de, ds, dn] = defaultBounds[scope];
+  const cx = (west + east) / 2;
+  const cy = (south + north) / 2;
+  const nextW = Math.min(de - dw, Math.max((de - dw) / 10, (east - west) * factor));
+  const nextH = Math.min(dn - ds, Math.max((dn - ds) / 10, (north - south) * factor));
+  if (nextW >= (de - dw) * 0.99 && nextH >= (dn - ds) * 0.99) {
+    bounds = defaultBounds[scope];
+  } else {
+    bounds = [cx - nextW / 2, cx + nextW / 2, cy - nextH / 2, cy + nextH / 2];
+  }
+  drawMap();
 }
 
 function drawMap() {
@@ -133,8 +158,8 @@ function drawMap() {
   ctx.scale(dpi, dpi);
   const [west, east, south, north] = bounds;
   const mobile = matchMedia("(max-width: 760px)").matches;
-  const top = mobile ? search.getBoundingClientRect().bottom + 20 : 88;
-  const bottom = height - (mobile ? 92 : 70);
+  const top = mobile ? search.getBoundingClientRect().bottom + 20 : (embedded ? 24 : 88);
+  const bottom = height - (mobile ? 82 : 70);
   const right = mobile ? width - 20 : byId("location-panel").getBoundingClientRect().left - 18;
   const left = 20;
   const visibleHeight = Math.max(100, bottom - top);
@@ -160,36 +185,75 @@ function drawMap() {
     ctx.stroke();
   }
   pins.replaceChildren();
+  const matches = getMatches();
+  const minY = mobile ? top - 8 : (embedded ? 22 : 75);
+  const clusterRadius = mobile ? 52 : 48;
+  const pinnedCoords = [];
   const groups = [];
-  for (const place of getMatches()) {
+
+  for (const place of matches) {
+    if (place !== selected && place !== bangkok) continue;
     const [x, y] = project(place[3], place[4]);
-    if (x < 22 || y < 75 || x > width - 22 || y > height - 22) continue;
-    if (place === selected || place === bangkok) {
-      addPin(x, y, place[1], () => select(place, "map"), place);
-      continue;
-    }
-    const group = groups.find(([first]) => Math.hypot(first.x - x, first.y - y) < 44);
+    if (x < 22 || y < minY || x > width - 22 || y > height - 22) continue;
+    addPin(x, y, place[1], () => select(place, "map"), place);
+    pinnedCoords.push({ x, y, hasLabel: place === bangkok });
+  }
+
+  for (const place of matches) {
+    if (place === selected || place === bangkok) continue;
+    const [x, y] = project(place[3], place[4]);
+    if (x < 22 || y < minY || x > width - 22 || y > height - 22) continue;
+    const group = groups.find((items) => Math.hypot(items[0].x - x, items[0].y - y) < clusterRadius);
     const entry = { place, x, y };
     if (group) group.push(entry);
     else groups.push([entry]);
   }
+
+  const placedCoords = [...pinnedCoords];
+  const nudgeClear = (x, y) => {
+    let px = x;
+    let py = y;
+    for (let pass = 0; pass < 5; pass++) {
+      for (const p of placedCoords) {
+        const dx = px - p.x;
+        const dy = py - p.y;
+        const labelPadY = p.hasLabel && dy > -10 ? 60 : 54;
+        const minDist = Math.abs(dx) < 52 && dy > -12 && dy < labelPadY ? 60 : 54;
+        const dist = Math.hypot(dx, dy);
+        if (dist < minDist) {
+          const angle = dist > 0.5 ? Math.atan2(dy, dx) : -Math.PI / 3;
+          px = p.x + Math.cos(angle) * minDist;
+          py = p.y + Math.sin(angle) * minDist;
+        }
+      }
+    }
+    return [
+      Math.max(26, Math.min(width - 26, px)),
+      Math.max(minY, Math.min(height - 26, py)),
+    ];
+  };
+
   for (const group of groups) {
-    const [{ place, x, y }] = group;
+    const avgX = group.reduce((sum, item) => sum + item.x, 0) / group.length;
+    const avgY = group.reduce((sum, item) => sum + item.y, 0) / group.length;
+    const [px, py] = nudgeClear(avgX, avgY);
+    placedCoords.push({ x: px, y: py, hasLabel: false });
     if (group.length === 1) {
-      addPin(x, y, place[1], () => select(place, "map"), place);
+      const { place } = group[0];
+      addPin(px, py, place[1], () => select(place, "map"), place);
       continue;
     }
     const center = group.reduce(([lon, lat], item) => [
       lon + item.place[3] / group.length,
       lat + item.place[4] / group.length,
     ], [0, 0]);
-    addPin(x, y, `ซูมดู ${group.length} สถานที่`, () => {
+    addPin(px, py, `ซูมดู ${group.length} สถานที่`, () => {
       const halfWidth = (east - west) / 4;
       const halfHeight = (north - south) / 4;
       bounds = [center[0] - halfWidth, center[0] + halfWidth, center[1] - halfHeight, center[1] + halfHeight];
       drawMap();
       byId("map-reset").focus({ preventScroll: true });
-    });
+    }, null, group.length);
   }
   byId("map-label").textContent = scope === "thai" ? "แผนที่ประเทศไทย" : "แผนที่โลก";
   byId("map-reset").hidden = bounds === defaultBounds[scope];
@@ -235,6 +299,8 @@ search.addEventListener("input", () => {
   render();
 });
 byId("close-preview").addEventListener("click", closePreview);
+byId("map-zoom-in").addEventListener("click", () => zoomBy(0.55));
+byId("map-zoom-out").addEventListener("click", () => zoomBy(1.75));
 byId("map-reset").addEventListener("click", () => {
   bounds = defaultBounds[scope];
   drawMap();
@@ -261,7 +327,7 @@ byId("return").addEventListener("click", () => {
   switchView("map");
   showRoute();
 });
-if (window.name === "festival-map" && window.parent !== window) {
+if (embedded) {
   go.addEventListener("click", (event) => {
     event.preventDefault();
     window.parent.postMessage({ type: "festival:open-bangkok" }, "*");

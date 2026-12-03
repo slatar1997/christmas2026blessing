@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10251f">
   <title>เลือกสถานที่ · Christmas &amp; Happy New Year 2027</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <link rel="stylesheet" href="styles.css">
   <script src="places.js" defer></script>
   <script src="experience.js" defer></script>
@@ -16,20 +17,26 @@
       <div id="pins" class="pins" role="group" aria-label="หมุดสถานที่"></div>
       <div class="map-footer">
         <p id="map-label" aria-live="polite">กำลังโหลดแผนที่…</p>
+        <div class="map-zoom" role="group" aria-label="ซูมแผนที่">
+          <button type="button" id="map-zoom-in" aria-label="ซูมเข้า">+</button>
+          <button type="button" id="map-zoom-out" aria-label="ซูมออก">−</button>
+        </div>
         <button type="button" id="map-reset" hidden>ดูแผนที่ทั้งหมด</button>
       </div>
     </section>
 
     <header class="site-head">
       <span class="brand" lang="en"><span class="brand-mark" aria-hidden="true">✦</span> Christmas &amp; Happy New Year <span class="year">2027</span></span>
-      <div class="view" role="group" aria-label="มุมมอง">
-        <button type="button" data-view="map" aria-pressed="true">แผนที่</button>
-        <button type="button" data-view="list" aria-pressed="false">รายการ</button>
-      </div>
     </header>
 
     <aside class="location-panel" id="location-panel" aria-labelledby="picker-title">
-      <h1 id="picker-title">เลือกสถานที่</h1>
+      <div class="panel-head">
+        <h1 id="picker-title">เลือกสถานที่</h1>
+        <div class="view" role="group" aria-label="มุมมอง">
+          <button type="button" data-view="map" aria-pressed="true">แผนที่</button>
+          <button type="button" data-view="list" aria-pressed="false">รายการ</button>
+        </div>
+      </div>
       <div class="scope" role="group" aria-label="ประเภทสถานที่">
         <button type="button" data-scope="thai" aria-pressed="true">จังหวัดไทย</button>
         <button type="button" data-scope="world" aria-pressed="false">ประเทศ</button>

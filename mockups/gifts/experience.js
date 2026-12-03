@@ -15,8 +15,23 @@ let state = "ready";
 let cueTimer;
 let openingTimer;
 const embedded = window.name === "festival-gift" && window.parent !== window;
+if (embedded) document.body.classList.add("embedded");
 let embeddedReceiver = false;
 const isReceiving = () => embedded ? embeddedReceiver : location.hash === "#receive";
+
+function setPlaceTitle(placeName) {
+  const target = byId("scene-place");
+  if (!target || !placeName) return;
+  target.textContent = /^in\s+/i.test(placeName) ? placeName : `in ${placeName}`;
+}
+
+const initialPlace = new URLSearchParams(location.search).get("place");
+if (initialPlace) setPlaceTitle(initialPlace);
+window.addEventListener("message", ({ source, data }) => {
+  if (source === window.parent && data?.type === "festival:place" && typeof data.place === "string") {
+    setPlaceTitle(data.place);
+  }
+});
 
 const fieldValue = (id) => byId(id).value.trim();
 const radioValue = (name) => new FormData(form).get(name);
@@ -178,10 +193,12 @@ function showFireworks(item, preview = false) {
       const sparks = dialog.querySelector(".sparks");
       sparks.replaceChildren();
       if (!reducedMotion.matches) {
-        for (let i = 0; i < 18; i++) {
+        const sparkColor = tone === "name" ? "#ff91b3" : "#ffc775";
+        for (let i = 0; i < 24; i++) {
           const spark = document.createElement("i");
-          spark.style.setProperty("--angle", i * 20 + "deg");
-          spark.style.setProperty("--distance", 56 + i % 4 * 14 + "px");
+          spark.style.setProperty("--angle", i * 15 + "deg");
+          spark.style.setProperty("--distance", 54 + i % 4 * 18 + "px");
+          spark.style.setProperty("--spark-color", sparkColor);
           sparks.append(spark);
         }
       }

@@ -1,4 +1,4 @@
-﻿# PROJECT STATUS — Christmas & Happy New Year 2027
+# PROJECT STATUS — Christmas & Happy New Year 2027
 
 Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. [workflow.md](workflow.md) sets the current acceptance criteria. The prior single-player preview provides historical evidence. Workflow 1 design mockups and the acceptance review are complete. The integrated Bangkok pilot is **PENDING** and the separate Supabase project remains **BLOCKED** based on the last recorded access check. Workflow 15 requires the Bangkok pilot to pass and the user to approve it. Public deployment still requires user authorization.
 
@@ -8,11 +8,11 @@ Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. 
 | --- | --- | --- |
 | 0 | Review instructions and project documents. Inventory source, mockups and fireworks demo. Documentation now defines the Hybrid 2D/2.5D and 3D target. | COMPLETED |
 | 1 | Verified the integrated mockup at mobile and desktop widths, including location selection, the Bangkok scene, previewing and opening a gift, share feedback, and the envelope storyboard. | COMPLETED |
-| 2 | Create the Next.js App Router, TypeScript, React and Tailwind foundation. Set route structure, server/client boundaries, dependency lockfile, local and Vercel configuration. Run dev, type, lint and production build checks. The earlier build is recorded below. Its source is required to verify this checkout. | BLOCKED |
-| 3 · System 12 | Create the separate Christmas Supabase project under the existing account. Configure server-only access, versioned migrations, RLS, private image storage, validated uploads, rate limits and idempotency. Verify on the Christmas project. | BLOCKED |
-| 4 | Implement shared controls, two fonts, city shell, desktop edge arrow, mobile activity sheet, focus return, creator and reader layouts, and feedback states. Verify by keyboard and touch. | IN PROGRESS |
+| 2 | Create the Next.js 16.5.0 App Router, TypeScript, React 19 and Tailwind CSS v4 foundation (`package.json`, `src/app/`, `src/config/locations.ts`, `src/lib/server/`). Passed `npm run check` (ESLint + TypeScript), `npm run build` (Turbopack), and production HTTP 200/404 smoke tests on all routes. | COMPLETED |
+| 3 · System 12 | Initial Postgres + RLS migration (`supabase/migrations/0001_initial_schema.sql`) and server-only config guard (`src/lib/server/supabase.ts`) created. Still BLOCKED awaiting `SUPABASE_URL` / `SUPABASE_SECRET_KEY` for the separate Christmas Supabase project. | BLOCKED |
+| 4 | Shared `SiteHeader`, `CountdownStrip` synced to `/api/time`, unified DESIGN.md tokens, self-hosted Thai/English fonts, and responsive activity/scene shells implemented in Next.js. | IN PROGRESS |
 | 4 · Solo city shell | Verify desktop right-edge toggle, mobile bottom sheet, fonts, accessible dialogs and focus return on the single-player city. | COMPLETED |
-| 5 · System 1 | Bangkok mockup has landscape, portrait and on-demand map preview assets. Production Location Engine, MapLibre and scene integration remain pending. | IN PROGRESS |
+| 5 · System 1 | Next.js Location Engine (`src/config/locations.ts`) covers all 85 locations (77 Thai provinces + 8 countries) with 11 photorealistic WebP scenes ready (`bangkok`, `phuket`, `chiang-rai`, and all 8 countries). Remaining 74 Thai provinces paused pending image-generation quota reset; production MapLibre integration pending. | IN PROGRESS |
 | 6 · Systems 2 and 6 | Build Bangkok decoration and Community Wishes using one scene, component and Supabase data set per location. Verify branch anchors, occlusion, immediate visibility, full-capacity rotation and reading from another device. | PENDING |
 | 6 · Legacy solo decorating | Verified local-only decoration with the 3D tree and photo cutout views, including local read and remove. | COMPLETED |
 | 7 · System 11 | Implement direct scene links, private share IDs, receiver access checks, copy/native share, invalid-link behavior, and safe chat previews. | PENDING |

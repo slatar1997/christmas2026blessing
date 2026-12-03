@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Noto Sans Thai";
+  src: url("/assets/fonts/noto-sans-thai.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Mountains of Christmas";
+  src: url("/assets/fonts/mountains-of-christmas-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --night: #10251f;
+  --panel: #173127;
+  --raised: #213c31;
+  --text: #fff3de;
+  --muted: #ced8c9;
+  --border: #506854;
+  --action: #f2c572;
+  --action-hover: #ffda89;
+  --action-pressed: #d6a756;
+  --action-ink: #23180f;
+  --accent: #9b2639;
+  --accent-hover: #b43147;
+  --focus: #ffd989;
+  --success: #94dcc2;
+  --error: #ffb2a4;
+  --firework-name: #ff91b3;
+  --firework-wish: #ffc775;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--night);
+  color: var(--text);
+  font-family: "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: "Mountains of Christmas", Georgia, serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+@keyframes snow-fall {
+  0% {
+    transform: translate3d(0, -10px, 0);
+  }
+  50% {
+    transform: translate3d(18px, 50vh, 0);
+  }
+  100% {
+    transform: translate3d(-10px, 105vh, 0);
+  }
+}
+
+.snow-particle {
+  position: absolute;
+  top: -8px;
+  border-radius: 9999px;
+  background: #fffaf1;
+  box-shadow: 0 0 4px #fff9e4b3;
+  animation: snow-fall var(--dur, 10s) var(--del, 0s) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-particle {
+    animation: none;
+    display: none;
+  }
+}

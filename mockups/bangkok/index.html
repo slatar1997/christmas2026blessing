@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d1c1d">
+  <meta name="theme-color" content="#10251f">
   <title>Christmas in Bangkok · ฉากต้นแบบ</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <link rel="stylesheet" href="styles.css">
   <script src="experience.js" defer></script>
 </head>
@@ -25,13 +26,15 @@
       <div id="snow" class="snow" aria-hidden="true"></div>
       <div class="shade" aria-hidden="true"></div>
       <div class="scene-tools">
-        <span class="location"><span aria-hidden="true">●</span> กรุงเทพมหานคร</span>
+        <div class="scene-left">
+          <span class="location"><span aria-hidden="true">●</span> กรุงเทพมหานคร</span>
+          <button type="button" id="back-scene" class="quiet back-scene" hidden>← กลับฉากเต็ม</button>
+        </div>
         <div class="scene-effects">
           <button type="button" id="snow-toggle" class="quiet" aria-controls="snow" aria-pressed="false" hidden>หิมะ</button>
           <button type="button" id="lights-toggle" class="quiet" aria-controls="tree-lights" aria-pressed="false" hidden>ไฟประดับ</button>
         </div>
       </div>
-      <button type="button" id="back-scene" class="quiet back-scene" hidden>กลับฉากเต็ม</button>
       <div class="story" id="story">
         <p class="landmark">วัดอรุณราชวราราม · ริมเจ้าพระยา</p>
         <h1 lang="en">Christmas<br>in Bangkok</h1>
@@ -73,6 +76,8 @@
             <div class="choices" id="choices"></div>
           </fieldset>
           <p class="position-status" id="position-status">เลือกจุดแขวนบนกิ่งไม้ในภาพ</p>
+          <label for="wish-sender">ชื่อผู้ส่ง <span class="optional-label">(ไม่บังคับ)</span></label>
+          <input id="wish-sender" type="text" maxlength="40" placeholder="ใส่ชื่อของคุณ หรือเว้นว่างไว้" autocomplete="name">
           <label for="wish-text">คำอวยพร <span id="character-count">0/140</span></label>
           <textarea id="wish-text" placeholder="เขียนคำอวยพรของคุณ…" maxlength="140" rows="2" required></textarea>
           <button type="submit" id="hang" class="gold wide" disabled>แขวนคำอวยพร</button>
@@ -88,6 +93,7 @@
   </main>
   <dialog id="wish-dialog" aria-labelledby="wish-title">
     <div class="dialog-head"><h2 id="wish-title">คำอวยพร</h2><button type="button" id="close-wish" class="close" aria-label="ปิด">×</button></div>
+    <p id="wish-sender-display" class="wish-sender" hidden></p>
     <p id="wish-message"></p>
   </dialog>
   <p id="notice" class="notice" role="status" hidden></p>
