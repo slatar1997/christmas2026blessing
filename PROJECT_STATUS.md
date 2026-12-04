@@ -1,9 +1,14 @@
 # PROJECT STATUS — Christmas & Happy New Year 2027
 
-Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. [workflow.md](workflow.md) defines acceptance criteria. The local app includes all **85/85** scene and preview images (`public/assets/scenes/*.webp`) and connects to the live Christmas Supabase project. **Workflow 15** (85/85 location asset integration) and **Workflow 16** (`npm run check`, `npm run build`, and 24/24 Playwright desktop/mobile production smoke tests) are **COMPLETED**. **Workflow 17** (public Vercel deployment) remains **PENDING** explicit user authorization.
+Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. [workflow.md](workflow.md) defines acceptance criteria. The local app includes all **85/85** scene and preview images (`public/assets/scenes/*.webp`) and connects to the live Christmas Supabase project. **Workflow 15** (85/85 location asset integration) and **Workflow 16** (`npm run check`, `npm run build`, and 24/24 Playwright desktop/mobile production smoke tests) are **COMPLETED**. **Workflow 17** (Vercel deployment) is **IN PROGRESS** — production config (`vercel.json`, asset caching & security headers in `next.config.ts`, OpenGraph/Twitter share metadata in `src/app/layout.tsx`) is committed and ready to connect/deploy on Vercel.
 
 ## Latest verified local state · 4 Dec 2026 (Asia/Bangkok)
 
+- **Workflow 17 · Vercel deployment preparation**:
+  - Added `vercel.json` (`framework: "nextjs"`, `regions: ["sin1"]` Singapore for low latency in Thailand).
+  - Updated `next.config.ts` with `Cache-Control: public, max-age=31536000, immutable` for `/assets/*` and `/fonts/*` (optimizing Vercel Hobby bandwidth) plus security headers (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`).
+  - Updated `src/app/layout.tsx` with `metadataBase` (auto-resolving `NEXT_PUBLIC_SITE_URL` / `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`), OpenGraph (`th_TH`), and Twitter large image card (`/assets/scenes/bangkok.webp`).
+  - Verified zero hardcoded `localhost` URLs in `src/`, and re-ran `npm run check && npm run build` (0 ESLint errors/warnings, 0 TypeScript errors, 11/11 static pages + dynamic/API routes built cleanly).
 - **Workflow 15 & 16 production verification (commit `99a3211`)**:
   - Verified all **85/85 locations** (77 Thai provinces + 8 countries) have matching `<id>.webp` and `<id>-preview.webp` in `public/assets/scenes/` (0 missing) with `hasScene: true` in `src/config/locations.ts`.
   - Clean `rm -rf .next && npm run check && npm run build` exited 0: ESLint 0 errors / 0 warnings, TypeScript `tsc --noEmit` 0 errors, Next.js 16.5.0 Turbopack production build compiled cleanly (11/11 static pages + all dynamic & API routes).
@@ -48,7 +53,7 @@ Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. 
 | 14 · System 9 | CSS snow atmosphere toggle and `prefers-reduced-motion` support implemented across scenes and activities; mobile memory profiling pending Workflow 16. | IN PROGRESS |
 | 15 | All **85/85 locations** (77 Thai provinces + 8 countries) have verified scene + preview WebP files in `public/assets/scenes/` (0 missing) and are enabled (`hasScene: true`) in `src/config/locations.ts`. High-res master upgrades for individual locations can be iterated post-release. | COMPLETED |
 | 16 | Passed clean `npm run check` (0 ESLint errors/warnings, 0 TypeScript errors), `npm run build` (Next.js 16.5.0 Turbopack), and **24/24 Playwright production E2E checks** across Desktop (`1366×840`) and Mobile (`390×844`) with 0 console/page errors, 0 broken images, and 0 horizontal overflow. | COMPLETED |
-| 17 | Public Vercel release and post-release checks after explicit authorization. | PENDING |
+| 17 | Vercel deployment config prepared (`vercel.json` `sin1`, immutable asset caching & security headers in `next.config.ts`, OpenGraph/Twitter share card in `src/app/layout.tsx`, verified `npm run check && npm run build`). Ready to import `slatar1997/christmas2026blessing` (`main`) on Vercel with the 4 Supabase env vars and run post-deploy URL checks. | IN PROGRESS |
 
 ## Historical Workflow 1 design review
 
