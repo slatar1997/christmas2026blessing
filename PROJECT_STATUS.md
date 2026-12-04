@@ -2,6 +2,12 @@
 
 Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. [workflow.md](workflow.md) defines acceptance criteria. The local and production apps include all **85/85** scene and preview images (`public/assets/scenes/*.webp`) and connect to the live Christmas Supabase project. **Workflows 15, 16, and 17** are **COMPLETED** — live on Vercel at `https://christmas2026blessing.vercel.app/`.
 
+## รวมงานเข้าสาขา main · 4 ธ.ค. 2026 (เวลาไทย)
+
+- รวมการเปลี่ยนแปลงทั้งหมดจาก `reconcile-location-scenes` ที่ `bb4a9f8` เข้ากับ `main` ที่ `b4216b8` โดยเก็บการตั้งค่า Vercel และหลักฐานตรวจรับเดิม การเปลี่ยนแปลงรวมลูกแก้วหิมะ Three.js ที่แตะหรือคลิกเพื่อหมุน ของขวัญ การแชร์ จดหมายบนมือถือ เสียง เคาท์ดาวน์ พลุ และภาพเชียงราย
+- หลังรวม `git diff --check`, `npm run check` และ `npm run build` ผ่าน Build สร้างหน้าคงที่ 11/11 หน้า
+- หลักฐาน Production ของรุ่นก่อนหน้าบันทึกไว้ด้านล่าง สถานะตรวจรับการเปลี่ยนแปลงรอบนี้ยังอ้างอิง [FIX_CHECKLIST.md](FIX_CHECKLIST.md) และยังรอตรวจรุ่นใหม่บน Vercel กับ Supabase จริง
+
 ## Checkpoint แก้ไขจาก GitHub
 
 - ฐานอ้างอิง `origin/main` ที่ `99a3211` รายละเอียดรายระบบอยู่ใน [FIX_CHECKLIST.md](FIX_CHECKLIST.md)
