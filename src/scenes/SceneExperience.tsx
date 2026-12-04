@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, Sparkles, Snowflake, Users, WifiOff, X } from "lucide-react";
 import type { FestivalLocation } from "@/config/locations";
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import { getTreeAnchors } from "@/config/tree";
 import { CommunityWishes } from "@/features/community/CommunityWishes";
 import { TreeGrowthOverlay } from "@/features/community/TreeGrowthOverlay";
@@ -153,15 +154,11 @@ function SceneExperienceStage({
   }, [notice]);
 
   useEffect(() => {
-    if (!activeWish && !drawerOpen) return;
+    if (activeWish || !drawerOpen) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (activeWish) {
-        setActiveWish(null);
-      } else {
-        setDrawerOpen(false);
-        drawerTriggerRef.current?.focus();
-      }
+      setDrawerOpen(false);
+      drawerTriggerRef.current?.focus();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -842,41 +839,34 @@ function SceneExperienceStage({
 
       {/* Wish reader modal */}
       {activeWish && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveWish(null);
-          }}
+        <ModalDialog
+          aria-labelledby="wish-modal-title"
+          onDismiss={() => setActiveWish(null)}
+          className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-2xl backdrop:bg-black/70"
+          dismissOnBackdrop
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="wish-modal-title"
-            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-2xl"
-          >
-            <div className="flex items-center justify-between">
-              <h3 id="wish-modal-title" className="text-lg font-bold text-[var(--text)]">
-                คำอวยพร
-              </h3>
-              <button
-                type="button"
-                onClick={() => setActiveWish(null)}
-                aria-label="ปิด"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--raised)]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            {activeWish.sender && (
-              <p className="mt-2 text-sm font-semibold text-[var(--action)]">
-                จาก {activeWish.sender}
-              </p>
-            )}
-            <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed text-[var(--text)]">
-              {activeWish.text}
-            </p>
+          <div className="flex items-center justify-between">
+            <h3 id="wish-modal-title" className="text-lg font-bold text-[var(--text)]">
+              คำอวยพร
+            </h3>
+            <button
+              type="button"
+              onClick={() => setActiveWish(null)}
+              aria-label="ปิด"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--raised)]"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-        </div>
+          {activeWish.sender && (
+            <p className="mt-2 text-sm font-semibold text-[var(--action)]">
+              จาก {activeWish.sender}
+            </p>
+          )}
+          <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed text-[var(--text)]">
+            {activeWish.text}
+          </p>
+        </ModalDialog>
       )}
 
       {notice && (

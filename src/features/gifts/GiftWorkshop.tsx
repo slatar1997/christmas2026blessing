@@ -1,8 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Copy, Gift, Lock, Paperclip, Sparkles } from "lucide-react";
+import { ShareButton } from "@/components/ui/ShareButton";
+
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
+import { Gift, Lock, Paperclip, Sparkles } from "lucide-react";
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import { compressImageForUpload } from "@/lib/client/compressImage";
+import { useReducedMotion } from "@/features/graphics/useReducedMotion";
+import { useFireworksAudio } from "@/scenes/useFireworksAudio";
+
+const FireworksStage = dynamic(() => import("@/scenes/FireworksStage"), { ssr: false });
 
 type BoxShape = "square" | "wide";
 type PaperColor = "cranberry" | "fir" | "cream";
@@ -60,14 +68,23 @@ export function GiftWorkshop() {
   const [photoError, setPhotoError] = useState("");
   const [creatingLink, setCreatingLink] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
-  const [copiedLink, setCopiedLink] = useState(false);
   const [openDay, setOpenDay] = useState("");
   const [release, setRelease] = useState<"instant" | "scheduled">("instant");
-  const [attachLetter, setAttachLetter] = useState(false);
-  const [attachGlobe, setAttachGlobe] = useState(false);
+  const [letterLink, setLetterLink] = useState("");
+  const [globeLink, setGlobeLink] = useState("");
+  const [linkError, setLinkError] = useState("");
+  const savingLink = useRef(false);
+
   const [opened, setOpened] = useState(false);
   const [simulatedReady, setSimulatedReady] = useState(false);
   const [fireworksCue, setFireworksCue] = useState<{ text: string; tone: "greeting" | "name" | "wish" } | null>(null);
+  const reducedMotion = useReducedMotion();
+  const [fireworksStartedAt, setFireworksStartedAt] = useState(0);
+  useFireworksAudio(fireworksCue ? fireworksStartedAt : null);
+  const fireworksTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(fireworksTimer.current), []);
+
 
   const paperStyle = PAPER_PALETTE[paper];
   const ribbonStyle = RIBBON_PALETTE[ribbon];
@@ -112,8 +129,18 @@ export function GiftWorkshop() {
     }
   }
 
+  function attachmentToken(value: string, kind: "letters" | "globes") {
+    if (!value.trim()) return null;
+    const link = new URL(value.trim(), window.location.origin);
+    const match = link.pathname.match(new RegExp(`^/${kind}/([A-Za-z0-9_-]{12,64})/?$`));
+    if (link.origin !== window.location.origin || !match) throw new Error("ใช้ลิงก์จดหมายหรือลูกแก้วจากเว็บไซต์นี้");
+    return match[1];
+  }
+
   async function handleCreateShareLink() {
-    if (creatingLink) return;
+    if (savingLink.current) return;
+    savingLink.current = true;
+    setLinkError("");
     setCreatingLink(true);
     try {
       const res = await fetch("/api/gifts", {
@@ -127,25 +154,40 @@ export function GiftWorkshop() {
           skyName,
           wishText: wish,
           photoPath,
+          letterToken: attachmentToken(letterLink, "letters"),
+          globeToken: attachmentToken(globeLink, "globes"),
           openDay: release === "scheduled" ? openDay || "2027-01-01" : null,
         }),
       });
-      const data = await res.json();
-      if (res.ok && data.token) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && typeof data?.token === "string") {
         setShareUrl(`${window.location.origin}/gifts/${data.token}`);
+      } else {
+        setLinkError(data?.error || (res.status === 429 ? "ส่งคำขอถี่เกินไป กรุณาลองใหม่ภายหลัง" : `สร้างลิงก์ไม่สำเร็จ (${res.status}) กรุณาลองใหม่`));
       }
+    } catch (error) {
+      setLinkError(error instanceof Error && !(error instanceof TypeError) ? error.message : "สร้างลิงก์ไม่สำเร็จ กรุณาลองใหม่");
     } finally {
+      savingLink.current = false;
       setCreatingLink(false);
     }
   }
 
+  function dismissFireworks() {
+    window.clearTimeout(fireworksTimer.current);
+    setFireworksCue(null);
+    if (mode === "receive") setOpened(true);
+  }
+
   function playFireworksSequence(onDone?: () => void) {
+    window.clearTimeout(fireworksTimer.current);
     const cues: Array<{ text: string; tone: "greeting" | "name" | "wish" }> = [
       { text: "Happy New Year", tone: "greeting" },
     ];
     if (skyName.trim()) cues.push({ text: skyName.trim(), tone: "name" });
     if (wish.trim()) cues.push({ text: wish.trim(), tone: "wish" });
 
+    setFireworksStartedAt(Date.now());
     let idx = 0;
     function next() {
       if (idx >= cues.length) {
@@ -154,7 +196,7 @@ export function GiftWorkshop() {
         return;
       }
       setFireworksCue(cues[idx++]);
-      window.setTimeout(next, 1400);
+      fireworksTimer.current = window.setTimeout(next, reducedMotion ? 1900 : 1400);
     }
     next();
   }
@@ -419,26 +461,16 @@ export function GiftWorkshop() {
                   )}
                 </label>
 
-                <div className="flex flex-col gap-2 pt-1 text-xs font-semibold">
-                  <label className="inline-flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={attachLetter}
-                      onChange={(e) => setAttachLetter(e.target.checked)}
-                      className="h-4 w-4 accent-[var(--action)]"
-                    />
-                    แนบจดหมายซานต้าตัวอย่าง
-                  </label>
-                  <label className="inline-flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={attachGlobe}
-                      onChange={(e) => setAttachGlobe(e.target.checked)}
-                      className="h-4 w-4 accent-[var(--action)]"
-                    />
-                    แนบลูกแก้วหิมะตัวอย่าง
-                  </label>
-                </div>
+                <label className="flex flex-col gap-1 text-xs font-bold">
+                  ลิงก์จดหมายซานต้าที่ต้องการแนบ
+                  <input type="url" value={letterLink} onChange={(event) => setLetterLink(event.target.value)}
+                    className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-bold">
+                  ลิงก์ลูกแก้วหิมะที่ต้องการแนบ
+                  <input type="url" value={globeLink} onChange={(event) => setGlobeLink(event.target.value)}
+                    className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3" />
+                </label>
               </div>
             )}
 
@@ -503,30 +535,8 @@ export function GiftWorkshop() {
                   {creatingLink ? "กำลังสร้างลิงก์…" : "สร้างลิงก์จริงส่งให้เพื่อน (Supabase)"}
                 </button>
 
-                {shareUrl && (
-                  <div className="flex items-center gap-2 rounded-xl border border-[var(--success)]/40 bg-[var(--night)] p-2.5 text-xs">
-                    <input
-                      type="url"
-                      readOnly
-                      value={shareUrl}
-                      aria-label="ลิงก์ส่งของขวัญ"
-                      className="min-w-0 flex-1 bg-transparent text-[var(--text)] outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(shareUrl).then(() => {
-                          setCopiedLink(true);
-                          window.setTimeout(() => setCopiedLink(false), 2000);
-                        });
-                      }}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--action)] px-2.5 py-1.5 font-bold text-[var(--action-ink)]"
-                    >
-                      {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiedLink ? "คัดลอกแล้ว" : "คัดลอก"}
-                    </button>
-                  </div>
-                )}
+                {linkError && <p role="alert" className="text-sm text-[var(--text)]">{linkError}</p>}
+                {shareUrl && <ShareButton title="กล่องของขวัญ" url={shareUrl} />}
               </div>
             )}
 
@@ -595,12 +605,12 @@ export function GiftWorkshop() {
                 {!skyName.trim() && !wish.trim() && (
                   <p className="text-sm text-[var(--text)]">สุขสันต์วันคริสต์มาสและปีใหม่ 2027!</p>
                 )}
-                {attachLetter && (
+                {letterLink.trim() && (
                   <p className="rounded-lg bg-[var(--panel)] p-2.5 text-xs text-[var(--muted)]">
-                    ✉ แนบจดหมายซานต้า: ขอให้มีความสุขในทุกวันของปีใหม่
+                    ✉ แนบจดหมายซานต้าจากลิงก์ที่ระบุ
                   </p>
                 )}
-                {attachGlobe && (
+                {globeLink.trim() && (
                   <p className="rounded-lg bg-[var(--panel)] p-2.5 text-xs text-[var(--muted)]">
                     ❄ แนบลูกแก้วหิมะที่ระลึก
                   </p>
@@ -623,14 +633,16 @@ export function GiftWorkshop() {
 
       {/* Personalized Fireworks Overlay */}
       {fireworksCue && (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <ModalDialog
           aria-label="พลุข้อความส่วนตัว"
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#081512eb] p-6 text-center backdrop-blur-sm"
+          onDismiss={dismissFireworks}
+          className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-[#081512eb] p-6 text-center backdrop:bg-black/60 open:flex open:flex-col open:items-center open:justify-center"
         >
+          {!reducedMotion && (
+            <FireworksStage startedAt={fireworksStartedAt} accent={fireworksCue.tone === "name" ? "#ff91b3" : "#ffc775"} />
+          )}
           <p
-            className={`font-display text-4xl font-bold sm:text-6xl ${
+            className={`relative font-display text-4xl font-bold sm:text-6xl ${
               fireworksCue.tone === "name"
                 ? "text-[var(--firework-name)] drop-shadow-[0_0_24px_rgba(255,145,179,0.75)]"
                 : "text-[var(--firework-wish)] drop-shadow-[0_0_24px_rgba(255,199,117,0.75)]"
@@ -640,15 +652,12 @@ export function GiftWorkshop() {
           </p>
           <button
             type="button"
-            onClick={() => {
-              setFireworksCue(null);
-              if (mode === "receive") setOpened(true);
-            }}
-            className="mt-8 min-h-11 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-5 text-xs font-bold text-[var(--text)]"
+            onClick={dismissFireworks}
+            className="relative mt-8 min-h-11 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-5 text-xs font-bold text-[var(--text)]"
           >
             ข้ามไปดูของข้างใน
           </button>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

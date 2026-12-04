@@ -1,5 +1,7 @@
 "use client";
 
+import { ShareButton } from "@/components/ui/ShareButton";
+
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -206,6 +208,7 @@ export function LocationPicker() {
               </div>
             )}
 
+            {selected.hasScene && <ShareButton url={`/scene/${selected.id}`} title={selected.nameTh} />}
             {selected.hasScene ? (
               <Link
                 href={`/scene/${selected.id}`}

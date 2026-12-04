@@ -207,11 +207,12 @@ export const LOCATIONS: FestivalLocation[] = [
     "nameEn": "Chiang Rai",
     "lng": 99.724,
     "lat": 19.717,
-    "landmark": "วัดร่องขุ่น",
+    "landmark": "ไร่ชาฉุยฟง",
     "hasScene": true,
     "sceneImage": "/assets/scenes/chiang-rai.webp",
     "portraitImage": null,
-    "previewImage": "/assets/scenes/chiang-rai-preview.webp"
+    "previewImage": "/assets/scenes/chiang-rai-preview.webp",
+    "treeBounds": [64, 44, 29, 38]
   },
   {
     "id": "chiang-mai",

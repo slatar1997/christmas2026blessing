@@ -29,6 +29,7 @@ export default async function LetterTokenPage({
       "paper_style, envelope_style, sender_name, recipient_name, message, photo_path"
     )
     .eq("share_token", token)
+    .neq("visibility", "gift_only")
     .maybeSingle();
 
   if (!letter) notFound();

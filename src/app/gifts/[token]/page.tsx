@@ -1,3 +1,6 @@
+import { LetterReader } from "@/features/letters/LetterReader";
+import { SnowGlobeWorkshop } from "@/features/globes/SnowGlobeWorkshop";
+import { readGlobeLayout } from "@/features/globes/globeLayout";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,7 +32,7 @@ export default async function GiftTokenPage({
   const { data: gift } = await supabase
     .from("gifts")
     .select(
-      "location_id, box_shape, paper_color, ribbon_color, sky_name, wish_text, photo_path, open_day"
+      "location_id, box_shape, paper_color, ribbon_color, sky_name, wish_text, photo_path, open_day, letter_id, globe_id"
     )
     .eq("share_token", token)
     .maybeSingle();
@@ -43,6 +46,18 @@ export default async function GiftTokenPage({
       .from(ATTACHMENTS_BUCKET)
       .createSignedUrl(gift.photo_path, 600);
     photoUrl = signed?.signedUrl ?? null;
+  }
+
+  const [letterResult, globeResult] = await Promise.all([
+    openable && gift.letter_id ? supabase.from("letters").select("paper_style,envelope_style,sender_name,recipient_name,message,photo_path").eq("id",gift.letter_id).maybeSingle() : null,
+    openable && gift.globe_id ? supabase.from("globes").select("base_style,objects_json,message").eq("id",gift.globe_id).maybeSingle() : null,
+  ]);
+  const letter = letterResult?.data;
+  const globe = globeResult?.data;
+  let letterPhoto: string | null = null;
+  if (letter?.photo_path) {
+    const { data } = await supabase.storage.from(ATTACHMENTS_BUCKET).createSignedUrl(letter.photo_path, 600);
+    letterPhoto = data?.signedUrl ?? null;
   }
 
   return (
@@ -87,6 +102,8 @@ export default async function GiftTokenPage({
                   />
                 </div>
               )}
+              {letter && <LetterReader paperStyle={letter.paper_style} envelopeStyle={letter.envelope_style} senderName={letter.sender_name} recipientName={letter.recipient_name} message={letter.message} photoUrl={letterPhoto} />}
+              {globe && <SnowGlobeWorkshop initialBase={globe.base_style} initialObjects={readGlobeLayout(globe.objects_json)} initialMessage={globe.message ?? ""} readOnly />}
               <div className="pt-2">
                 <Link
                   href="/gifts/new"

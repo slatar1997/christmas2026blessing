@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { readGlobeLayout } from "@/features/globes/globeLayout";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 
 export async function POST(req: NextRequest) {
@@ -21,9 +22,7 @@ export async function POST(req: NextRequest) {
   const baseStyle = ["bronze", "wood", "gold"].includes(String(body.baseStyle))
     ? String(body.baseStyle)
     : "bronze";
-  const sceneObj = ["tree", "cabin", "reindeer", "watarun"].includes(String(body.sceneObj))
-    ? String(body.sceneObj)
-    : "tree";
+  const objects = readGlobeLayout(body.objects, body.sceneObj);
   const message =
     typeof body.message === "string" ? body.message.trim().slice(0, 40) || null : null;
   const visibility = body.visibility === "gift_only" ? "gift_only" : "link";
@@ -34,7 +33,7 @@ export async function POST(req: NextRequest) {
     .insert({
       share_token: shareToken,
       base_style: baseStyle,
-      objects_json: [{ id: sceneObj }],
+      objects_json: objects,
       message,
       visibility,
     })
