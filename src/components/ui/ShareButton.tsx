@@ -1,49 +1,56 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Share2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
-export function ShareButton({ title = "Christmas & Happy New Year 2027" }: { title?: string }) {
+export function ShareButton({ title = "Christmas & Happy New Year 2027", url, label = "แชร์ลิงก์", resolveUrl }: {
+  title?: string;
+  url?: string;
+  label?: string;
+  resolveUrl?: () => string;
+}) {
+  const [manual, setManual] = useState("");
   const [copied, setCopied] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
 
-  async function handleShare() {
-    const url = window.location.href;
-    if (typeof navigator !== "undefined" && navigator.share) {
+  useEffect(() => {
+    if (manual) {
+      input.current?.focus();
+      input.current?.select();
+    }
+  }, [manual]);
+
+  async function share() {
+    const link = new URL(resolveUrl?.() ?? url ?? window.location.href, window.location.href).href;
+    setCopied(false);
+    setManual("");
+    if (navigator.share) {
       try {
-        await navigator.share({ title, url });
+        await navigator.share({ title, url: link });
         return;
-      } catch {
-        // user cancelled or unavailable; fall through to copy
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
       }
     }
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(link);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2400);
     } catch {
-      // ignore
+      setManual(link);
     }
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleShare}
-      aria-label="แชร์หน้านี้"
-      title={copied ? "คัดลอกลิงก์แล้ว" : "แชร์ลิงก์"}
-      className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-2.5 text-sm font-semibold text-[var(--text)] transition hover:border-[var(--action)] hover:text-[var(--action)]"
-    >
-      {copied ? (
-        <>
-          <Check className="h-4 w-4 text-[var(--success)]" aria-hidden="true" />
-          <span className="hidden sm:inline text-xs text-[var(--success)]">คัดลอกแล้ว</span>
-        </>
-      ) : (
-        <>
-          <Share2 className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden md:inline text-xs">แชร์</span>
-        </>
+    <div className="min-w-0">
+      <button type="button" onClick={share} className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--raised)] px-3 text-sm font-semibold">
+        {label}
+      </button>
+      {copied && <p role="status" className="text-sm">คัดลอกแล้ว</p>}
+      {manual && (
+        <label className="mt-2 flex flex-col gap-1 text-sm">
+          คัดลอกอัตโนมัติไม่ได้ กรุณาคัดลอกลิงก์จากช่องนี้
+          <input ref={input} value={manual} readOnly className="min-h-11 w-full min-w-0 rounded border px-2" />
+        </label>
       )}
-    </button>
+    </div>
   );
 }

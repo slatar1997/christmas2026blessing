@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { ACTIVITIES } from "@/config/activities";
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import { SoundToggle } from "@/components/ui/SoundToggle";
 
 interface SiteHeaderProps {
@@ -54,7 +55,7 @@ export function SiteHeader({ title }: SiteHeaderProps) {
             onClick={() => setOpen(true)}
             aria-expanded={open}
             aria-controls="festival-menu"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#be656e] bg-[var(--accent)] px-3 text-xs font-bold text-[var(--text)] transition hover:bg-[var(--accent-hover)] sm:text-sm"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#be656e] bg-[var(--accent)] px-3 text-xs font-bold text-[var(--text)] transition hover:bg-[var(--accent-hover)] sm:text-sm"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
             <span>เมนู</span>
@@ -63,53 +64,46 @@ export function SiteHeader({ title }: SiteHeaderProps) {
       </header>
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
-          }}
+        <ModalDialog
+          id="festival-menu"
+          aria-label="เมนูเทศกาล"
+          onDismiss={() => setOpen(false)}
+          dismissOnBackdrop
+          className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-sm overflow-y-auto border-l border-[var(--border)] bg-[var(--panel)] p-5 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
         >
-          <aside
-            id="festival-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label="เมนูเทศกาล"
-            className="flex h-full w-full max-w-sm flex-col overflow-y-auto border-l border-[var(--border)] bg-[var(--panel)] p-5 shadow-2xl"
-          >
-            <div className="flex items-center justify-between pb-3">
-              <h2 className="text-lg font-bold text-[var(--text)]">เมนูเทศกาล</h2>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="ปิดเมนู"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--raised)] text-[var(--text)] hover:border-[var(--action)]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+          <div className="flex items-center justify-between pb-3">
+            <h2 className="text-lg font-bold text-[var(--text)]">เมนูเทศกาล</h2>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="ปิดเมนู"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--raised)] text-[var(--text)] hover:border-[var(--action)]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
 
-            <nav className="flex flex-col gap-1" aria-label="เมนูหลัก">
-              {ACTIVITIES.map(({ href, title: label }) => {
-                const active = pathname === href;
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    onClick={() => setOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    className={`rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                      active
-                        ? "bg-[var(--raised)] text-[var(--action)]"
-                        : "text-[var(--text)] hover:bg-[var(--raised)]"
-                    }`}
-                  >
-                    {label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </aside>
-        </div>
+          <nav className="flex flex-col gap-1" aria-label="เมนูหลัก">
+            {ACTIVITIES.map(({ href, title: label }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={`rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                    active
+                      ? "bg-[var(--raised)] text-[var(--action)]"
+                      : "text-[var(--text)] hover:bg-[var(--raised)]"
+                  }`}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+        </ModalDialog>
       )}
     </>
   );

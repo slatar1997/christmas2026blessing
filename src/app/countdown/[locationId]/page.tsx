@@ -44,7 +44,7 @@ export default async function CountdownPage({
           <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--night)]/80 p-4">
             <CountdownStrip initialNowMs={clock.nowMs} />
           </div>
-          <FireworksShow locationId={location.id} locationName={location.nameTh} />
+          <FireworksShow locationId={location.id} locationName={location.nameTh} initialNowMs={clock.nowMs} />
           <div className="mt-5 flex flex-wrap gap-3">
             {location.hasScene && (
               <Link

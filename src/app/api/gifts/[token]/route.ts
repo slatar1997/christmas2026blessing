@@ -20,7 +20,7 @@ export async function GET(
   const { data: gift, error } = await supabase
     .from("gifts")
     .select(
-      "location_id, box_shape, paper_color, ribbon_color, sky_name, wish_text, photo_path, song_url, open_day"
+      "location_id, box_shape, paper_color, ribbon_color, sky_name, wish_text, photo_path, song_url, open_day, letter_id, globe_id"
     )
     .eq("share_token", token)
     .maybeSingle();
@@ -52,6 +52,18 @@ export async function GET(
     signedPhotoUrl = signed?.signedUrl ?? null;
   }
 
+  const [letterResult, globeResult] = await Promise.all([
+    true && gift.letter_id ? supabase.from("letters").select("paper_style,envelope_style,sender_name,recipient_name,message,photo_path").eq("id",gift.letter_id).maybeSingle() : null,
+    true && gift.globe_id ? supabase.from("globes").select("base_style,objects_json,message").eq("id",gift.globe_id).maybeSingle() : null,
+  ]);
+  const letter = letterResult?.data;
+  const globe = globeResult?.data;
+  let letterPhoto: string | null = null;
+  if (letter?.photo_path) {
+    const { data } = await supabase.storage.from(ATTACHMENTS_BUCKET).createSignedUrl(letter.photo_path, 600);
+    letterPhoto = data?.signedUrl ?? null;
+  }
+
   return NextResponse.json(
     {
       locked: false,
@@ -64,6 +76,8 @@ export async function GET(
       wishText: gift.wish_text,
       photoUrl: signedPhotoUrl,
       songUrl: gift.song_url,
+      letter: letter ? { message: letter.message, senderName: letter.sender_name, recipientName: letter.recipient_name, paperStyle: letter.paper_style, envelopeStyle: letter.envelope_style, photoUrl: letterPhoto } : null,
+      globe: globe ?? null,
     },
     { headers: { "Cache-Control": "no-store" } }
   );

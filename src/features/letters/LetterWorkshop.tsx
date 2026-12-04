@@ -1,5 +1,7 @@
 "use client";
 
+import { ShareButton } from "@/components/ui/ShareButton";
+
 import { useState } from "react";
 import Image from "next/image";
 import { MailOpen, Paperclip, Send } from "lucide-react";
@@ -18,6 +20,7 @@ const ENVELOPE_STYLES = [
 ] as const;
 
 export function LetterWorkshop() {
+  const [mobileView, setMobileView] = useState<"write" | "preview">("write");
   const [paper, setPaper] = useState<(typeof PAPER_STYLES)[number]["id"]>("cream");
   const [envelope, setEnvelope] = useState<(typeof ENVELOPE_STYLES)[number]["id"]>("cranberry");
   const [sender, setSender] = useState("");
@@ -119,7 +122,11 @@ export function LetterWorkshop() {
   return (
     <div className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)] lg:px-8">
       {/* Live Envelope & Paper Stage */}
-      <section className="flex flex-col items-center justify-center gap-6 rounded-2xl border border-[var(--border)] bg-[radial-gradient(ellipse_at_top,#1f3f31,#10251f_75%)] p-6 shadow-2xl">
+      <div role="group" aria-label="มุมมองจดหมาย" className="flex gap-2 lg:hidden">
+        <button type="button" aria-pressed={mobileView === "write"} onClick={() => setMobileView("write")} className="min-h-11 rounded border px-4">เขียน</button>
+        <button type="button" aria-pressed={mobileView === "preview"} onClick={() => setMobileView("preview")} className="min-h-11 rounded border px-4">ดูตัวอย่าง</button>
+      </div>
+      <section className={`${mobileView === "preview" ? "flex" : "hidden lg:flex"} min-w-0 flex-col items-center justify-center gap-6 rounded-2xl border border-[var(--border)] bg-[radial-gradient(ellipse_at_top,#1f3f31,#10251f_75%)] p-6 shadow-2xl`}>
         <div className="relative w-full max-w-xs">
           <div
             className={`relative aspect-[1.6/1] w-full overflow-hidden rounded-xl bg-gradient-to-br ${envStyle.bg} shadow-2xl`}
@@ -179,7 +186,7 @@ export function LetterWorkshop() {
       {/* Form Workshop */}
       <form
         onSubmit={handleSave}
-        className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-xl"
+        className={`${mobileView === "write" ? "flex" : "hidden lg:flex"} min-w-0 flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-xl`}
       >
         <h2 className="text-xl font-bold text-[var(--text)]">เขียนจดหมายซานต้า</h2>
 
@@ -329,24 +336,7 @@ export function LetterWorkshop() {
           <span>{saving ? "กำลังบันทึก…" : "บันทึกและสร้างลิงก์จดหมาย"}</span>
         </button>
 
-        {shareUrl && (
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--success)]/40 bg-[var(--night)] p-2.5 text-xs">
-            <input
-              type="url"
-              readOnly
-              value={shareUrl}
-              aria-label="ลิงก์จดหมายซานต้า"
-              className="min-w-0 flex-1 bg-transparent text-[var(--text)] outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => navigator.clipboard.writeText(shareUrl)}
-              className="shrink-0 rounded-lg bg-[var(--action)] px-2.5 py-1.5 font-bold text-[var(--action-ink)]"
-            >
-              คัดลอก
-            </button>
-          </div>
-        )}
+        {shareUrl && <ShareButton title="จดหมายซานต้า" url={shareUrl} />}
 
         {savedNotice && (
           <p role="status" className="rounded-xl border border-[var(--success)]/40 bg-[var(--night)] p-3 text-xs font-semibold text-[var(--success)]">

@@ -2,6 +2,13 @@
 
 Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. [workflow.md](workflow.md) defines acceptance criteria. The local and production apps include all **85/85** scene and preview images (`public/assets/scenes/*.webp`) and connect to the live Christmas Supabase project. **Workflows 15, 16, and 17** are **COMPLETED** — live on Vercel at `https://christmas2026blessing.vercel.app/`.
 
+## Checkpoint แก้ไขจาก GitHub
+
+- ฐานอ้างอิง `origin/main` ที่ `99a3211` รายละเอียดรายระบบอยู่ใน [FIX_CHECKLIST.md](FIX_CHECKLIST.md)
+- ทดสอบ production runtime ด้วย PostgREST และ API จำลอง ครบสามรูปแบบสิ่งแนบ หน้าและ API ก่อนวันเปิด และการลองใหม่หลัง 400/429/500/503 โดยลิงก์ที่กรอกยังอยู่ Chromium 390 px แบบ emulation ผ่านการสลับแท็บจดหมาย เปิดหน้าผู้รับ และทางออกเมื่อ Clipboard ถูกปฏิเสธ
+- ผ่าน `npm run check` และ `npm run build` รอบนี้ไม่มี Supabase credentials ใน runtime จึงรอตรวจบันทึกและสิทธิ์กับบริการจริง รวมถึงเสียง พลุตามเวลาจริง ประสิทธิภาพ GPU และการตรวจฉากด้วยสายตา
+- Checklist รวม 13 กลุ่ม แบ่งเป็น NEEDS VERIFICATION 11 และ BLOCKED 2 ยังไม่มีรายการที่ยกระดับเป็น PASS
+
 ## Latest verified local state · 4 Dec 2026 (Asia/Bangkok)
 
 - **Workflow 17 · Live Vercel Production Verification (`https://christmas2026blessing.vercel.app/`)**:
@@ -33,6 +40,71 @@ Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. 
 - The scene image and ornament overlays now share the same image coordinates. Bangkok uses separate portrait bounds. Reviewed the 74 square province images with anchor overlays and checked representative scenes on desktop, portrait mobile and landscape mobile. The hydration fix passed Chrome and Edge checks with saved local wishes in simulated online and offline states.
 - The local Supabase configuration was verified for server reads of wishes, letters, globes, gifts and the attachments bucket. The [Realtime permissions migration](supabase/migrations/20261203172249_allow_anon_to_read_public_wishes_for_realtime.sql) was applied to the Christmas project. Anonymous access is read-only for the relevant columns, and RLS limits it to public wishes. In one direct Chrome–Edge WebSocket test, a public wish rendered on both pages after about 1.15 seconds without refresh, and a private test wish stayed hidden. Both test records were removed.
 
+## Checklist หลังตรวจ GitHub · 4 ธ.ค. 2026 (เวลาไทย)
+
+- [x] ตรวจ GitHub และใช้ `origin/main` ที่ `99a3211` เป็นฐานในสาขา `reconcile-location-scenes` รวมการเปลี่ยนแปลงเมนู 6 กิจกรรม แผนที่รวม และระบบชุมชนจากคอมมิตใหม่
+- [x] คืนฉากเชียงรายเป็นไร่ชาฉุยฟงจาก `aadcc5f` พร้อมภาพตัวอย่างและกรอบต้นไม้สำหรับจัดตำแหน่งของประดับ
+- [x] ตรวจจากไฟล์กำหนดค่าและไฟล์ภาพว่ามีฉากและภาพตัวอย่างครบ 77 จังหวัดไทยและ 8 ประเทศ
+- [ ] ตรวจรับฉากต้นแบบกรุงเทพฯ และความถูกต้องของแลนด์มาร์ก พิกัด และตำแหน่งแขวนของประดับครบทุกแห่ง
+- [ ] ยืนยันสถานะ migration ของ Community Tree Growth และตรวจเส้นทางแชร์ข้ามอุปกรณ์กับสิทธิ์ของไฟล์แนบ
+- [ ] ตรวจ runtime และประสิทธิภาพก่อนเผยแพร่ รอบนี้ตรวจจากซอร์สและไฟล์ภาพ
+
+## ตรวจการใช้แนวอ้างอิงในหน้าเว็บ · 4 ธ.ค. 2026 (เวลาไทย)
+
+การตรวจรอบนี้เทียบพฤติกรรมในซอร์สกับเกณฑ์ใน `SKILLS.md` และ `DESIGN.md` ประวัติการเปิดสกิลของคอมมิตเก่าไม่มีหลักฐานให้ยืนยันจากไฟล์งาน
+
+- [x] **เมนูเทศกาล กล่องอ่านคำอวยพร และหน้าพลุข้อความส่วนตัว** เดิมใช้ ARIA dialog โดยไม่มีการจัดการโฟกัสครบ แก้ด้วย native dialog ให้โฟกัสเข้าและกลับไปที่ปุ่มเดิม กด Escape เพื่อปิดได้ และเพิ่มพื้นที่กดของปุ่มปิดกับปุ่มเสียงเป็นอย่างน้อย 44 พิกเซล ตามเกณฑ์ Impeccable และเกณฑ์พื้นที่กดของโปรเจกต์
+- [x] **พลุข้อความส่วนตัว** คิวที่ยังค้างเคยเปิดหน้าต่างกลับขึ้นหลังผู้ใช้กดข้าม ตอนปิดหรือข้ามจะยกเลิกตัวจับเวลา รวมถึงคืนทรัพยากรเมื่อออกจากหน้า ตามแนวจัดการอีเวนต์และทรัพยากรของ Vercel React Best Practices
+- [x] **ลูกแก้วหิมะ** การลากแนวนอนบนจอสัมผัสใช้ `touch-action: pan-y` และล้างสถานะเมื่อตัวจับ pointer ถูกปล่อย โหมดลดการเคลื่อนไหวยังให้ฟีดแบ็กตอนเขย่า และหยุดอัปเดต Canvas ต่อเนื่องในโหมดนี้หรือเมื่อซ่อนแท็บ ตามเกณฑ์ Impeccable
+- [x] **แผนที่** ตรวจในซอร์สว่ามี dynamic import สำหรับ MapLibre และเปิดรายการได้เมื่อแผนที่ใช้ไม่ได้ ตามเกณฑ์แยกโหลดของโปรเจกต์
+- [x] **ตรวจงานที่แก้** lint, TypeScript และ production build ผ่าน Chromium ตรวจเมนู พลุส่วนตัว และลูกแก้วที่ 390 และ 1440 พิกเซล รวมการจำลองลากสัมผัสและยกเลิก gesture ตรวจกล่องอ่านคำอวยพรด้วยข้อมูลจำลองจาก API
+- [x] **ลูกแก้วหิมะ พลุส่วนกลาง และพลุส่วนตัว** เปลี่ยนเป็น Three.js/R3F ในหน้าเว็บจริง ดูหลักฐานการตรวจด้านล่าง
+- [ ] **ฉากทั้ง 85 แห่ง** ยังต้องตรวจคุณภาพภาพและจุดแขวนทีละแห่งหลายขนาดจอ ตามแนว Hallmark และเกณฑ์ตรวจรับใน Workflow 5–6 และ 15
+- [ ] **ประสิทธิภาพ** ยังต้องเก็บหลักฐาน Network, Profiler, bundle และหน่วยความจำตาม improve-react, next-bundle-optimizer และ ai-dev-kit/perf-audit
+
+คู่มือที่ใช้อ้างอิงรอบนี้คือ [Impeccable](https://github.com/pbakaus/impeccable/tree/33b3a17/.agents/skills/impeccable) (Audit และ Craft Floor) และ [Vercel React Best Practices](https://github.com/vercel-labs/agent-skills/tree/5a37a63/skills/react-best-practices) ฉบับเดียวกับที่ระบุใน `SKILLS.md`
+
+## Checklist ลูกแก้วหิมะและพลุ 3D · 4 ธ.ค. 2026 (เวลาไทย)
+
+- [x] **Workflow 9** หน้าสร้างและหน้ารับใช้โมเดล R3F ร่วมกัน หมุนเพิ่ม/ลบ/ย้ายได้ทั้งจากการลากและปุ่ม หิมะจำกัดในทรงแก้ว ขนาดเกล็ดต่างกัน และเริ่มเขย่าซ้ำจากตำแหน่งเดิม บันทึกตำแหน่งใน `objects_json` เดิม รายการเก่าที่ไม่มีตำแหน่งอ่านที่กึ่งกลางได้
+- [x] **Workflow 11 และ 13** พลุ R3F ใช้คิวตำแหน่งแบบกำหนดซ้ำได้ ตัวจรวด จุดแตก แรงโน้มถ่วง และหางจาง ใช้บัฟเฟอร์อนุภาคซ้ำ หน้าเคาท์ดาวน์ซิงก์กับเวลาเซิร์ฟเวอร์และเล่นช่วง 120 วินาทีตามเวลาไทย ระบบของขวัญใช้เอฟเฟกต์เดียวกันควบคู่กับข้อความ HTML เสียงสังเคราะห์เล่นตรงคิวแตกเมื่อผู้ใช้เปิดเสียง
+- [x] **Workflow 14** จำกัด DPR ที่ 1.5 และหยุดวาดขณะซ่อนแท็บ โหมดลดเอฟเฟกต์ช่วยคงตัวควบคุมและข้อความ เมื่อ WebGL ใช้ไม่ได้ ลูกแก้วแสดงภาพจำลองจากวัตถุที่เลือก และพลุคงข้อความ HTML
+- [x] **ตรวจด้วย Chromium** เล่นพลุแบบพรีวิว จำลองเข้ากลางโชว์ ตรวจการจบที่ 120 วินาที และตรวจว่าคิวเสียงเล่นตามสถานะปุ่มเสียง เปิดฉาก 3D เพิ่ม/ย้าย/ลบวัตถุและตรวจ payload และเส้นทาง POST → เปิดลิงก์ผู้รับทั้งข้อมูลใหม่และข้อมูลเก่ากับ PostgREST จำลอง ตรวจหน้าจอ 320 พิกเซลแบบปิด WebGL และเปิดลดการเคลื่อนไหว Lint, TypeScript และ production build ผ่าน
+- [x] **ตรวจไฟล์และกรอบฉาก** หน้าฉากทั้ง 85 แห่งตอบ HTTP 200 และอ้างภาพตรงกับข้อมูล ตรวจไฟล์ภาพ 171 ไฟล์ รวมภาพตัวอย่างและภาพแนวตั้งกรุงเทพฯ ตรวจว่าศูนย์กลางจุดแขวนอยู่ในจอ 510 กรณี (สามขนาดจอ สองโหมด) ผลนี้เป็นการตรวจเรขาคณิต
+- [x] **ตรวจ Network และ Next.js Bundle Analyzer จาก production build** หน้าแรก 144.4 KiB JS, ฉากกรุงเทพฯ 229.1 KiB, หน้าเคาท์ดาวน์ 231.3 KiB โดยไม่พบ chunk ตัวเรนเดอร์ Three.js หน้าลูกแก้ว 394.1 KiB และหน้าเคาท์ดาวน์หลังเปิดพรีวิว 472.4 KiB โดยพบ chunk ตัวเรนเดอร์ ขนาดเป็น encoded response body ใน Chromium แบบแยก browser context ผล Analyzer อยู่ใน `.next/diagnostics/analyze`
+- [ ] **ยังต้องตรวจรับภาพจริง** ว่าตรงแลนด์มาร์กและจุดแขวนอยู่บนกิ่งจริงทีละแห่ง 74 ภาพหลักมีด้านสั้นต่ำกว่า 900 พิกเซล การวัดบนอุปกรณ์จริงและการตรวจรับภาพกรุงเทพฯ ยังเปิดอยู่
+- [ ] **ยังต้องตรวจเพิ่ม** การสร้าง/เปิดลิงก์ข้ามเครื่องกับ Supabase จริง, หน่วยความจำและ GPU บนมือถือจริง, และการอนุมัติก่อนเผยแพร่
+
+ใช้คู่มือต้นทาง [3D-Experiences](https://github.com/HardikCoder45/3D-Experiences/tree/32b0362) สำหรับฉาก วัสดุและ fallback, [Threejs procedural VFX](https://github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills/tree/3bd9528/skills/threejs-procedural-vfx) สำหรับคิวอนุภาคและการใช้บัฟเฟอร์ซ้ำ และ [ai-dev-kit perf-audit](https://github.com/AftabIbrahimKazi/ai-dev-kit/blob/1c98e1b/skills/workflow/perf-audit.md) สำหรับการวัดโหลดจริง ลิงก์ฉบับที่ระบุของ `threejs-game-skills` ตอบ 404 จึงใช้เกณฑ์การหมุน/เขย่าใน Workflow 9 ประกอบ ผลตรวจใช้ Chromium กับข้อมูลจำลองสำหรับบริการแชร์
+
+## ปรับภาพลูกแก้วหิมะ 3D · 4 ธ.ค. 2026 (เวลาไทย)
+
+- [x] ปรับขอบสะท้อนตามมุมมองแบบ Fresnel จัดแสงหลักอุ่นกับแสงริมเย็น และเพิ่มเงาสัมผัสเบา ๆ
+- [x] ทำฐานทรงกลึงพร้อมขอบโลหะหลายระดับ พุ่มสนเป็นเมชที่มีชั้นกิ่งและไฟ และบ้านไม้มีร่องไม้ ปล่องไฟ หลังคาหิมะ และหน้าต่างเรืองแสง
+- [x] ตรวจภาพ Chromium ที่ 390 และ 1100 พิกเซล พร้อมทดสอบเพิ่มบ้าน หมุน เปลี่ยนฐาน และเขย่า รวมถึงตรวจข้อผิดพลาด WebGL ในเบราว์เซอร์ Lint, TypeScript และ production build ผ่าน
+
+อ้างอิง [3D-Experiences](https://github.com/HardikCoder45/3D-Experiences/tree/32b0362) และคู่มือ [Procedural Materials](https://github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills/tree/3bd9528/skills/threejs-procedural-materials) กับ [Lighting and GI](https://github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills/tree/3bd9528/skills/threejs-lighting-and-gi) ตามขอบเขตใน `SKILLS.md` ใช้เมชและ shader ที่สร้างในโค้ด และยังจำกัด DPR ที่ 1.5
+
+## เกล็ดหิมะในลูกแก้ว 3D · 4 ธ.ค. 2026 (เวลาไทย)
+
+- [x] ใช้บัฟเฟอร์เดิมวาดเกล็ด 186 ชิ้นในหนึ่ง draw call เกล็ดมีขนาด สี แสง และความเร็วต่างกัน ขอบผลึกไล่ความโปร่งและขนาดเปลี่ยนตามระยะกล้อง
+- [x] เขย่าเพิ่มแรงจากตำแหน่งปัจจุบัน ลดแรงหมุนตามเวลา และจำกัดเกล็ดในทรงแก้ว โหมดลดการเคลื่อนไหวแสดงเกล็ดนิ่ง
+- [x] ใช้ [Procedural VFX](https://github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills/tree/3bd9528/skills/threejs-procedural-vfx) ตาม `SKILLS.md` ทดสอบใน Chromium ที่ 390 และ 1100 พิกเซล ตรวจภาพขณะเขย่า เขย่าซ้ำ การคงมุมหมุน โหมดลดการเคลื่อนไหว และข้อผิดพลาด WebGL ผ่าน lint, TypeScript และ production build
+
+- [x] **การหมุนลูกแก้ว** แตะหรือคลิกที่ลูกแก้วเพื่อเริ่มและหยุดหมุน ใช้ Enter หรือ Space ได้ การลากหยุดการหมุนอัตโนมัติเพื่อให้จัดมุมเอง ทดสอบ Chromium ขนาด 390 และ 1100 พิกเซลแล้ว
+
+## ตรวจความตรงกับสกิลหลังปรับลูกแก้ว · 4 ธ.ค. 2026 (เวลาไทย)
+
+เกณฑ์มาจาก AGENTS.md, SKILLS.md, DESIGN.md และ Workflow ที่เกี่ยวข้อง การตรวจนี้เป็นหลักฐานจากซอร์สและจาก Chromium กับ API จำลอง
+
+- [ ] **ของขวัญ · Workflow 11 (Impeccable, UI UX Pro Max)** ตัวเลือกจดหมายและลูกแก้วเป็นตัวอย่างในหน้าแต่งกล่อง คำขอสร้างลิงก์ไม่ส่งข้อมูลของสองรายการนี้ และเมื่อ API ตอบ 503 หน้าจอไม่แสดงข้อผิดพลาด ยืนยันสองอาการจากการจำลองใน Chromium
+- [ ] **แชร์ลิงก์ · Workflow 7 (Impeccable, improve-ui)** ตรวจพบว่าคัดลอกลูกแก้วเมื่อ Clipboard ถูกปฏิเสธ ไม่มีผลตอบรับและไม่เลือกช่องลิงก์ให้คัดลอกเอง จดหมาย ของขวัญ และลิงก์ชวนเคาท์ดาวน์มีช่องว่างคล้ายกันจากการอ่านซอร์ส
+- [ ] **จดหมายบนมือถือ · Workflow 8 (Impeccable, UI UX Pro Max)** ตรวจจอ 390 พิกเซลแล้วไม่พบแท็บเขียน/ดูตัวอย่างตามแบบ
+- [ ] **เสียง · Workflow 10** มีปุ่มเปิดและปิดเสียง แต่ยังไม่มีตัวปรับระดับเสียงตาม DESIGN ส่วนแหล่งเพลงยังมีการตัดสินใจค้างตาม README
+- [ ] **นับถอยหลัง · Workflow 12 (Vercel React Best Practices)** CountdownStrip ดึงเวลาแล้วตั้ง effect ใหม่เมื่อ offset เปลี่ยน ยังไม่ซิงก์เมื่อกลับเข้าแท็บหรือออนไลน์ใหม่ และยังไม่แสดงสถานะเมื่อการยืนยันเวลาล้มเหลว ตรวจจากซอร์ส
+- [ ] **เอฟเฟกต์ · Workflows 13–14 (Threejs Procedural VFX, ai-dev-kit perf-audit)** พลุมีคิวและหางประกาย แต่ยังขาดชั้นควันด้านหลัง และยังใช้เพดาน DPR คงที่ร่วมกับโหมดลดเอฟเฟกต์ ยังขาดระดับกราฟิกที่ปรับอนุภาคและแสงตามความลื่นของเครื่อง
+- [ ] **หลักฐานตรวจรับ · Workflows 5–6, 15–16 (Hallmark, improve-react, perf-audit)** มีหลักฐานเปิดหน้าฉากและตรวจกรอบจุดแขวนแล้ว ยังต้องเทียบกิ่งจริงและแลนด์มาร์กทีละแห่ง เก็บ Profiler/หน่วยความจำบนอุปกรณ์จริง และตรวจลิงก์ข้ามเครื่องกับ Supabase จริง
+
 ## Implementation checklist
 
 | Workflow | Work and acceptance evidence | Status |
@@ -48,11 +120,11 @@ Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. 
 | 6 · Legacy solo decorating | Verified local-only decoration with the 3D tree and photo cutout views, including local read and remove. | COMPLETED |
 | 7 · System 11 | Direct scene links, Web Share and clipboard copy are implemented. Recipient token routes exist for letters, globes and gifts. Cross-device recipient and private attachment checks remain. | IN PROGRESS |
 | 8 · System 3 | Interactive Santa Letter workshop (`src/features/letters/LetterWorkshop.tsx`) with paper/envelope styles, validated photo attachment, live preview, animated envelope open/close, and visibility selector implemented and verified in Playwright. | IN PROGRESS |
-| 9 · System 4 | Interactive 360° drag-rotate and multi-size physics snow-shake Snow Globe workshop (`src/features/globes/SnowGlobeWorkshop.tsx`) with accessible rotate buttons and reduced-motion fallback implemented and verified in Playwright. | IN PROGRESS |
+| 9 · System 4 | Shared R3F globe in the workshop and token page. Supports rotation, shaking, and editable object positions. Browser interaction and share payload verified. Live recipient round-trip and physical-device review remain. | IN PROGRESS |
 | 10 · System 10 | User-initiated festive chime `SoundToggle` (`src/components/ui/SoundToggle.tsx`) wired into shared `SiteHeader`. YouTube support awaits user decision. | IN PROGRESS |
 | 11 · System 5 | Interactive 2.5D Gift Box workshop (`src/features/gifts/GiftWorkshop.tsx`) with shape/paper/ribbon customization, date lock through Jan 1, 2027 (`Asia/Bangkok`), and personalized fireworks replay implemented and verified in Playwright. | IN PROGRESS |
 | 12 · System 7 | Server-clock `/api/time` synchronization for Dec 25, 2026 and Jan 1, 2027 in `Asia/Bangkok` (`src/components/ui/CountdownStrip.tsx`) implemented with nonnegative counters across all scenes. | COMPLETED |
-| 13 · System 8 | Interactive 120-second New Year 2027 fireworks show (`src/scenes/FireworksShow.tsx`) with round bursts, tilted rings, gold trails, reduced-motion mode, and Happy New Year 2027 greeting implemented and verified in Playwright. | IN PROGRESS |
+| 13 · System 8 | Three.js 120-second server-synchronized cue sequence with launch, burst, trailing sparks, sound opt-in, reduced effects and HTML greeting fallback. Preview and simulated live finish verified in Chromium. Physical-device and launch-night acceptance remain. | IN PROGRESS |
 | 14 · System 9 | CSS snow atmosphere toggle and `prefers-reduced-motion` support implemented across scenes and activities; mobile memory profiling pending Workflow 16. | IN PROGRESS |
 | 15 | All **85/85 locations** (77 Thai provinces + 8 countries) have verified scene + preview WebP files in `public/assets/scenes/` (0 missing) and are enabled (`hasScene: true`) in `src/config/locations.ts`. High-res master upgrades for individual locations can be iterated post-release. | COMPLETED |
 | 16 | Passed clean `npm run check` (0 ESLint errors/warnings, 0 TypeScript errors), `npm run build` (Next.js 16.5.0 Turbopack), and **24/24 Playwright production E2E checks** across Desktop (`1366×840`) and Mobile (`390×844`) with 0 console/page errors, 0 broken images, and 0 horizontal overflow. | COMPLETED |

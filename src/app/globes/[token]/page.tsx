@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { SnowGlobeWorkshop } from "@/features/globes/SnowGlobeWorkshop";
+import { readGlobeLayout } from "@/features/globes/globeLayout";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 
 export const dynamic = "force-dynamic";
@@ -28,14 +29,10 @@ export default async function GlobeTokenPage({
     .from("globes")
     .select("base_style, objects_json, message")
     .eq("share_token", token)
+    .neq("visibility", "gift_only")
     .maybeSingle();
 
   if (!globe) notFound();
-
-  const firstObj =
-    Array.isArray(globe.objects_json) && globe.objects_json[0]?.id
-      ? String(globe.objects_json[0].id)
-      : "tree";
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--night)]">
@@ -43,7 +40,7 @@ export default async function GlobeTokenPage({
       <main className="flex flex-1 flex-col">
         <SnowGlobeWorkshop
           initialBase={globe.base_style as "bronze" | "wood" | "gold"}
-          initialObject={firstObj as "tree" | "cabin" | "reindeer" | "watarun"}
+          initialObjects={readGlobeLayout(globe.objects_json)}
           initialMessage={globe.message ?? "Merry Christmas 2026"}
           readOnly
         />
