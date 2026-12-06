@@ -5,7 +5,7 @@ import { ACTIVITIES } from "@/config/activities";
 
 export default function ActivitiesPage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-[radial-gradient(ellipse_at_50%_0%,#213c31,#10251f_64%)]">
+    <div className="flex min-h-dvh flex-col bg-[var(--night)]">
       <SiteHeader title="เลือกกิจกรรม" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-8 sm:py-10">
         <h2 className="mb-6 text-2xl font-bold text-[var(--text)] sm:text-4xl">

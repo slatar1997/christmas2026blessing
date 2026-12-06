@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { SnowGlobeWorkshop } from "@/features/globes/SnowGlobeWorkshop";
-import { readGlobeLayout } from "@/features/globes/globeLayout";
+import { readGlobeAppearance } from "@/features/globes/globeLayout";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +40,7 @@ export default async function GlobeTokenPage({
       <main className="flex flex-1 flex-col">
         <SnowGlobeWorkshop
           initialBase={globe.base_style as "bronze" | "wood" | "gold"}
-          initialObjects={readGlobeLayout(globe.objects_json)}
+          {...readGlobeAppearance(globe.objects_json)}
           initialMessage={globe.message ?? "Merry Christmas 2026"}
           readOnly
         />

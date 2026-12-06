@@ -1,235 +1,277 @@
 "use client";
 
-import { ShareButton } from "@/components/ui/ShareButton";
-
 import dynamic from "next/dynamic";
-import Image from "next/image";
-import Link from "next/link";
-import { useMemo, useState } from "react";
-import { List, Map as MapIcon, MapPin, Search, Sparkles } from "lucide-react";
-import { LOCATIONS, type FestivalLocation } from "@/config/locations";
+import { Check, ChevronLeft, ChevronRight, List, Map as MapIcon, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { IconButton, LoadingSpinner } from "@/components/ui/FestivalControls";
+import { LOCATIONS, getLocation, type FestivalLocation } from "@/config/locations";
+import { countdownHref, type CountdownContext } from "@/scenes/countdownNavigation";
+import { LocationPreview, LocationThumbnail } from "./LocationPreview";
+import { normalizeLocationText, provinceRegions, regions, searchRank, type Region } from "./locationSearch";
+import type { MapCamera } from "./LocationMap";
 
-const LocationMap = dynamic(
-  () => import("@/features/locations/LocationMap").then((m) => m.LocationMap),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-[52dvh] min-h-[340px] items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--panel)] text-sm text-[var(--muted)]">
-        กำลังโหลดแผนที่ MapLibre…
-      </div>
-    ),
+const LocationMap = dynamic(() => import("./LocationMap").then(module => module.LocationMap), {
+  ssr: false,
+  loading: () => <div role="status" className="grid h-full place-content-center gap-2 rounded-2xl bg-[var(--panel)]"><LoadingSpinner /> กำลังเปิดแผนที่…</div>,
+});
+
+type Scope = "all" | "thai" | "world";
+type View = "map" | "list";
+type Sort = "alphabetical" | "popular" | "recent";
+const scopes = [["all", "ทั้งหมด"], ["thai", "ประเทศไทย"], ["world", "ต่างประเทศ"]] as const;
+const regionFilters = Object.keys(regions) as Region[];
+const storageKey = "festival.location-explorer.v2";
+const thaiOrder = new Intl.Collator("th");
+
+function highlighted(text: string, query: string) {
+  const normalized = normalizeLocationText(text);
+  const start = normalized.indexOf(query);
+  if (!query || start < 0) return text;
+
+  const indexes: number[] = [];
+  let offset = 0;
+  for (const char of text.normalize("NFC")) {
+    for (let i = 0; i < normalizeLocationText(char).length; i++) indexes.push(offset);
+    offset += char.length;
   }
-);
+  const source = text.normalize("NFC");
+  const first = indexes[start];
+  const next = indexes[start + query.length - 1];
+  const last = next + (String.fromCodePoint(source.codePointAt(next) ?? 0).length || 1);
+  return <>{source.slice(0, first)}<mark className="rounded bg-[var(--action)] text-[var(--action-ink)]">{source.slice(first, last)}</mark>{source.slice(last)}</>;
+}
 
-const normalize = (value: string) =>
-  value.toLowerCase().normalize("NFC").replace(/[\s._’'-]+/g, "");
-
-export function LocationPicker() {
-  const [view, setView] = useState<"map" | "list">("map");
+export function LocationPicker({ initialLocationId, countdown, wishCounts }: {
+  initialLocationId?: string;
+  countdown?: CountdownContext;
+  wishCounts: Record<string, number> | null;
+}) {
+  const [view, setView] = useState<View | null>(null);
+  const [openedMap, setOpenedMap] = useState(false);
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string>("bangkok");
+  const [scope, setScope] = useState<Scope>("all");
+  const [region, setRegion] = useState<Region | null>(null);
+  const [sort, setSort] = useState<Sort>("alphabetical");
+  const [selectedId, setSelectedId] = useState(() => getLocation(initialLocationId ?? "")?.id ?? "bangkok");
+  const [recent, setRecent] = useState<string[]>([]);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [expanded, setExpanded] = useState(false);
+  const [suggestions, setSuggestions] = useState(true);
+  const [highlight, setHighlight] = useState(-1);
+  const [focusRequest, setFocusRequest] = useState<FestivalLocation | null>(null);
   const [mapNotice, setMapNotice] = useState("");
+  const [initialCamera, setInitialCamera] = useState<MapCamera | null>(null);
+  const camera = useRef<MapCamera | null>(null);
+  const results = useRef<HTMLUListElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const modeKey = storageKey + (countdown ? ".countdown" : ".christmas");
 
-  const filtered = useMemo(() => {
-    const q = normalize(query);
-    return LOCATIONS.filter((loc) => {
-      if (!q) return true;
-      return [loc.nameTh, loc.nameEn, loc.landmark].some((text) =>
-        normalize(text).includes(q)
-      );
-    }).sort((a, b) => {
-      if (a.hasScene !== b.hasScene) return a.hasScene ? -1 : 1;
-      return a.nameTh.localeCompare(b.nameTh, "th");
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      let startView: View = "map";
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(modeKey) ?? "{}");
+        startView = localStorage.getItem(storageKey + ".view") === "list" ? "list" : "map";
+        if (!initialLocationId && typeof saved.selectedId === "string" && getLocation(saved.selectedId)) setSelectedId(saved.selectedId);
+        if (typeof saved.query === "string") setQuery(saved.query.slice(0, 120));
+        if (scopes.some(([id]) => id === saved.scope)) setScope(saved.scope);
+        if (regionFilters.includes(saved.region)) setRegion(saved.region);
+        if (saved.sort === "popular" || saved.sort === "recent") setSort(saved.sort);
+        if (saved.camera && [saved.camera.lng, saved.camera.lat, saved.camera.zoom].every(Number.isFinite)
+          && Math.abs(saved.camera.lat) < 86 && Math.abs(saved.camera.lng) <= 180 && saved.camera.zoom >= 0 && saved.camera.zoom <= 16) {
+          camera.current = saved.camera;
+          setInitialCamera(saved.camera);
+        }
+        const visits = JSON.parse(localStorage.getItem(storageKey + ".recent") ?? "[]");
+        if (Array.isArray(visits)) setRecent(visits.filter(id => typeof id === "string" && getLocation(id)).slice(0, 12));
+      } catch { /* Storage may be unavailable. */ }
+      setOpenedMap(startView === "map");
+      setView(startView);
     });
-  }, [query]);
+    return () => cancelAnimationFrame(frame);
+  }, [initialLocationId, modeKey]);
 
-  const selected: FestivalLocation | undefined =
-    LOCATIONS.find((l) => l.id === selectedId) ?? filtered[0];
+  useEffect(() => {
+    if (!view) return;
+    try { sessionStorage.setItem(modeKey, JSON.stringify({ query, scope, region, sort, selectedId, camera: camera.current })); }
+    catch { /* The explorer still works without storage. */ }
+  }, [modeKey, query, scope, region, sort, selectedId, view]);
 
+  const q = normalizeLocationText(query);
+  const filtered = useMemo(() => LOCATIONS
+    .filter(location => (scope === "all" || location.scope === scope) &&
+      (!region || provinceRegions.get(location.id) === region))
+    .map(location => ({ location, rank: searchRank(location.id, q) }))
+    .filter(item => Number.isFinite(item.rank))
+    .sort((a, b) => {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      if (sort === "popular" && wishCounts) {
+        const difference = (wishCounts[b.location.id] ?? 0) - (wishCounts[a.location.id] ?? 0);
+        if (difference) return difference;
+      }
+      if (sort === "recent") {
+        const order = (id: string) => recent.includes(id) ? recent.indexOf(id) : Infinity;
+        const difference = order(a.location.id) - order(b.location.id);
+        if (difference) return difference;
+      }
+      return thaiOrder.compare(a.location.nameTh, b.location.nameTh);
+    }).map(item => item.location), [scope, region, q, sort, recent, wishCounts]);
+
+  useEffect(() => {
+    if (highlight >= 0) results.current?.children.item(highlight)?.scrollIntoView({ block: "nearest" });
+  }, [highlight]);
+
+  const selected = getLocation(selectedId) ?? LOCATIONS[0];
+  const destination = countdown ? countdownHref(selected.id, countdown) : `/scene/${selected.id}`;
+  const showResults = view === "list" || (suggestions && Boolean(q));
+
+  function select(location: FestivalLocation, fromList: boolean) {
+    setSelectedId(location.id);
+    setHighlight(-1);
+    if (fromList) setFocusRequest({ ...location });
+    else results.current?.querySelector(`[data-location-id="${location.id}"]`)?.scrollIntoView({ block: "nearest" });
+    if (view === "map") setSuggestions(false);
+  }
+
+  function switchView(next: View) {
+    if (next === "map" && !openedMap) {
+      setInitialCamera(camera.current);
+      setOpenedMap(true);
+    }
+    setMapNotice("");
+    setView(next);
+    try { localStorage.setItem(storageKey + ".view", next); } catch { /* Optional preference. */ }
+  }
+
+  function saveCamera(next: MapCamera) {
+    camera.current = next;
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(modeKey) ?? "{}");
+      sessionStorage.setItem(modeKey, JSON.stringify({ ...stored, camera: next }));
+    } catch { /* Optional preference. */ }
+  }
+
+  function visit() {
+    const next = [selected.id, ...recent.filter(id => id !== selected.id)].slice(0, 12);
+    setRecent(next);
+    try { localStorage.setItem(storageKey + ".recent", JSON.stringify(next)); } catch { /* Optional preference. */ }
+  }
+
+  function clear() {
+    setQuery(""); setScope("all"); setRegion(null); setSort("alphabetical"); setHighlight(-1);
+    search.current?.focus();
+  }
+
+  const switcher = <div aria-label="มุมมองสถานที่" role="group" className="flex gap-1">
+    {(["map", "list"] as const).map(mode => {
+      const Icon = mode === "map" ? MapIcon : List;
+      return <button key={mode} type="button" aria-pressed={view === mode} onClick={() => switchView(mode)}
+        className="festival-tab inline-flex items-center gap-1.5 px-3 text-sm"><Icon size={16} aria-hidden="true" /> {mode === "map" ? "แผนที่" : "รายการ"}</button>;
+    })}
+  </div>;
+
+  const controls = <>
+    <div className="relative">
+      <Search size={18} className="pointer-events-none absolute left-3 top-3.5 text-[var(--muted)]" aria-hidden="true" />
+      <input ref={search} type="search" autoComplete="off" value={query} maxLength={120} aria-label="ค้นหาสถานที่" aria-describedby="explorer-keyboard-hint"
+        placeholder="ค้นหาสถานที่หรือแลนด์มาร์ก"
+        className="min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--night)] pl-10 pr-12 text-sm placeholder:text-[var(--muted)] [&::-webkit-search-cancel-button]:hidden"
+        onFocus={() => setSuggestions(true)}
+        onChange={event => { setQuery(event.target.value); setHighlight(-1); setSuggestions(true); }}
+        onKeyDown={event => {
+          if (event.key === "Escape") { event.preventDefault(); setSuggestions(false); setHighlight(-1); }
+          if (event.key === "Enter" && filtered.length) { event.preventDefault(); select(filtered[Math.max(0, highlight)], true); }
+          if ((event.key === "ArrowDown" || event.key === "ArrowUp") && filtered.length) {
+            event.preventDefault();
+            setSuggestions(true);
+            setHighlight(previous => (previous + (event.key === "ArrowDown" ? 1 : previous < 0 ? 0 : -1) + filtered.length) % filtered.length);
+          }
+        }} />
+      <span id="explorer-keyboard-hint" className="sr-only">ใช้ปุ่มลูกศรเพื่อเลื่อนในผลค้นหา กด Enter เพื่อเลือก และ Escape เพื่อปิดผลค้นหา</span>
+      {highlight >= 0 && filtered[highlight] && <span className="sr-only" role="status">{filtered[highlight].nameTh}</span>}
+      {query && <div className="absolute right-0.5 top-0.5"><IconButton label="ล้างการค้นหา" onClick={() => { setQuery(""); setHighlight(-1); search.current?.focus(); }}><X size={18} aria-hidden="true" /></IconButton></div>}
+    </div>
+    <div className="flex snap-x gap-2 overflow-x-auto p-1" role="group" aria-label="ประเทศ">
+      {scopes.map(([key, label]) => <button type="button" key={key} aria-pressed={scope === key}
+        onClick={() => { setScope(key); setRegion(null); setHighlight(-1); }}
+        className="festival-tab shrink-0 snap-start px-3 text-sm">{label}</button>)}
+    </div>
+    {scope === "thai" && <div className="flex snap-x gap-2 overflow-x-auto p-1" role="group" aria-label="ภูมิภาคไทย">
+      {regionFilters.map(key => <button type="button" key={key} aria-pressed={region === key}
+        onClick={() => { setRegion(region === key ? null : key); setHighlight(-1); }}
+        className="festival-tab shrink-0 snap-start px-3 text-xs">{regions[key][0]}</button>)}
+    </div>}
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      {view === "list" && <p role="status" className="mr-auto text-[var(--muted)]">พบ {filtered.length} สถานที่</p>}
+      <label className="flex items-center gap-2">เรียง
+        <select className="rounded-lg border border-[var(--border)] bg-[var(--night)] px-2"
+          value={sort === "popular" && !wishCounts ? "alphabetical" : sort} onChange={event => setSort(event.target.value as Sort)}>
+          <option value="alphabetical">ตามชื่อ</option>
+          {wishCounts && <option value="popular">ตามยอดคำอวยพร</option>}
+          <option value="recent">เข้าล่าสุด</option>
+        </select>
+      </label>
+      {(q || scope !== "all" || sort !== "alphabetical") && <button type="button" className="min-h-11 px-2 underline" onClick={clear}>ล้างตัวกรอง</button>}
+    </div>
+  </>;
+
+  const list = <ul ref={results} aria-label="ผลการค้นหาสถานที่" className={`max-h-[38dvh] space-y-2 overflow-y-auto p-1 lg:block lg:max-h-[53dvh] ${showResults ? "" : "hidden"}`}>
+    {filtered.map((location, index) => <li key={location.id} data-location-id={location.id}>
+      <button type="button" aria-pressed={selectedId === location.id}
+        onClick={() => select(location, true)}
+        className={`flex min-h-14 w-full items-center gap-2 rounded-xl border p-2 text-left ${selectedId === location.id || highlight === index ? "border-[var(--action)] bg-[var(--raised)]" : "border-[var(--border)] bg-[var(--night)]"}`}>
+        <LocationThumbnail src={location.previewImage} name={location.nameTh} compact />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold">{highlighted(location.nameTh, q)}</span>
+          <span lang="en" className="block text-xs text-[var(--muted)]">{highlighted(location.nameEn, q)}</span>
+          <span className="block text-xs text-[var(--muted)]">{highlighted(location.landmark, q)}</span>
+        </span>
+        {selectedId === location.id && <Check size={17} aria-hidden="true" className="shrink-0 text-[var(--action)]" />}
+      </button>
+    </li>)}
+    {!filtered.length && <li className="rounded-xl border border-[var(--border)] bg-[var(--night)] p-4 text-sm">
+      ไม่พบสถานที่ที่ตรงกับคำค้นหา ลองใช้ชื่อจังหวัดหรือแลนด์มาร์ก หรือล้างตัวกรอง
+    </li>}
+  </ul>;
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl flex-1 gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:px-8">
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-4">
-          <div
-            className="flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--night)] p-1"
-            role="group"
-            aria-label="มุมมอง"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setView("map");
-                setMapNotice("");
-              }}
-              aria-pressed={view === "map"}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
-                view === "map"
-                  ? "bg-[var(--accent)] text-[var(--text)]"
-                  : "text-[var(--muted)] hover:text-[var(--text)]"
-              }`}
-            >
-              <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              แผนที่
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("list")}
-              aria-pressed={view === "list"}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
-                view === "list"
-                  ? "bg-[var(--accent)] text-[var(--text)]"
-                  : "text-[var(--muted)] hover:text-[var(--text)]"
-              }`}
-            >
-              <List className="h-3.5 w-3.5" aria-hidden="true" />
-              รายการ
-            </button>
-          </div>
+    <div className={`mx-auto grid w-full max-w-screen-2xl min-w-0 gap-3 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] lg:px-5 ${sidebarOpen ? "lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]" : "lg:grid-cols-[3.25rem_minmax(0,1fr)]"}`}>
+      <section className={`min-w-0 space-y-2 lg:rounded-2xl lg:border lg:border-[var(--border)] lg:bg-[var(--panel)] lg:p-3 ${sidebarOpen ? "" : "lg:px-1"}`}>
+        <div className="hidden lg:flex lg:items-center lg:justify-between">
+          {sidebarOpen && <h2 className="font-bold">ค้นหาสถานที่</h2>}
+          <IconButton label={sidebarOpen ? "พับแถบสถานที่" : "เปิดแถบสถานที่"} aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
+            {sidebarOpen ? <ChevronLeft size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
+          </IconButton>
         </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[220px] flex-1">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาจังหวัด ประเทศ หรือแลนด์มาร์ก เช่น พระนครศรีอยุธยา, Big Ben…"
-              aria-label="ค้นหาสถานที่"
-              className="min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--panel)] pl-10 pr-4 text-sm text-[var(--text)] placeholder:text-[var(--muted)]"
-            />
-          </div>
+        <div className={`space-y-2 ${sidebarOpen ? "" : "lg:hidden"}`}>
+          {controls}
+          {!q && scope === "all" && sort === "alphabetical" && sidebarOpen && wishCounts && <div className="hidden lg:block">
+            {Object.values(wishCounts).some(count => count > 0) && <button type="button" className="festival-tab px-3 text-xs" onClick={() => { setSort("popular"); switchView("list"); }}>ดูสถานที่ยอดนิยม</button>}
+          </div>}
+          {sidebarOpen || view === "map" ? list : null}
         </div>
-
-        {mapNotice && (
-          <p role="status" className="text-xs font-semibold text-[var(--action)]">
-            {mapNotice}
-          </p>
-        )}
-
-        {view === "map" ? (
-          <LocationMap
-            locations={filtered}
-            onSelect={(id) => setSelectedId(id)}
-            onFallbackToList={(reason) => {
-              setMapNotice(reason);
-              setView("list");
-            }}
-          />
-        ) : null}
-
-        <p className="text-xs text-[var(--muted)]" role="status">
-          {filtered.length > 0
-            ? view === "list" ? `พบ ${filtered.length} สถานที่` : "พบสถานที่"
-            : "ไม่พบสถานที่ที่ตรงกับคำค้นหา"}
-        </p>
-
-        {(view === "list" || query.trim().length > 0) && (
-          <div className="grid max-h-[50dvh] grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((loc) => {
-              const active = selected?.id === loc.id;
-              return (
-                <button
-                  key={loc.id}
-                  type="button"
-                  onClick={() => setSelectedId(loc.id)}
-                  aria-pressed={active}
-                  className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
-                    active
-                      ? "border-[var(--action)] bg-[#29493a] text-[var(--action)]"
-                      : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)] hover:border-[var(--action)]/70"
-                  }`}
-                >
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <span className="font-bold leading-snug">{loc.nameTh}</span>
-                    {loc.hasScene ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--action)]/20 px-2 py-0.5 text-[11px] font-bold text-[var(--action)]">
-                        <Sparkles className="h-3 w-3" aria-hidden="true" />
-                        พร้อม
-                      </span>
-                    ) : (
-                      <span className="shrink-0 text-[11px] text-[var(--muted)]">
-                        รอสร้างภาพ
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-xs text-[var(--muted)]">
-                    {loc.landmark}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
       </section>
-
-      <aside className="flex flex-col gap-4 self-start rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-xl lg:sticky lg:top-20">
-        {selected ? (
-          <>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-xs font-semibold text-[var(--action)]">
-                  {selected.scope === "world" ? "ต่างประเทศ" : "ประเทศไทย"}
-                </p>
-                <h2 className="mt-0.5 text-2xl font-bold text-[var(--text)]">
-                  {selected.nameTh}
-                </h2>
-                <p className="text-sm text-[var(--muted)]">{selected.landmark}</p>
-              </div>
-              <MapPin className="h-5 w-5 shrink-0 text-[var(--action)]" aria-hidden="true" />
-            </div>
-
-            {selected.previewImage ? (
-              <div
-                className={`relative w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--night)] ${
-                  selected.treeBounds ? "aspect-square" : "aspect-video"
-                }`}
-              >
-                <Image
-                  src={selected.previewImage}
-                  alt={`ภาพตัวอย่างฉาก ${selected.nameTh}`}
-                  fill
-                  sizes="(min-width: 1024px) 344px, calc(100vw - 4.5rem)"
-                  className="object-cover"
-                />
-              </div>
-            ) : (
-              <div className="flex aspect-video w-full flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--night)]/70 p-4 text-center">
-                <p className="text-sm font-semibold text-[var(--text)]">
-                  อยู่ระหว่างคิวสร้างภาพฉากจริง
-                </p>
-                <p className="mt-1 text-xs text-[var(--muted)]">
-                  พิกัด {selected.lat.toFixed(3)}°N, {selected.lng.toFixed(3)}°E · ใช้ภาพสมจริงเมื่อสร้างครบตาม Workflow 15
-                </p>
-              </div>
-            )}
-
-            {selected.hasScene && <ShareButton url={`/scene/${selected.id}`} title={selected.nameTh} />}
-            {selected.hasScene ? (
-              <Link
-                href={`/scene/${selected.id}`}
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--action)] px-5 text-base font-bold text-[var(--action-ink)] transition hover:bg-[var(--action-hover)]"
-              >
-                ไปที่นี่
-              </Link>
-            ) : (
-              <button
-                type="button"
-                disabled
-                className="inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--raised)] px-5 text-sm font-semibold text-[var(--muted)] opacity-75"
-              >
-                กำลังทยอยสร้างภาพฉากนี้
-              </button>
-            )}
-          </>
-        ) : (
-          <p className="text-sm text-[var(--muted)]">เลือกสถานที่จากแผนที่หรือรายการเพื่อดูตัวอย่าง</p>
-        )}
-      </aside>
+      <section className="min-w-0 space-y-2" aria-label="สำรวจสถานที่">
+        <div className="flex flex-wrap items-center justify-between gap-2">{switcher}
+          {mapNotice && <p role="status" className="text-xs text-[var(--action)]">{mapNotice}</p>}
+        </div>
+        {view === null && <div role="status" className="p-3 text-sm"><LoadingSpinner /> กำลังเปิดตัวเลือกสถานที่…</div>}
+        <div className={`relative min-w-0 ${view === "map" ? "h-[max(340px,calc(100dvh-20rem))] lg:h-[max(540px,calc(100dvh-9rem))]" : ""}`}>
+          {openedMap && <div hidden={view !== "map"} className="absolute inset-0">
+            <LocationMap locations={filtered} selectedId={selected.id} visible={view === "map"} camera={initialCamera} focus={focusRequest}
+              onCamera={saveCamera}
+              onSelect={id => { const location = getLocation(id); if (location) select(location, false); }}
+              onFallbackToList={reason => { setMapNotice(reason); setOpenedMap(false); setView("list"); }} />
+          </div>}
+          {view && <div className={view === "map"
+            ? "absolute inset-x-2 bottom-2 max-h-[60%] overflow-y-auto overscroll-contain lg:left-auto lg:right-2 lg:max-h-[76%] lg:w-64"
+            : "max-w-md"}>
+            <LocationPreview location={selected} destination={destination} wishes={wishCounts ? wishCounts[selected.id] ?? 0 : undefined}
+              expanded={expanded || view === "list"} onToggle={() => setExpanded(!expanded)} onEnter={visit} />
+          </div>}
+          {view === "list" && !sidebarOpen && <div className="mt-3">{list}</div>}
+        </div>
+      </section>
     </div>
   );
 }

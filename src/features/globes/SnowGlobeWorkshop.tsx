@@ -1,33 +1,57 @@
 "use client";
 
+import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
+import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
+
+import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
 import { ShareButton } from "@/components/ui/ShareButton";
+import { rememberGiftItem } from "@/features/gifts/giftLibrary";
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Minus, Plus, RotateCcw, Shuffle, Sparkles } from "lucide-react";
+import styles from "./snow-globe.module.css";
 
 const BASES = [
-  { id: "bronze", label: "สำริดลายไทย", color: "from-[#6b4f32] via-[#3e2c1a] to-[#24180d]" },
-  { id: "wood", label: "ไม้สักอุ่น", color: "from-[#7a4b2a] via-[#4d2d18] to-[#2b170b]" },
-  { id: "gold", label: "ทองแชมเปญ", color: "from-[#d4a553] via-[#9b7028] to-[#5e4112]" },
+  { id: "bronze", label: "สำริดลายไทย", color: "#6b4f32" },
+  { id: "wood", label: "ไม้สักอุ่น", color: "#7a4b2a" },
+  { id: "gold", label: "ทองแชมเปญ", color: "#d4a553" },
 ] as const;
 
 import { useReducedMotion } from "@/features/graphics/useReducedMotion";
-import { GLOBE_OBJECTS, positionInGlobe, type GlobeObject, type GlobeObjectId } from "./globeLayout";
+import { DEFAULT_SNOW_COLOR, GLOBE_OBJECTS, positionInGlobe, type GlobeObject, type GlobeObjectId } from "./globeLayout";
 
 const SnowGlobeScene = dynamic(() => import("./SnowGlobeScene"), { ssr: false });
+
+const START_POSITIONS: Record<GlobeObjectId, { x: number; z: number }> = {
+  tree: { x: -0.33, z: 0.07 },
+  cabin: { x: 0.34, z: 0.16 },
+  reindeer: { x: -0.43, z: 0.40 },
+  snowman: { x: 0.38, z: 0.46 },
+  heart: { x: 0.06, z: 0.57 },
+  boy: { x: -0.59, z: -0.12 },
+  girl: { x: -0.33, z: -0.41 },
+  gnome: { x: 0.05, z: -0.55 },
+  santa: { x: 0.38, z: -0.40 },
+  gingerbread: { x: 0.60, z: -0.12 },
+};
+const MIN_ZOOM = 0.76;
+const MAX_ZOOM = 1.65;
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 interface SnowGlobeWorkshopProps {
   initialBase?: (typeof BASES)[number]["id"];
   initialObjects?: GlobeObject[];
   initialMessage?: string;
+  initialSnowColor?: string;
   readOnly?: boolean;
 }
 
 export function SnowGlobeWorkshop({
   initialBase = "bronze",
-  initialObjects = [{ id: "tree", x: 0, z: 0 }],
+  initialObjects = [],
   initialMessage = "Merry Christmas 2026",
+  initialSnowColor = DEFAULT_SNOW_COLOR,
   readOnly = false,
 }: SnowGlobeWorkshopProps) {
   const [base, setBase] = useState<(typeof BASES)[number]["id"]>(initialBase);
@@ -39,17 +63,26 @@ export function SnowGlobeWorkshop({
   const systemReduced = useReducedMotion();
   const [lessMotion, setLessMotion] = useState(false);
   const reduced = systemReduced || lessMotion;
-  const [message, setMessage] = useState(initialMessage);
+  const [message, setMessage] = useDraftField("globe", "message", initialMessage, { enabled: !readOnly });
+  const [snowColor, setSnowColor] = useState(initialSnowColor);
   const [spinning, setSpinning] = useState(false);
   const [dragAngle, setDragAngle] = useState<number | null>(null);
+  const [pitch, setPitch] = useState(6);
+  const [zoom, setZoom] = useState(1);
   const angleRef = useRef(0);
   const dragged = useRef(false);
   const [shaking, setShaking] = useState(false);
+  const saveLock = useRef(false);
   const [saving, setSaving] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
 
+  const draft = JSON.stringify([base, objects, message, snowColor]);
+  const markDraftSaved = useUnsavedDraft(draft, !readOnly);
+
   async function handleCreateLink() {
-    if (saving) return;
+    if (saveLock.current) return;
+    saveLock.current = true;
+    const clearSavedDraft = captureWorkshopDraft("globe");
     setSaving(true);
     setError("");
     try {
@@ -59,27 +92,44 @@ export function SnowGlobeWorkshop({
         body: JSON.stringify({
           baseStyle: base,
           objects,
+          snowColor,
           message,
           visibility: "link",
         }),
       });
       const data = await res.json();
       if (res.ok && data.token) {
+        rememberGiftItem("globes", data.token, message);
         setShareUrl(`${window.location.origin}/globes/${data.token}`);
+        markDraftSaved(draft);
+        clearSavedDraft();
       } else {
         setError(data.error ?? "สร้างลิงก์ไม่สำเร็จ ลองอีกครั้ง");
       }
     } catch {
       setError("เชื่อมต่อไม่สำเร็จ ลองอีกครั้ง");
     } finally {
+      saveLock.current = false;
       setSaving(false);
     }
   }
 
-  const dragRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
   const shakeTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(shakeTimer.current), []);
+  useEffect(() => {
+    const target = surface.current;
+    if (!target) return;
+    const wheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 120 : 1);
+      setZoom((current) => clamp(current * Math.exp(-delta * 0.0018), MIN_ZOOM, MAX_ZOOM));
+    };
+    target.addEventListener("wheel", wheel, { passive: false });
+    return () => target.removeEventListener("wheel", wheel);
+  }, []);
 
   function triggerShake() {
     setShake((count) => count + 1);
@@ -95,14 +145,19 @@ export function SnowGlobeWorkshop({
   }
 
   function selectOrAdd(id: GlobeObjectId) {
-    if (!objects.some((object) => object.id === id)) {
-      const angle = GLOBE_OBJECTS.findIndex((object) => object.id === id) * Math.PI / 2;
-      setObjects((current) => [...current, { id, x: Math.cos(angle) * 0.57, z: Math.sin(angle) * 0.57 }]);
-    }
+    setObjects((current) => current.some((object) => object.id === id)
+      ? current
+      : [...current, { id, ...START_POSITIONS[id] }]);
     setSelectedId(id);
   }
 
   const moveMode = moving && !readOnly;
+  const availableObjects = GLOBE_OBJECTS.filter(({ id }) => !objects.some((object) => object.id === id));
+
+  function addRandomObject() {
+    const choice = availableObjects[Math.floor(Math.random() * availableObjects.length)];
+    if (choice) selectOrAdd(choice.id);
+  }
 
   function toggleSpin() {
     if (moveMode) return;
@@ -110,35 +165,81 @@ export function SnowGlobeWorkshop({
     setSpinning((value) => !value);
   }
 
+  function rotateBy(degrees: number, elevation = 0) {
+    setSpinning(false);
+    angleRef.current = ((angleRef.current + degrees) % 360 + 360) % 360;
+    setDragAngle(angleRef.current);
+    setPitch((current) => clamp(current + elevation, -24, 65));
+  }
+
+  function changeZoom(factor: number) {
+    setZoom((current) => clamp(current * factor, MIN_ZOOM, MAX_ZOOM));
+  }
+
+  function resetView() {
+    setSpinning(false);
+    angleRef.current = 0;
+    setDragAngle(0);
+    setPitch(6);
+    setZoom(1);
+  }
+
   const baseStyle = BASES.find((b) => b.id === base) ?? BASES[0];
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)] lg:px-8">
-      {/* Interactive 360° Globe Stage */}
-      <section className="flex flex-col items-center justify-center gap-5 rounded-2xl border border-[var(--border)] bg-[radial-gradient(ellipse_at_center,#1e3c2f,#10251f_72%)] p-6 shadow-2xl">
+    <div className={`${styles.layout} ${readOnly ? styles.reader : ""}`}>
+      <section className={styles.preview} aria-label="ตัวอย่างลูกแก้วหิมะ">
         <div
+          ref={surface}
           role={moveMode ? "group" : "button"}
           tabIndex={moveMode ? undefined : 0}
           aria-label={moveMode ? "ลูกแก้วหิมะ ลากเพื่อย้ายวัตถุที่เลือก" : "หมุนลูกแก้วหิมะ"}
           aria-pressed={moveMode ? undefined : spinning}
           aria-describedby="globe-interaction"
+          data-view-angle={dragAngle ?? 0}
+          data-view-pitch={pitch}
+          data-view-zoom={zoom}
           onClick={(event) => {
             if (event.detail === 0 || !dragged.current) toggleSpin();
           }}
           onKeyDown={(event) => {
-            if (moveMode || (event.key !== "Enter" && event.key !== " ")) return;
-            event.preventDefault();
-            if (!event.repeat) toggleSpin();
+            if (moveMode) return;
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+              event.preventDefault();
+              rotateBy(event.key === "ArrowLeft" ? -22.5 : 22.5);
+            } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+              event.preventDefault();
+              rotateBy(0, event.key === "ArrowUp" ? 8 : -8);
+            } else if (["+", "=", "-"].includes(event.key)) {
+              event.preventDefault();
+              changeZoom(event.key === "-" ? 1 / 1.18 : 1.18);
+            } else if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              if (!event.repeat) toggleSpin();
+            }
           }}
           onPointerDown={(event) => {
-            if (!event.isPrimary || event.button !== 0) return;
-            dragged.current = false;
+            const active = pointers.current;
+            if (event.button !== 0 || active.size >= 2) return;
+            dragged.current = active.size > 0;
             event.currentTarget.setPointerCapture(event.pointerId);
-            dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+            active.set(event.pointerId, { x: event.clientX, y: event.clientY });
           }}
           onPointerMove={(event) => {
-            const drag = dragRef.current;
-            if (drag?.pointerId !== event.pointerId) return;
+            const active = pointers.current;
+            const drag = active.get(event.pointerId);
+            if (!drag) return;
+            if (active.size === 2) {
+              const other = [...active.entries()].find(([id]) => id !== event.pointerId)?.[1];
+              if (other) {
+                const previous = Math.hypot(drag.x - other.x, drag.y - other.y);
+                const next = Math.hypot(event.clientX - other.x, event.clientY - other.y);
+                if (previous > 4 && next > 4) changeZoom(next / previous);
+              }
+              drag.x = event.clientX;
+              drag.y = event.clientY;
+              return;
+            }
             const dx = event.clientX - drag.x;
             const dy = event.clientY - drag.y;
             if (!dragged.current && Math.hypot(dx, dy) < 5) return;
@@ -147,24 +248,20 @@ export function SnowGlobeWorkshop({
             drag.y = event.clientY;
             if (moveMode) {
               const radians = angleRef.current * Math.PI / 180;
-              const x = dx * 0.009;
-              const z = dy * 0.012;
+              const x = dx * 0.009 / zoom;
+              const z = dy * 0.012 / zoom;
               moveSelected(x * Math.cos(radians) - z * Math.sin(radians), x * Math.sin(radians) + z * Math.cos(radians));
             } else {
-              setSpinning(false);
-              angleRef.current = (angleRef.current + dx * 0.9) % 360;
-              setDragAngle(angleRef.current);
+              rotateBy(dx * 360 / Math.min(event.currentTarget.clientWidth, 540), dy * 0.3);
             }
           }}
           onLostPointerCapture={(event) => {
-            if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
+            pointers.current.delete(event.pointerId);
           }}
-          className={`relative flex cursor-grab select-none flex-col items-center rounded-[2rem] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--action)] active:cursor-grabbing ${moving && !readOnly ? "touch-none" : "touch-pan-y"} ${
-            shaking && reduced ? "ring-2 ring-[var(--action)]" : ""
-          }`}
+          className={`${styles.dragSurface} touch-none ${shaking && reduced ? "ring-2 ring-[var(--action)]" : ""}`}
         >
-          <div className="relative aspect-square w-[min(76vw,340px)] overflow-hidden rounded-[2rem] bg-[#132c32]" data-globe-stage>
-            <div aria-hidden="true" className="absolute inset-[13%] rounded-full border border-[#c6e9ef]/60 bg-[radial-gradient(circle_at_35%_20%,#386574,#162b39_72%)] shadow-inner">
+          <div className={styles.stage} data-globe-stage>
+            <div aria-hidden="true" className={styles.fallback}>
               {objects.map((object) => (
                 <span key={object.id}
                   className="absolute -translate-x-1/2 -translate-y-1/2 text-3xl"
@@ -173,39 +270,38 @@ export function SnowGlobeWorkshop({
                 </span>
               ))}
             </div>
-            <SnowGlobeScene objects={objects} base={base} angleRef={angleRef} dragAngle={dragAngle} spinning={spinning} shake={shake} reduced={reduced} />
-          </div>
-
-          {/* Sculpted Base with Inscription */}
-          <div
-            className={`relative z-10 -mt-3 flex min-h-20 w-56 flex-col items-center justify-center rounded-b-2xl rounded-t-lg border border-[#f2c57255] bg-gradient-to-b ${baseStyle.color} px-4 py-3 text-center shadow-2xl`}
-          >
-            <span className="line-clamp-2 text-xs font-bold tracking-wide text-[#fff3de]">
-              {message.trim() || "Christmas 2026"}
-            </span>
+            <SnowGlobeScene objects={objects} base={base} angleRef={angleRef} dragAngle={dragAngle} spinning={spinning}
+              pitch={pitch} zoom={zoom} shake={shake} reduced={reduced} snowColor={snowColor} />
           </div>
         </div>
 
-        <p id="globe-interaction" className="text-center text-xs text-[var(--muted)]">
-          {moveMode ? "ลากเพื่อย้ายวัตถุที่เลือก" : spinning ? "แตะลูกแก้วอีกครั้งเพื่อหยุดหมุน" : "แตะลูกแก้วเพื่อหมุน หรือลากเพื่อเปลี่ยนมุม"}
-        </p>
-        <button
+        <p className={styles.inscription} style={{ borderColor: baseStyle.color }}>{message.trim() || "Christmas 2026"}</p>
+        <div className={styles.controls}>
+          <div role="group" aria-label="ซูมลูกแก้ว" className={styles.zoomControls}>
+            <button type="button" aria-label="ซูมออก" onClick={() => changeZoom(1 / 1.18)} disabled={zoom <= MIN_ZOOM}><Minus size={17} /></button>
+            <button type="button" aria-label="ซูมเข้า" onClick={() => changeZoom(1.18)} disabled={zoom >= MAX_ZOOM}><Plus size={17} /></button>
+            <button type="button" aria-label="คืนมุมมองเดิม" onClick={resetView}><RotateCcw size={16} /></button>
+          </div>
+          <button
           type="button"
           onClick={triggerShake}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--action)] px-5 text-sm font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)]"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
           เขย่าลูกแก้ว
-        </button>
-        <label className="flex min-h-11 items-center gap-2 text-xs text-[var(--muted)]">
-          <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={(event) => setLessMotion(event.target.checked)} />
-          ลดเอฟเฟกต์ลูกแก้ว
-        </label>
+          </button>
+          <label className="flex min-h-11 items-center gap-2 text-xs text-[var(--muted)]">
+            <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={(event) => setLessMotion(event.target.checked)} />
+            ลดเอฟเฟกต์
+          </label>
+        </div>
+        <p id="globe-interaction" className={styles.hint}>
+          {moveMode ? "ลากเพื่อย้ายวัตถุที่เลือก" : spinning ? "แตะลูกแก้วอีกครั้งเพื่อหยุดหมุน" : "ลากเพื่อหมุน · เลื่อนล้อเมาส์หรือกางสองนิ้วเพื่อซูม"}
+        </p>
       </section>
 
-      {/* Customization Panel */}
       {!readOnly && (
-        <section className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-xl">
+        <section className={styles.panel}>
           <h2 className="text-xl font-bold text-[var(--text)]">แต่งลูกแก้วหิมะ</h2>
 
           <fieldset>
@@ -227,8 +323,17 @@ export function SnowGlobeWorkshop({
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={addRandomObject}
+              disabled={availableObjects.length === 0}
+              className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-3 text-sm font-semibold enabled:hover:border-[var(--action)] disabled:opacity-55"
+            >
+              <Shuffle className="h-4 w-4" aria-hidden="true" />
+              {availableObjects.length ? "สุ่มเพิ่มของ" : "เพิ่มของครบแล้ว"}
+            </button>
             {selectedId && (
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className={styles.objectControls} role="group" aria-label="ควบคุมวัตถุที่เลือก">
                 <button type="button" aria-pressed={moving} onClick={() => {
                   setSpinning(false);
                   setMoving((value) => !value);
@@ -270,6 +375,12 @@ export function SnowGlobeWorkshop({
             </div>
           </fieldset>
 
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold">
+            สีเกล็ดหิมะ
+            <input type="color" value={snowColor} onChange={(event) => setSnowColor(event.target.value)}
+              className="h-11 w-16 cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--night)] p-1" />
+          </label>
+
           <label className="flex flex-col gap-1 text-xs font-bold">
             <span>ข้อความบนฐานลูกแก้ว</span>
             <input
@@ -286,14 +397,15 @@ export function SnowGlobeWorkshop({
             type="button"
             disabled={saving}
             onClick={handleCreateLink}
-            className="mt-1 min-h-12 w-full rounded-xl bg-[var(--action)] text-sm font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)] disabled:opacity-60"
+            className="festival-button festival-button-primary mt-1 min-h-12 w-full gap-2 text-sm"
           >
+            {saving && <LoadingSpinner />}
             {saving ? "กำลังสร้างลิงก์…" : "สร้างลิงก์ส่งลูกแก้วให้เพื่อน"}
           </button>
 
-          {error && <p role="alert" className="text-sm text-[var(--text)]">{error}</p>}
+          {error && <Feedback tone="error">{error}</Feedback>}
 
-          {shareUrl && <ShareButton title="ลูกแก้วหิมะ" url={shareUrl} />}
+          {shareUrl && <><Feedback tone="success">สร้างลิงก์ลูกแก้วหิมะแล้ว</Feedback><ShareButton title="ลูกแก้วหิมะ" url={shareUrl} /></>}
         </section>
       )}
     </div>

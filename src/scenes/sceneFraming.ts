@@ -1,62 +1,81 @@
 import type { FestivalLocation } from "@/config/locations";
 
-export const SCENE_HEADER_HEIGHT = 56;
+type Bounds = NonNullable<FestivalLocation["treeBounds"]>;
+type Variant = { image: string; aspect: number; treeBounds: Bounds; protectedTreeBounds?: Bounds; anchors?: FestivalLocation["ornamentAnchorPoints"]; kind: "portrait" | "landscape" | "original" };
+
+const legacyLandscapeBounds: Record<string, Bounds> = {
+  phuket: [65, 17, 22, 67], "united-kingdom": [68, 15, 24, 67], france: [66, 21, 24, 66],
+  finland: [73, 12, 25, 69], italy: [65, 13, 29, 74], australia: [75, 14, 23, 62], singapore: [69, 15, 27, 67],
+};
+
+export function getSceneVariants(location: FestivalLocation): Variant[] {
+  const variants: Variant[] = [];
+  if (location.decorateLandscape) {
+    const { image, aspect = 16 / 9, treeBounds, protectedTreeBounds, anchors } = location.decorateLandscape;
+    variants.push({ image, aspect, treeBounds, protectedTreeBounds, anchors, kind: "landscape" });
+  }
+  if (location.portraitImage && location.portraitFraming) {
+    variants.push({ image: location.portraitImage, ...location.portraitFraming, kind: "portrait" });
+  }
+  const original = location.treeBounds ?? legacyLandscapeBounds[location.id];
+  if (location.sceneImage && original && !variants.some(variant => variant.image === location.sceneImage)) {
+    variants.push({ image: location.sceneImage, aspect: location.treeBounds ? 1 : 16 / 9, treeBounds: original, kind: "original" });
+  }
+  if (location.extendedScene) {
+    const { image, aspect = 16 / 9, treeBounds, protectedTreeBounds, anchors } = location.extendedScene;
+    variants.push({ image, aspect, treeBounds, protectedTreeBounds, anchors, kind: "landscape" });
+  }
+  return variants;
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+
+function axisOffset(view: number, rendered: number, start: number, end: number, before: number, after: number) {
+  const min = Math.min(0, view - rendered);
+  const max = Math.max(0, view - rendered);
+  const lower = Math.max(min, before - rendered * start);
+  const upper = Math.min(max, view - after - rendered * end);
+  const preferred = (view - rendered) * (start + end) / 2;
+  return lower <= upper ? clamp(preferred, lower, upper) : clamp((lower + upper) / 2, min, max);
+}
+
+export function frameSmartCover(variants: Variant[], viewport: Viewport) {
+  if (viewport.width <= 0 || viewport.height <= 0) return null;
+  const portrait = viewport.height > viewport.width;
+  const candidates = variants.map(variant => {
+    const { aspect, treeBounds: [left, top, width, height] } = variant;
+    // The original anchor bounds often describe branches. Keep a margin for the star and planter.
+    const [safeLeft, safeTop, safeWidth, safeHeight] = variant.protectedTreeBounds ?? [left - 3, top - 6, width + 6, height + 14];
+    const x0 = Math.max(0, safeLeft / 100);
+    const x1 = Math.min(1, (safeLeft + safeWidth) / 100);
+    const y0 = Math.max(0, safeTop / 100);
+    const y1 = Math.min(1, (safeTop + safeHeight) / 100);
+    const insetX = 8;
+    const insetTop = Math.min(72, viewport.height * 0.15);
+    const insetBottom = 10;
+    const cover = Math.max(viewport.width, viewport.height * aspect);
+    const maxTreeWidth = Math.min(
+      (viewport.width - 2 * insetX) / (x1 - x0),
+      (viewport.height - insetTop - insetBottom) * aspect / (y1 - y0),
+    );
+    const renderedWidth = Math.min(cover, maxTreeWidth);
+    const renderedHeight = renderedWidth / aspect;
+    const x = axisOffset(viewport.width, renderedWidth, x0, x1, insetX, insetX);
+    const y = axisOffset(viewport.height, renderedHeight, y0, y1, insetTop, insetBottom);
+    const coverage = Math.min(1, renderedWidth / viewport.width) * Math.min(1, renderedHeight / viewport.height);
+    const preferred = portrait ? variant.kind === "portrait" : variant.kind === "landscape" || aspect > 1;
+    const protectedTree = { x: x + renderedWidth * x0, y: y + renderedHeight * y0, right: x + renderedWidth * x1, bottom: y + renderedHeight * y1 };
+    return { variant, frame: { width: renderedWidth, height: renderedHeight, x, y }, coverage, preferred, protectedTree };
+  });
+  candidates.sort((a, b) => b.coverage - a.coverage || Number(b.preferred) - Number(a.preferred));
+  return candidates[0] ?? null;
+}
+
+
+
 export const ANCHOR_TARGET_SIZE = 44;
 
 type Viewport = { width: number; height: number };
-
-function clamp(value: number, lower: number, upper: number) {
-  return Math.min(upper, Math.max(lower, value));
-}
-
-function axisOffset(viewport: number, image: number, start: number, end: number, safeStart: number, safeEnd: number) {
-  const imageMin = Math.min(0, viewport - image);
-  const imageMax = Math.max(0, viewport - image);
-  const min = Math.max(imageMin, safeStart - start * image);
-  const max = Math.min(imageMax, safeEnd - end * image);
-
-  return min <= max ? clamp((viewport - image) / 2, min, max) : null;
-}
-
-export function frameScene(
-  viewport: Viewport,
-  aspect: number,
-  [left, top, width, height]: NonNullable<FestivalLocation["treeBounds"]>,
-  decorate: boolean,
-) {
-  const { width: viewportWidth, height: viewportHeight } = viewport;
-  const containWidth = Math.min(viewportWidth, viewportHeight * aspect);
-  const coverWidth = Math.max(viewportWidth, viewportHeight * aspect);
-  const sideInset = Math.min(24, viewportWidth * 0.06);
-  const topInset = Math.min(SCENE_HEADER_HEIGHT + 56, viewportHeight * 0.32);
-  const bottomInset = Math.min(24, viewportHeight * 0.06);
-
-  function place(imageWidth: number) {
-    const imageHeight = imageWidth / aspect;
-    const x = axisOffset(viewportWidth, imageWidth, left / 100, (left + width) / 100, sideInset, viewportWidth - sideInset);
-    const y = axisOffset(viewportHeight, imageHeight, top / 100, (top + height) / 100, topInset, viewportHeight - bottomInset);
-    return x === null || y === null ? null : { width: imageWidth, height: imageHeight, x, y };
-  }
-
-  // Prefer a viewport-filling crop when the whole tree fits, including the header clearance.
-  const cover = place(coverWidth);
-  const fallbackWidth = Math.min(containWidth, viewportWidth - sideInset * 2, (viewportHeight - topInset - bottomInset) * aspect);
-  const fallbackHeight = fallbackWidth / aspect;
-  const base = cover ?? place(containWidth) ?? {
-    width: fallbackWidth,
-    height: fallbackHeight,
-    x: (viewportWidth - fallbackWidth) / 2,
-    y: topInset + (viewportHeight - topInset - bottomInset - fallbackHeight) / 2,
-  };
-  // Treat zoom as another image frame so all overlays inherit identical coordinates.
-  const frame = (decorate ? place(base.width * 1.14) : null) ?? base;
-
-  return {
-    ...frame,
-    treeLeft: frame.x + (left / 100) * frame.width,
-    needsFill: frame.width < viewportWidth - 0.5 || frame.height < viewportHeight - 0.5,
-  };
-}
 
 export function getAnchorHitAreas(anchors: number[][], frame: Viewport) {
   const half = ANCHOR_TARGET_SIZE / 2;

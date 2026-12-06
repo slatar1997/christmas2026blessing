@@ -1,5 +1,6 @@
 "use client";
 
+import { ToastNotification } from "@/components/ui/FestivalControls";
 import { useEffect, useRef, useState } from "react";
 
 export function ShareButton({ title = "Christmas & Happy New Year 2027", url, label = "แชร์ลิงก์", resolveUrl }: {
@@ -18,6 +19,12 @@ export function ShareButton({ title = "Christmas & Happy New Year 2027", url, la
       input.current?.select();
     }
   }, [manual]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = window.setTimeout(() => setCopied(false), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
 
   async function share() {
     const link = new URL(resolveUrl?.() ?? url ?? window.location.href, window.location.href).href;
@@ -41,10 +48,10 @@ export function ShareButton({ title = "Christmas & Happy New Year 2027", url, la
 
   return (
     <div className="min-w-0">
-      <button type="button" onClick={share} className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--raised)] px-3 text-sm font-semibold">
+      <button type="button" onClick={share} className="festival-button festival-button-secondary px-3 text-sm">
         {label}
       </button>
-      {copied && <p role="status" className="text-sm">คัดลอกแล้ว</p>}
+      {copied && <ToastNotification>คัดลอกแล้ว</ToastNotification>}
       {manual && (
         <label className="mt-2 flex flex-col gap-1 text-sm">
           คัดลอกอัตโนมัติไม่ได้ กรุณาคัดลอกลิงก์จากช่องนี้

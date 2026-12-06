@@ -1,0 +1,173 @@
+.polaroids {
+  position: absolute;
+  inset: clamp(8px, 4vw, 38px) 0 auto;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: clamp(24px, 5vw, 38px);
+  pointer-events: none;
+}
+
+.polaroid {
+  --card-tilt: -8deg;
+  --card-origin: 60%;
+  --card-delay: 0ms;
+  width: clamp(94px, 29vw, 156px);
+  margin: 0;
+  padding: clamp(5px, 1.5vw, 9px);
+  padding-bottom: clamp(19px, 5vw, 29px);
+  border: 1px solid #e2dac5;
+  border-radius: 3px;
+  background: linear-gradient(155deg, #fffdf5, #efe5d0);
+  box-shadow: 0 12px 22px #070e1090, inset 0 -2px 7px #d0bfa42b;
+  transform: rotate(var(--card-tilt));
+  animation: popPolaroid 820ms cubic-bezier(.19,.72,.29,1) var(--card-delay) both;
+}
+
+.polaroids[data-count="1"] .polaroid { --card-origin: 0%; }
+
+.polaroid:nth-child(2) {
+  --card-tilt: 8deg;
+  --card-origin: -60%;
+  --card-delay: 155ms;
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #e4d9c1;
+}
+
+@keyframes popPolaroid {
+  0% { opacity: 0; transform: translate(var(--card-origin), clamp(110px, 28vw, 205px)) scale(.22) rotate(0); }
+  62% { opacity: 1; transform: translateY(-13px) scale(1.06) rotate(var(--card-tilt)); }
+  100% { opacity: 1; transform: rotate(var(--card-tilt)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polaroid { animation: none; }
+}
+.keepsakes {
+  position: absolute;
+  inset: auto 0 4px;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  padding-inline: clamp(3px, 4vw, 62px);
+  pointer-events: none;
+}
+
+.keepsake {
+  --keepsake-x: 60%;
+  --keepsake-delay: 0ms;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 5px;
+  min-height: 66px;
+  min-width: 76px;
+  padding: 5px 6px;
+  border-radius: 10px;
+  color: #fff0c8;
+  font-size: .75rem;
+  font-weight: 700;
+  text-shadow: 0 1px 5px #04150e;
+  pointer-events: auto;
+  animation: popKeepsake 680ms cubic-bezier(.18,.72,.27,1)
+    calc(var(--after-photos, 0ms) + var(--keepsake-delay)) both;
+}
+
+.keepsake[data-item="globe"] {
+  --keepsake-x: -60%;
+  --keepsake-delay: 145ms;
+  margin-inline-start: auto;
+}
+
+.keepsakes[data-after-photos="true"] { --after-photos: 440ms; }
+.keepsake:hover { background: #263d32e8; }
+.keepsake:focus-visible { outline: 2px solid #ffdc83; }
+
+.envelopeMark, .globeMark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 36px;
+  box-shadow: 0 5px 10px #05140da6;
+}
+
+.envelopeMark {
+  border-radius: 5px;
+  border: 1px solid #fdd999;
+  background: linear-gradient(150deg, #f0cc8b, #a7465c);
+  color: #522139;
+  transform: rotate(-12deg);
+}
+
+.globeMark {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 3px;
+  border-radius: 50%;
+  border: 1px solid #c3fbf4;
+  color: #e9fffa;
+  background: radial-gradient(circle at 30% 23%, #cffbfb, #4a8d9c 47%, #233d51);
+}
+
+.globeMark::after {
+  position: absolute;
+  content: "";
+  bottom: -4px;
+  width: 31px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(#e8b96f, #663c24);
+}
+
+@keyframes popKeepsake {
+  0% { opacity: 0; transform: translate(var(--keepsake-x), -88px) scale(.25); }
+  60% { opacity: 1; transform: translateY(-20px) scale(1.075); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keepsake { animation: none; }
+}
+.attachmentDialog {
+  width: min(38rem, calc(100% - 16px));
+  max-width: none;
+  max-height: min(52rem, calc(100dvh - 16px));
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 72px #0009;
+}
+
+.attachmentDialog[open] { display: flex; flex-direction: column; }
+.attachmentDialog::backdrop { background: #030c09b8; }
+.attachmentDialog[data-gift-attachment-dialog="globe"] {
+  width: min(48rem, calc(100% - 16px));
+  --snow-globe-stage-height: clamp(215px, 52dvh, 420px);
+}
+
+.attachmentHeader {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0.45rem clamp(.65rem, 2vw, 1.25rem);
+  border-bottom: 1px solid var(--border);
+}
+
+.attachmentBody {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(.55rem, 2vw, 1.25rem);
+}

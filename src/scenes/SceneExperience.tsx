@@ -2,55 +2,43 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronLeft, ChevronRight, Sparkles, Snowflake, Users, WifiOff, X } from "lucide-react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, LockKeyhole, Sparkles, Users, WifiOff, X } from "lucide-react";
 import type { FestivalLocation } from "@/config/locations";
 import { ModalDialog } from "@/components/ui/ModalDialog";
-import { getTreeAnchors } from "@/config/tree";
+import { getTreeAnchors, TREE_ANCHOR_COUNT, type TreeAnchor } from "@/config/tree";
+import { TreeProgress } from "@/features/community/TreeProgress";
+import { MyWishes } from "@/features/community/MyWishes";
+import { OrnamentPicker } from "@/features/community/OrnamentPicker";
+import { OrnamentArt } from "@/features/community/OrnamentArt";
+import { getOrnamentVariant, ORNAMENT_COLORS } from "@/features/community/ornaments";
+import { WishActivity } from "@/features/community/WishActivity";
 import { CommunityWishes } from "@/features/community/CommunityWishes";
 import { TreeGrowthOverlay } from "@/features/community/TreeGrowthOverlay";
-import { useCommunityTree, type TreeOrnament } from "@/features/community/useCommunityTree";
-import { TREE_GROWTH_STAGES } from "@/features/community/wishes";
-import { enqueueWishOutbox, removeQueuedWish, sendWish } from "@/lib/client/offlineOutbox";
-import { ANCHOR_TARGET_SIZE, frameScene, getAnchorHitAreas } from "./sceneFraming";
+import { useCommunityTree } from "@/features/community/useCommunityTree";
+import type { PublicWish } from "@/features/community/wishes";
+import { submitWish, type QueuedWishPayload } from "@/lib/client/offlineOutbox";
+import { useWishDraft } from "@/lib/client/wishDraft";
+import { ANCHOR_TARGET_SIZE, frameSmartCover, getAnchorHitAreas, getSceneVariants } from "./sceneFraming";
+import placement from "./ornament-placement.module.css";
+import { SceneSettings } from "./SceneSettings";
+import { ScenePhotoTools } from "./ScenePhotoTools";
+import { useScenePreferences } from "./useScenePreferences";
+import { SNOW_BUDGET } from "./scenePreferences";
+import surface from "./scene-surface.module.css";
+import effects from "./ornament-effects.module.css";
+import { OrnamentBurst, OrnamentSparkles } from "./ornamentEffects";
+import { OrnamentWishPreview, useOrnamentWishPreview } from "./OrnamentWishPreview";
 
-const ORNAMENTS = [
-  { id: "cranberry", label: "ลูกแก้วแดง", pos: "0% 0%" },
-  { id: "starlight", label: "ดาวทอง", pos: "100% 0%" },
-  { id: "evergreen", label: "แก้วเขียว", pos: "0% 100%" },
-  { id: "bell", label: "กระดิ่ง", pos: "100% 100%" },
-] as const;
+const CONNECTION_LABELS = {
+  connecting: ["กำลังเชื่อมต่อ", "Connecting"],
+  connected: ["เชื่อมต่อแล้ว", "Connected"],
+  offline: ["ออฟไลน์", "Offline"],
+  reconnecting: ["กำลังเชื่อมต่อใหม่", "Reconnecting"],
+  unavailable: ["อัปเดตสดไม่พร้อม", "Realtime unavailable"],
+} as const;
 
-const LANDSCAPE_TREE_BOUNDS: Record<string, NonNullable<FestivalLocation["treeBounds"]>> = {
-  bangkok: [48, 12, 39, 76],
-  phuket: [65, 17, 22, 67],
-  "chiang-rai": [70, 15, 24, 61],
-  "united-kingdom": [68, 15, 24, 67],
-  france: [66, 21, 24, 66],
-  japan: [70, 16, 24, 71],
-  finland: [73, 12, 25, 69],
-  italy: [65, 13, 29, 74],
-  "united-states": [70, 12, 25, 73],
-  australia: [75, 14, 23, 62],
-  singapore: [69, 15, 27, 67],
-};
-
-const PORTRAIT_QUERY = "(max-width: 900px) and (orientation: portrait)";
-const BANGKOK_PORTRAIT_TREE: NonNullable<FestivalLocation["treeBounds"]> = [38, 23, 46, 52];
-
-function subscribeToPortrait(onChange: () => void) {
-  const media = window.matchMedia(PORTRAIT_QUERY);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-
-function getPortraitSnapshot() {
-  return window.matchMedia(PORTRAIT_QUERY).matches;
-}
-
-const getServerPortraitSnapshot = () => false;
-
-const SNOW_SEEDS = Array.from({ length: 36 }, (_, i) => ({
+const SNOW_SEEDS = Array.from({ length: 60 }, (_, i) => ({
   left: `${(i * 29 + 5) % 96}%`,
   size: `${i % 3 === 0 ? 4 : 2.5}px`,
   dur: `${7 + (i % 6) * 1.6}s`,
@@ -58,41 +46,130 @@ const SNOW_SEEDS = Array.from({ length: 36 }, (_, i) => ({
   opacity: i % 3 === 0 ? 0.8 : 0.5,
 }));
 
+type AnchorConfig = { cap: number; images: Record<string, TreeAnchor[]> };
+
 const MIN_ORNAMENT_PX = 28;
 const MAX_ORNAMENT_PX = 52;
 
 export function SceneExperience({
   location,
+  anchorConfig,
+  header,
   initialMode = "scene",
+  sharedWishId,
 }: {
   location: FestivalLocation;
+  anchorConfig: AnchorConfig;
+  header: ReactNode;
   initialMode?: "scene" | "decorate" | "community";
+  sharedWishId?: string;
 }) {
-  const [snowOn, setSnowOn] = useState(true);
+  const shell = useRef<HTMLDivElement>(null);
+  const exitPhotoButton = useRef<HTMLButtonElement>(null);
+  const photoOrigin = useRef<HTMLElement | null>(null);
+  const fullscreenBusy = useRef(false);
+  const [fullscreen, setFullscreen] = useState<"native" | "immersive" | null>(null);
+  const [photo, setPhoto] = useState(false);
+  const controls = useScenePreferences();
 
-  return (
-    <SceneExperienceStage
-      key={location.id}
-      location={location}
-      initialMode={initialMode}
-      snowOn={snowOn}
-      onToggleSnow={() => setSnowOn((v) => !v)}
-    />
-  );
+  const exitPhoto = useCallback(() => {
+    setPhoto(false);
+    window.requestAnimationFrame(() => photoOrigin.current?.focus({ preventScroll: true }));
+  }, []);
+
+  function openPhoto() {
+    photoOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setPhoto(true);
+  }
+
+  useEffect(() => {
+    function synchronizeFullscreen() {
+      const active = document.fullscreenElement === shell.current && shell.current !== null;
+      setFullscreen(previous => active ? "native" : previous === "native" ? null : previous);
+    }
+    document.addEventListener("fullscreenchange", synchronizeFullscreen);
+    return () => document.removeEventListener("fullscreenchange", synchronizeFullscreen);
+  }, []);
+
+  useEffect(() => {
+    if (!photo && !fullscreen) return;
+    if (photo) exitPhotoButton.current?.focus({ preventScroll: true });
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (!photo && fullscreen === "immersive" && document.activeElement?.closest("[data-settings-panel]")) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (photo) {
+        exitPhoto();
+      } else if (fullscreen === "native" && document.fullscreenElement === shell.current) {
+        void document.exitFullscreen().catch(() => {});
+      } else {
+        setFullscreen(null);
+      }
+    }
+    window.addEventListener("keydown", escape, true);
+    return () => window.removeEventListener("keydown", escape, true);
+  }, [exitPhoto, fullscreen, photo]);
+
+  async function toggleFullscreen() {
+    if (!shell.current || fullscreenBusy.current) return;
+    if (fullscreen === "immersive") {
+      setFullscreen(null);
+      return;
+    }
+    const target = shell.current;
+    fullscreenBusy.current = true;
+    try {
+      if (document.fullscreenElement === target) {
+        await document.exitFullscreen();
+      } else if (typeof target.requestFullscreen === "function" && document.fullscreenEnabled !== false) {
+        await target.requestFullscreen();
+      } else {
+        setFullscreen("immersive");
+      }
+    } catch {
+      if (target.isConnected && document.fullscreenElement !== target) setFullscreen("immersive");
+    } finally {
+      fullscreenBusy.current = false;
+    }
+  }
+
+  return <div ref={shell} data-scene-shell data-photo-mode={photo}
+    data-scene-quality={controls.quality} data-scene-paused={controls.hidden || undefined}
+    data-scene-fullscreen={fullscreen ?? undefined}
+    className={surface.shell + " h-dvh overflow-clip bg-[var(--night)] " + (fullscreen === "immersive" ? "fixed inset-0 z-[100]" : "relative")}>
+    <div className="absolute inset-x-0 top-0 z-40" hidden={photo || fullscreen === "immersive"}>{header}</div>
+    <SceneExperienceStage key={location.id} location={location} anchorConfig={anchorConfig} initialMode={initialMode}
+      sharedWishId={sharedWishId} controls={controls} fullscreen={fullscreen} onFullscreen={() => void toggleFullscreen()}
+      photo={photo} onPhoto={openPhoto} />
+    {photo && <ScenePhotoTools scene={shell} locationId={location.id} exitRef={exitPhotoButton} onExit={exitPhoto} />}
+  </div>;
 }
 
 function SceneExperienceStage({
   location,
+  anchorConfig,
   initialMode,
-  snowOn,
-  onToggleSnow,
+  sharedWishId,
+  controls,
+  fullscreen,
+  onFullscreen,
+  photo,
+  onPhoto,
 }: {
   location: FestivalLocation;
+  anchorConfig: AnchorConfig;
   initialMode: "scene" | "decorate" | "community";
-  snowOn: boolean;
-  onToggleSnow: () => void;
+  sharedWishId?: string;
+  controls: ReturnType<typeof useScenePreferences>;
+  fullscreen: "native" | "immersive" | null;
+  onFullscreen: () => void;
+  photo: boolean;
+  onPhoto: () => void;
 }) {
   const branchPoints = getTreeAnchors(location);
+  const { preferences, save, reducedMotion, quality } = controls;
+  const snowCount = reducedMotion ? 0 : SNOW_BUDGET[quality][preferences.snow];
   const occlusionClipId = useId();
   const viewportRef = useRef<HTMLElement | null>(null);
   const drawerTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -102,19 +179,98 @@ function SceneExperienceStage({
   const drawerId = useId();
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [storyHeight, setStoryHeight] = useState(0);
-  const [mode, setMode] = useState<"scene" | "decorate" | "community">(initialMode);
+  const [mode, setMode] = useState<"scene" | "decorate" | "community" | "mine">(initialMode);
   const [drawerOpen, setDrawerOpen] = useState(initialMode !== "scene");
-  const [selectedOrnament, setSelectedOrnament] = useState<string>(ORNAMENTS[0].id);
-  const [selectedAnchor, setSelectedAnchor] = useState<number | null>(null);
-  const [sender, setSender] = useState("");
-  const [text, setText] = useState("");
+  const { draft, update: updateDraft, clear: clearDraft } = useWishDraft(location.id);
+  const { anchorIndex: selectedAnchor, ornamentType: selectedOrnament, senderName: sender, message: text } = draft;
   const [saving, setSaving] = useState(false);
-  const [activeWish, setActiveWish] = useState<TreeOrnament | null>(null);
+  const [activeBranch, setActiveBranch] = useState<number | null>(null);
+  const [readerWish, setReaderWish] = useState<PublicWish>();
+  const [preview, setPreview] = useState<PublicWish | null>(null);
+  const [shareStatus, setShareStatus] = useState("");
   const [notice, setNotice] = useState("");
   const [saveError, setSaveError] = useState("");
-  const attempt = useRef<{ signature: string; idempotencyKey: string } | null>(null);
-  const { growth, wishByAnchor, isOffline, onlineCount, treeError, confirmWish, retryTree } =
-    useCommunityTree(location.id, branchPoints.length);
+  const inFlight = useRef(false);
+  const { growth, branchCounts, hangingWish, levelUp, celebration, preferWish, wishByAnchor: publicByAnchor, isOffline, onlineCount, treeError, confirmWish, retryTree, readerSignal, unreadBranches, markBranchRead, connection, pendingCount, queueLimited, rejectedDraft, dismissRejectedDraft } =
+    useCommunityTree(location.id, anchorConfig.cap);
+  const tooltipId = useId();
+  const hover = useOrnamentWishPreview(!photo && !controls.hidden && mode !== "decorate" && activeBranch === null);
+  const updateReaderPreview = useCallback((wish: PublicWish | null) => {
+    setPreview(wish);
+    if (wish) preferWish(wish);
+  }, [preferWish]);
+
+  const openWish = useCallback((wish: PublicWish, locate: boolean) => {
+    if (wish.anchor_index < 0 || wish.anchor_index >= anchorConfig.cap) return;
+    setShareStatus("");
+    setReaderWish(wish);
+    setPreview(locate ? wish : null);
+    setActiveBranch(wish.anchor_index);
+    markBranchRead(wish.anchor_index);
+    if (locate) {
+      setMode("scene");
+      setDrawerOpen(false);
+    }
+  }, [anchorConfig.cap, markBranchRead]);
+
+  const wishByAnchor = useMemo(() => {
+    if (photo) return new Map([...publicByAnchor].filter(([, wish]) => Boolean(wish.source)));
+    if (!preview && !hangingWish) return publicByAnchor;
+    const ornaments = new Map(publicByAnchor);
+    for (const wish of [hangingWish, preview]) {
+      if (!wish) continue;
+      ornaments.set(wish.anchor_index, {
+        id: wish.id, anchor: wish.anchor_index, ornament: wish.ornament_type,
+        text: wish.message, sender: wish.sender_name ?? undefined, source: wish,
+      });
+    }
+    return ornaments;
+  }, [hangingWish, photo, preview, publicByAnchor]);
+  const hoveredAnchor = hover.target ? Number(hover.target.dataset.treeAnchor) : -1;
+  const hoveredWish = wishByAnchor.get(hoveredAnchor);
+  const tooltipWish = hoveredWish?.id === publicByAnchor.get(hoveredAnchor)?.id ? hoveredWish?.source : undefined;
+  const liveActivity = !photo && !controls.hidden && connection === "connected" ? celebration : null;
+  const latestWish = liveActivity?.wishes.length === 1 ? liveActivity.wishes[0] : undefined;
+  const latestOrnament = getOrnamentVariant(latestWish?.ornament_type);
+  const latestColor = latestOrnament?.color ? ORNAMENT_COLORS[latestOrnament.color] : undefined;
+
+  useEffect(() => {
+    if (sharedWishId === undefined) return;
+    const abort = new AbortController();
+    const query = new URLSearchParams({ view: "wish", id: sharedWishId, locationId: location.id });
+    async function openSharedWish() {
+      setShareStatus("กำลังเปิดคำอวยพร · Opening wish");
+      try {
+        const response = await fetch("/api/wishes?" + query, { cache: "no-store", signal: abort.signal });
+        if (!response.ok) throw new Error();
+        const { wish }: { wish: PublicWish } = await response.json();
+        if (!abort.signal.aborted) openWish(wish, true);
+      } catch {
+        if (!abort.signal.aborted) setShareStatus("คำอวยพรนี้ไม่พร้อมใช้งาน · Wish unavailable");
+      }
+    }
+    queueMicrotask(() => { if (!abort.signal.aborted) void openSharedWish(); });
+    return () => abort.abort();
+  }, [location.id, openWish, sharedWishId]);
+
+  function dismissReader() {
+    setReaderWish(undefined);
+    setActiveBranch(null);
+    setPreview(null);
+    if (activeBranch !== null) {
+      const anchor = activeBranch;
+      window.requestAnimationFrame(() => {
+        const target = viewportRef.current?.querySelector<HTMLButtonElement>('[data-tree-anchor="' + anchor + '"]');
+        (target ?? drawerTriggerRef.current)?.focus({ preventScroll: true });
+      });
+    }
+  }
+
+  function recoverDraft(wish: QueuedWishPayload) {
+    updateDraft({ senderName: wish.senderName ?? "", message: wish.message, anchorIndex: wish.anchorIndex, ornamentType: wish.ornamentType });
+    setSaveError("");
+    setMode("decorate");
+  }
 
   useLayoutEffect(() => {
     const el = viewportRef.current;
@@ -154,162 +310,151 @@ function SceneExperienceStage({
   }, [notice]);
 
   useEffect(() => {
-    if (activeWish || !drawerOpen) return;
+    if (activeBranch !== null || !drawerOpen) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
       setDrawerOpen(false);
       drawerTriggerRef.current?.focus();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeWish, drawerOpen]);
+  }, [activeBranch, drawerOpen]);
 
   useEffect(() => {
     if (drawerOpen) drawerCloseRef.current?.focus({ preventScroll: true });
   }, [drawerOpen]);
 
-  const prefersPortrait = useSyncExternalStore(subscribeToPortrait, getPortraitSnapshot, getServerPortraitSnapshot);
-  const portraitImage = prefersPortrait ? location.portraitImage : null;
-  const sceneImage = portraitImage ?? location.sceneImage ?? "/assets/scenes/bangkok.webp";
-  const treeBounds = portraitImage
-    ? BANGKOK_PORTRAIT_TREE
-    : location.treeBounds ?? LANDSCAPE_TREE_BOUNDS[location.id] ?? LANDSCAPE_TREE_BOUNDS.bangkok;
+  const variants = useMemo(() => getSceneVariants(location), [location]);
+  const rendering = useMemo(() => frameSmartCover(variants, viewport), [variants, viewport]);
+  const variant = rendering?.variant;
+  const frame = rendering?.frame;
+  const sceneImage = variant?.image ?? "";
+  const aspect = variant?.aspect ?? 1;
+  const treeBounds = variant?.treeBounds ?? variants[0]?.treeBounds ?? [0, 0, 0, 0];
   const [treeLeft, treeTop, treeWidth, treeHeight] = treeBounds;
-  const anchors = branchPoints.map(([x, y]) => [
-    treeLeft + x * treeWidth,
-    treeTop + y * treeHeight,
-  ]);
-  const aspect = portraitImage ? 860 / 1290
-    : location.treeBounds ? 1
-    : location.id === "bangkok" ? 1585 / 992
-    : 16 / 9;
-  const frame = viewport.width && viewport.height
-    ? frameScene(viewport, aspect, treeBounds, mode === "decorate")
-    : null;
-  const anchorHitAreas = frame ? getAnchorHitAreas(anchors, frame) : [];
+  const anchors = useMemo(() => [
+    ...(variant?.anchors ?? branchPoints),
+    ...(anchorConfig.images[sceneImage] ?? []),
+  ].slice(0, anchorConfig.cap).map(([x, y]) => [treeLeft + x * treeWidth, treeTop + y * treeHeight]),
+  [variant, branchPoints, anchorConfig, sceneImage, treeLeft, treeTop, treeWidth, treeHeight]);
+  const unlocked = Math.min(growth?.capacity ?? TREE_ANCHOR_COUNT, anchors.length);
+  const usableSelection = selectedAnchor !== null && selectedAnchor < unlocked;
+  const lockedOccupied = anchors.filter((_, index) => index >= unlocked && publicByAnchor.has(index)).length;
+  const interactive = useMemo(() => anchors.flatMap((point, index) =>
+    (!photo && mode === "decorate" && index < unlocked) || wishByAnchor.has(index) ? [{ point, index }] : []),
+  [anchors, mode, photo, unlocked, wishByAnchor]);
+  const anchorHitAreas = useMemo(() => {
+    if (!frame || photo) return new Map<number, string | undefined>();
+    const clips = getAnchorHitAreas(interactive.map(({ point }) => point), frame);
+    return new Map(interactive.map(({ index }, order) => [index, clips[order]]));
+  }, [frame, interactive, photo]);
   const imageSizes = frame ? `${Math.ceil(frame.width)}px` : "100vw";
-  const sidebarWidth = frame ? Math.floor(Math.min(336, frame.treeLeft - 40, viewport.width - 32)) : 0;
+  const sidebarWidth = rendering && frame ? Math.floor(Math.min(336, rendering.protectedTree.x - 32, viewport.width - 32)) : 0;
   const compact = viewport.width < 768 || viewport.height < 440 || sidebarWidth < 240;
   const compactSideWidth = viewport.width > viewport.height && sidebarWidth >= 240 ? sidebarWidth : undefined;
-  const lowestAnchor = Math.max(...anchors.map(([, y]) => y));
+  const lowestAnchor = Math.max(...anchors.filter((_, index) => index < unlocked || wishByAnchor.has(index)).map(([, y]) => y));
   const anchorBottom = frame ? frame.y + (lowestAnchor / 100) * frame.height + ANCHOR_TARGET_SIZE / 2 : 0;
   const sheetSpace = viewport.height - anchorBottom - 16;
   const compactLimit = compactSideWidth
     ? viewport.height * 0.55
     : Math.min(viewport.height * 0.48, Math.max(120, sheetSpace));
   const compactMaxHeight = mode === "scene"
-    ? Math.min(compactLimit, Math.max(80, viewport.height - storyHeight - 136))
+    ? Math.min(compactLimit, Math.max(80, viewport.height - storyHeight - 160))
     : compactLimit;
-  const compactStoryBottom = drawerOpen ? `calc(${compactMaxHeight + 24}px + env(safe-area-inset-bottom))` : undefined;
+  const compactStoryBottom = drawerOpen ? `calc(${compactMaxHeight + 48}px + env(safe-area-inset-bottom))` : undefined;
 
-  const ornamentWidthPct = Math.max(3.6, Math.min(7.2, treeWidth * (portraitImage ? 0.145 : 0.105)));
-  const effectiveOrnamentWidthPct = frame
-    ? (Math.min(MAX_ORNAMENT_PX, Math.max(MIN_ORNAMENT_PX, (ornamentWidthPct / 100) * frame.width)) / frame.width) * 100
-    : ornamentWidthPct;
+  const ornamentWidthPct = Math.max(3.6, Math.min(7.2, treeWidth * (variant?.kind === "portrait" ? 0.145 : 0.105)));
+  const ornamentWidths = useMemo(() => {
+    if (!frame) return anchors.map(() => MIN_ORNAMENT_PX);
+    const preferred = Math.min(MAX_ORNAMENT_PX, Math.max(MIN_ORNAMENT_PX, (ornamentWidthPct / 100) * frame.width));
+    return anchors.map(([x, y], index) => {
+      const nearest = interactive.reduce((distance, { point: [otherX, otherY], index: otherIndex }) => otherIndex === index ? distance :
+        Math.min(distance, Math.hypot((x - otherX) * frame.width / 100, (y - otherY) * frame.height / 100)), Infinity);
+      return Math.min(preferred, Math.max(11, nearest * .88));
+    });
+  }, [anchors, frame, interactive, ornamentWidthPct]);
   const growthLevel = growth?.level ?? 1;
-  const growthStage = TREE_GROWTH_STAGES[growthLevel];
-  const growthPct = growth && growth.capacity > 0
-    ? Math.min(100, Math.round((growth.occupiedAnchors / growth.capacity) * 100))
-    : 0;
-  const isTreeFull = Boolean(growth && growth.capacity > 0 && growth.occupiedAnchors >= growth.capacity);
   const occludedAnchors = anchors
     .map(([x, y], index) => {
-      const hasOrnament = (mode === "decorate" && selectedAnchor === index) || wishByAnchor.has(index);
+      const hasOrnament = (!photo && mode === "decorate" && usableSelection && selectedAnchor === index) || wishByAnchor.has(index);
       return hasOrnament ? { index, x, y } : null;
     })
     .filter((entry): entry is { index: number; x: number; y: number } => entry !== null);
 
   const selectedWish = selectedAnchor === null ? undefined : wishByAnchor.get(selectedAnchor);
 
+  function chooseBranch(index: number) {
+    hover.close();
+    const wish = wishByAnchor.get(index);
+    if (mode === "decorate" && index < unlocked) {
+      updateDraft({ anchorIndex: index });
+      setSaveError("");
+      setDrawerOpen(true);
+    } else if (wish) {
+      markBranchRead(index);
+      setReaderWish(wish.source);
+      setPreview(wish.source ?? null);
+      setActiveBranch(index);
+    }
+  }
+
   async function handleHang(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = text.trim();
-    if (selectedAnchor === null || !trimmed || saving) return;
+    if (selectedAnchor === null || !usableSelection || !trimmed || inFlight.current) return;
 
+    inFlight.current = true;
     setSaving(true);
     setSaveError("");
-    const draft = {
-      locationId: location.id,
-      anchorIndex: selectedAnchor,
-      ornamentType: selectedOrnament,
-      senderName: sender.trim() || null,
-      message: trimmed,
-    };
-
-    const signature = JSON.stringify(draft);
-    if (attempt.current?.signature !== signature) {
-      if (attempt.current) removeQueuedWish(attempt.current.idempotencyKey);
-      attempt.current = {
-        signature,
-        idempotencyKey: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
-      };
-    }
-
-    const payload = { ...draft, idempotencyKey: attempt.current.idempotencyKey };
-    const queued = enqueueWishOutbox(payload);
     try {
-      if (navigator.onLine) {
-        const result = await sendWish(payload);
-        if (!result.wish) {
-          if (result.rejected) {
-            removeQueuedWish(payload.idempotencyKey);
-            attempt.current = null;
-          }
-          setSaveError(result.error ?? "บันทึกคำอวยพรไม่สำเร็จ ลองใหม่อีกครั้ง");
-          return;
-        }
-        confirmWish(result.wish);
-        setNotice("แขวนคำอวยพรบนต้นไม้แล้ว");
-      } else if (queued) {
-        setNotice("เก็บคำอวยพรไว้แล้ว จะส่งเมื่อกลับมาออนไลน์");
-      } else {
-        setSaveError("เก็บคำอวยพรในเครื่องไม่สำเร็จ ลองอีกครั้งเมื่อออนไลน์");
+      const result = await submitWish({
+        locationId: location.id,
+        anchorIndex: selectedAnchor,
+        ornamentType: selectedOrnament,
+        senderName: sender.trim() || null,
+        message: trimmed,
+        draftRevision: draft.revision,
+      });
+      if (result.state === "failed") {
+        setSaveError(result.error ?? "ส่งคำอวยพรไม่สำเร็จ · Submission failed");
         return;
       }
-
-      attempt.current = null;
-      setText("");
-      setSender("");
-      setSelectedAnchor(null);
+      if (result.state === "sent") {
+        clearDraft(draft.revision);
+        confirmWish(result.wish);
+        setNotice("แขวนคำอวยพรแล้ว · Wish submitted");
+      } else if (result.state === "rate_limited") {
+        setNotice("ส่งถี่เกินไป รอส่งใหม่ · Rate limited");
+      } else {
+        setNotice("คำอวยพรรอส่ง · Submission pending");
+      }
       setMode("scene");
-    } catch {
-      setSaveError("ยืนยันการแขวนไม่ได้ ลองใหม่อีกครั้ง");
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   }
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[var(--night)]">
+    <div className="absolute inset-0 overflow-clip bg-[var(--night)]">
       {/* Main 2D/2.5D Photorealistic Stage */}
       <section
         ref={viewportRef}
         data-scene-viewport
+        onPointerDown={hover.close}
         aria-label={`ฉาก ${location.nameTh}`}
-        className="absolute inset-0 overflow-hidden [container-type:size]"
+        className="absolute inset-0 overflow-hidden bg-gradient-to-b from-[#254b75] via-[#283d3c] to-[#392f2c] [container-type:size]"
       >
-        {frame?.needsFill && (
-          <Image
-            src={sceneImage}
-            alt=""
-            aria-hidden="true"
-            fill
-            sizes="320px"
-            className="pointer-events-none scale-110 object-cover opacity-40 blur-3xl"
-          />
-        )}
-        <div
+        {frame && <div
           data-scene-frame
+          data-scene-fit={rendering.coverage >= 0.9999 ? "cover" : "protected-fallback"}
+          data-scene-variant={variant?.kind}
           className="absolute"
-          style={frame ? {
-            left: frame.x, top: frame.y, width: frame.width, height: frame.height,
-          } : {
-            left: "50%", top: "50%", translate: "-50% -50%",
-            width: `min(100cqw, ${aspect * 100}cqh)`, aspectRatio: aspect,
-          }}
+          style={{ left: frame.x, top: frame.y, width: frame.width, height: frame.height }}
         >
           <Image
             src={sceneImage}
+            data-photo-background
             alt={`ต้นคริสต์มาสในฉาก ${location.nameTh}`}
             fill
             sizes={imageSizes}
@@ -319,40 +464,41 @@ function SceneExperienceStage({
           />
 
           {/* Progressive Community Tree Growth lights & L6 celebration (aligned to treeBounds) */}
-          <TreeGrowthOverlay level={growthLevel} treeBounds={treeBounds} />
+          <TreeGrowthOverlay level={growthLevel} treeBounds={treeBounds} quality={quality} lights={preferences.lights} sparkles={preferences.sparkles} />
 
           {/* Visual ornaments layer (proportional to tree size, hanging from branch anchors) */}
           <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             {anchors.map(([x, y], index) => {
               const wish = wishByAnchor.get(index);
-              const isSelected = mode === "decorate" && selectedAnchor === index;
+              const isSelected = !photo && mode === "decorate" && usableSelection && selectedAnchor === index;
               const ornamentId = isSelected ? selectedOrnament : wish?.ornament;
-              const ornamentMeta = ORNAMENTS.find((o) => o.id === ornamentId);
-              if (!ornamentMeta) return null;
+              const ornamentMeta = getOrnamentVariant(ornamentId);
+              if (!ornamentMeta || !ornamentId) return null;
+              const confirmed = !photo && !isSelected && Boolean(hangingWish && wish?.id === hangingWish.id);
+              const publicOrnament = !isSelected && Boolean(wish?.source && (confirmed || publicByAnchor.get(index)?.id === wish.id));
+              const [hookX, hookY] = ornamentMeta.attachment.map(percent => percent + "%");
 
               return (
                 <div
-                  key={`ornament-${index}`}
+                  key={"ornament-" + index + (confirmed ? "-" + hangingWish?.id : "")}
+                  data-ornament-display={ornamentId}
+                  data-ornament-branch={index}
+                  data-photo-public={photo && wish?.source ? "true" : undefined}
+                  data-hanging-confirmed={confirmed || undefined}
                   style={{
                     left: `${x}%`,
                     top: `${y}%`,
-                    width: `${ornamentWidthPct}%`,
-                    minWidth: `${MIN_ORNAMENT_PX}px`,
-                    maxWidth: `${MAX_ORNAMENT_PX}px`,
+                    width: ornamentWidths[index],
+                    transform: "translate(-" + hookX + ", -" + hookY + ")",
                   }}
-                  className="absolute -translate-x-1/2 -translate-y-[22%] aspect-square"
+                  className={placement.ornament + (isSelected ? " " + placement.preview : "") + (confirmed ? " " + placement.confirmed : "")}
                 >
-                  <span className="absolute left-1/2 top-0 h-2.5 w-px -translate-x-1/2 -translate-y-1 bg-[var(--action)]/75" />
-                  <span
-                    style={{
-                      backgroundImage: "url(/assets/ui/ornaments.webp)",
-                      backgroundSize: "200% 200%",
-                      backgroundPosition: ornamentMeta.pos,
-                    }}
-                    className={`block h-full w-full drop-shadow-[0_4px_7px_rgba(0,0,0,0.68)] transition-transform duration-200 ${
-                      isSelected ? "scale-110 brightness-110" : ""
-                    }`}
-                  />
+                  <span data-photo-hanger className={placement.hanger} style={{ left: hookX, top: hookY }} />
+                  {publicOrnament && preferences.sparkles && <OrnamentSparkles anchor={index} quality={quality} reducedMotion={reducedMotion} />}
+                  {confirmed && <span className={placement.sparkle} />}
+                  <div data-photo-art className={placement.artwork} style={{ transformOrigin: hookX + " " + hookY }}>
+                    <OrnamentArt value={ornamentId} />
+                  </div>
                 </div>
               );
             })}
@@ -366,8 +512,9 @@ function SceneExperienceStage({
                   <clipPath id={occlusionClipId} clipPathUnits="objectBoundingBox">
                     {occludedAnchors.map(({ index, x, y }) => {
                       const cx = x / 100;
-                      const cy = Math.max(0, y / 100 - effectiveOrnamentWidthPct * 0.0012 * aspect);
-                      const rx = (effectiveOrnamentWidthPct / 100) * 0.44;
+                      const proportionalWidth = frame.width > 0 ? ornamentWidths[index] / frame.width : 0;
+                      const cy = Math.max(0, y / 100 - proportionalWidth * 0.12 * aspect);
+                      const rx = proportionalWidth * 0.44;
                       const ry = rx * 0.42 * aspect;
                       return (
                         <ellipse
@@ -400,19 +547,47 @@ function SceneExperienceStage({
             </>
           )}
 
+          {preferences.sparkles && liveActivity && anchors[liveActivity.anchor] && (
+            <span key={liveActivity.key} data-ornament-burst={liveActivity.anchor} className="pointer-events-none absolute size-11 -translate-x-1/2 -translate-y-1/2"
+              style={{ left: anchors[liveActivity.anchor][0] + "%", top: anchors[liveActivity.anchor][1] + "%" }}>
+              <OrnamentBurst quality={quality} reducedMotion={reducedMotion} />
+            </span>
+          )}
+
+          {!photo && levelUp && mode !== "decorate" && <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+            {anchors.slice(levelUp.fromCapacity, levelUp.toCapacity).map(([x, y], offset) => (
+              <span key={levelUp.fromCapacity + offset} data-branch-unlocked="true"
+                className="absolute size-10 -translate-x-1/2 -translate-y-1/2"
+                style={{ left: x + "%", top: y + "%" }}>
+                <span className={placement.unlocked} />
+              </span>
+            ))}
+          </div>}
+
           {/* Interactive branch anchors (accessible hit targets & decorate-mode selectors) */}
-          <div className="pointer-events-none absolute inset-0">
-            {anchors.map(([x, y], index) => {
+          {!photo && <div className="pointer-events-none absolute inset-0">
+            {interactive.map(({ point: [x, y], index }) => {
               const wish = wishByAnchor.get(index);
-              const isSelected = mode === "decorate" && selectedAnchor === index;
-              const visible = mode === "decorate" || Boolean(wish);
-              if (!visible) return null;
+              const locked = index >= unlocked;
+              const isSelected = mode === "decorate" && !locked && selectedAnchor === index;
+              const newlyUnlocked = levelUp && index >= levelUp.fromCapacity && index < levelUp.toCapacity;
+              const count = branchCounts ? branchCounts[index] ?? 0 : null;
+              const branchSummary = count !== null ? (count ? count + " คำอวยพร · " + count + " wishes" : "กิ่งว่าง · Empty branch") :
+                wish ? "มีคำอวยพร · Occupied" : "กิ่งว่าง · Empty branch";
+              const action = mode === "decorate" && !locked ? "เลือกกิ่งที่ " : "อ่านคำอวยพร กิ่งที่ ";
+              const lockedLabel = locked ? " · ล็อกการแขวน อ่านได้ · Read only" : "";
 
               return (
                 <button
                   key={index}
                   ref={index === 0 ? firstAnchorRef : undefined}
                   data-tree-anchor={index}
+                  data-branch-state={locked ? "locked-occupied" : isSelected ? "preview" : wish || count ? "occupied" : "empty"}
+                  data-branch-unlocked={newlyUnlocked ? "true" : undefined}
+                  aria-pressed={mode === "decorate" && !locked ? isSelected : undefined}
+                  aria-describedby={tooltipWish && hoveredAnchor === index ? tooltipId : undefined}
+                  title={wish?.source && mode !== "decorate" ? undefined : "กิ่ง " + (index + 1) + " · " + branchSummary + lockedLabel}
+                  data-previewed-ornament={preview?.anchor_index === index ? preview.id : undefined}
                   type="button"
                   disabled={mode === "decorate" && saving}
                   style={{
@@ -421,47 +596,50 @@ function SceneExperienceStage({
                     width: ANCHOR_TARGET_SIZE,
                     height: ANCHOR_TARGET_SIZE,
                   }}
-                  aria-label={
-                    mode === "decorate"
-                      ? `เลือกกิ่งที่ ${index + 1}`
-                      : `อ่านคำอวยพร กิ่งที่ ${index + 1}`
-                  }
-                  onClick={() => {
-                    if (mode === "decorate") {
-                      setSelectedAnchor(index);
-                      setDrawerOpen(true);
-                    } else if (wish) {
-                      setActiveWish(wish);
-                    }
+                  aria-label={action + (index + 1) + " · " + branchSummary + lockedLabel + (unreadBranches.has(index) ? " · มีคำอวยพรใหม่" : "")}
+                  onClick={() => chooseBranch(index)}
+                  onPointerEnter={event => {
+                    if (wish?.source && event.pointerType === "mouse" && event.buttons === 0) hover.open(event.currentTarget, 175);
                   }}
+                  onPointerLeave={event => hover.leave(event.currentTarget)}
+                  onFocus={event => { if (wish?.source && event.currentTarget.matches(":focus-visible")) hover.open(event.currentTarget); }}
+                  onBlur={event => hover.leave(event.currentTarget)}
                   className="group absolute -translate-x-1/2 -translate-y-1/2"
                 >
                   <span
                     aria-hidden="true"
                     className="pointer-events-auto absolute inset-0 rounded-full"
-                    style={{ clipPath: anchorHitAreas[index] }}
+                    style={{ clipPath: anchorHitAreas.get(index) }}
                   />
-                  {mode === "decorate" && (
+                  {newlyUnlocked && <span key={"unlock-" + levelUp.level} aria-hidden="true" className={placement.unlocked} />}
+                  {locked && mode === "decorate" && <LockKeyhole aria-hidden="true" className="pointer-events-none absolute bottom-1 right-1 size-3.5 rounded bg-[var(--night)] p-0.5 text-[var(--action)]" />}
+                  {preview?.anchor_index === index && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full border-2 border-[var(--action)] shadow-[0_0_18px_var(--action)]" />}
+                  {unreadBranches.has(index) && (
+                    <span className="pointer-events-none absolute right-1 top-1 size-3 rounded-full border border-[var(--night)] bg-[var(--action)]" aria-hidden="true" />
+                  )}
+                  {mode === "decorate" && !locked && (
                     <span
-                      className={`pointer-events-none absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border transition group-focus-visible:outline-2 ${
+                      style={{ width: Math.max(8, Math.min(16, ornamentWidths[index] * .65)), height: Math.max(8, Math.min(16, ornamentWidths[index] * .65)) }}
+                      className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border transition group-focus-visible:outline-2 ${
                         isSelected
                           ? "border-[var(--action-ink)] bg-[var(--action)] shadow-[0_0_16px_#f2c572]"
-                          : "border-[var(--action-hover)] bg-[#10251fcc]"
+                          : wish || count ? "border-[var(--action-hover)] bg-[var(--action)]/40" : "border-dashed border-white/80 bg-[#10251faa]"
                       }`}
                     />
                   )}
                 </button>
               );
             })}
-          </div>
-        </div>
+          </div>}
+        </div>}
 
         {/* Snow atmosphere */}
-        {snowOn && (
+        {snowCount > 0 && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            {SNOW_SEEDS.map((s, idx) => (
+            {SNOW_SEEDS.slice(0, snowCount).map((s, idx) => (
               <span
                 key={idx}
+                data-photo-effect="snow"
                 className="snow-particle"
                 style={
                   {
@@ -478,87 +656,13 @@ function SceneExperienceStage({
           </div>
         )}
 
-        {/* Scrim */}
-        <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#081512cc] via-transparent to-[#08151255]"
-          aria-hidden="true"
-        />
-
-        {/* Single-row top controls */}
-        <div
-          className="absolute inset-x-3 top-[4.25rem] z-20 flex items-center justify-between gap-2 sm:inset-x-5 sm:top-[4.5rem]"
-        >
-          <div className="flex items-center gap-2">
-            {mode === "decorate" ? (
-              <button
-                type="button"
-                onClick={() => setMode("scene")}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--action)]/60 bg-[var(--night)]/90 px-4 text-sm font-bold text-[var(--action)] backdrop-blur-md hover:bg-[var(--raised)]"
-              >
-                ← กลับฉากเต็ม
-              </button>
-            ) : (
-              <Link
-                href="/locations"
-                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--night)]/90 px-4 text-sm font-semibold text-[var(--text)] backdrop-blur-md hover:border-[var(--action)]"
-              >
-                <span className="text-xs text-[var(--action)]" aria-hidden="true">
-                  ●
-                </span>
-                <span>{location.nameTh}</span>
-              </Link>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {growth && (
-              <span
-                data-growth-badge="true"
-                className={`hidden min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold backdrop-blur-md sm:inline-flex ${
-                  growth.level === 6
-                    ? "border-[var(--action)] bg-[var(--night)]/95 text-[var(--action)] shadow-[0_0_14px_rgba(242,197,114,0.3)]"
-                    : "border-[var(--border)] bg-[var(--night)]/90 text-[var(--text)]"
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[var(--action)]" aria-hidden="true" />
-                <span>
-                  ระดับ {growth.level}/6 · {growth.totalHangs} คำอวยพร
-                </span>
-              </span>
-            )}
-            {isOffline ? (
-              <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--night)]/90 px-3 text-xs font-semibold text-[var(--muted)] backdrop-blur-md">
-                <WifiOff className="h-3.5 w-3.5 text-[var(--error)]" aria-hidden="true" />
-                ออฟไลน์
-              </span>
-            ) : (
-              <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--night)]/90 px-3 text-xs font-semibold text-[var(--success)] backdrop-blur-md">
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                Online {onlineCount} คน
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={onToggleSnow}
-              aria-pressed={snowOn}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold backdrop-blur-md transition ${
-                snowOn
-                  ? "border-[var(--action)]/70 bg-[var(--night)]/90 text-[var(--action)]"
-                  : "border-[var(--border)] bg-[var(--night)]/85 text-[var(--muted)]"
-              }`}
-            >
-              <Snowflake className="h-4 w-4" aria-hidden="true" />
-              <span>หิมะ</span>
-            </button>
-          </div>
-        </div>
-
         {/* Story overlay in scene mode */}
         {mode === "scene" && (
           <div
+            hidden={photo}
             ref={storyRef}
             data-scene-story
-            className={`pointer-events-none absolute left-4 z-10 max-w-[calc(100%-2rem)] sm:left-10 sm:max-w-md ${compact ? "bottom-[calc(env(safe-area-inset-bottom)+4.75rem)]" : "bottom-10"}`}
+            className={`pointer-events-none absolute left-4 z-10 max-w-[calc(100%-2rem)] sm:left-10 sm:max-w-md ${compact ? "bottom-[calc(env(safe-area-inset-bottom)+6.25rem)]" : "bottom-16"}`}
             style={compact && drawerOpen ? { bottom: compactStoryBottom } : undefined}
           >
             <p className="mb-1 text-sm font-medium text-[var(--action-hover)]">
@@ -566,13 +670,13 @@ function SceneExperienceStage({
             </p>
             <h2
               lang="en"
-              className={`font-display font-bold leading-[0.88] text-[var(--text)] drop-shadow-[0_4px_24px_rgba(8,21,18,0.85)] ${compact && viewport.height < 540 ? "text-3xl" : "text-5xl sm:text-7xl"}`}
+              className={`font-display font-bold leading-[0.95] [overflow-wrap:anywhere] text-[var(--text)] drop-shadow-[0_4px_24px_rgba(8,21,18,0.85)] ${compact && viewport.height < 540 ? "text-3xl" : "text-5xl sm:text-7xl"}`}
             >
               Christmas
               <br />
               in {location.nameEn}
             </h2>
-            <p className={`mt-3 hidden text-sm text-[var(--text)]/90 ${compact && viewport.height < 540 ? "" : "sm:block"}`}>
+            <p className="mt-2 text-sm leading-snug text-[var(--text)]/90 sm:mt-3">
               ฝากคำอวยพรบนกิ่งไม้ในคืนคริสต์มาส
             </p>
             <div className="pointer-events-auto mt-4 flex flex-wrap gap-2.5">
@@ -598,26 +702,82 @@ function SceneExperienceStage({
         )}
       </section>
 
+      {/* Single-row top controls */}
+      <div
+        data-scene-controls
+        hidden={photo}
+        className="pointer-events-none absolute inset-x-3 top-[4.25rem] z-[35] flex items-center justify-between gap-2 sm:inset-x-5 sm:top-[4.5rem] [&_a]:pointer-events-auto [&_button]:pointer-events-auto"
+      >
+        <div className="flex items-center gap-2">
+          {mode === "decorate" ? (
+            <button
+              type="button"
+              onClick={() => setMode("scene")}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--action)]/60 bg-[var(--night)]/90 px-4 text-sm font-bold text-[var(--action)] backdrop-blur-md hover:bg-[var(--raised)]"
+            >
+              ← กลับฉากเต็ม
+            </button>
+          ) : (
+            <Link
+              href="/locations"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--night)]/90 px-4 text-sm font-semibold text-[var(--text)] backdrop-blur-md hover:border-[var(--action)]"
+            >
+              <span className="text-xs text-[var(--action)]" aria-hidden="true">
+                ●
+              </span>
+              <span>{location.nameTh}</span>
+            </Link>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {growth && (
+            <span
+              data-growth-badge="true"
+              className={`hidden min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold backdrop-blur-md sm:inline-flex ${
+                growth.level === 6
+                  ? "border-[var(--action)] bg-[var(--night)]/95 text-[var(--action)] shadow-[0_0_14px_rgba(242,197,114,0.3)]"
+                  : "border-[var(--border)] bg-[var(--night)]/90 text-[var(--text)]"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[var(--action)]" aria-hidden="true" />
+              <span>
+                ระดับ {growth.level}/6 · {growth.totalHangs} คำอวยพร
+              </span>
+            </span>
+          )}
+          <span title={CONNECTION_LABELS[connection][1]} aria-label={CONNECTION_LABELS[connection].join(" · ")}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--night)]/90 px-2.5 text-xs text-[var(--muted)]">
+            {connection === "connected" ? <Users size={15} aria-hidden="true" /> : <WifiOff size={15} aria-hidden="true" />}
+            <span>{CONNECTION_LABELS[connection][0]}{onlineCount !== null ? ` · ${onlineCount} เบราว์เซอร์` : ""}</span>
+          </span>
+          <SceneSettings preferences={preferences} quality={quality} onSave={save} fullscreen={fullscreen}
+            onFullscreen={onFullscreen} onPhoto={onPhoto} suspended={photo} />
+        </div>
+      </div>
+
       <button
         ref={drawerTriggerRef}
+        hidden={photo}
         type="button"
         onClick={() => setDrawerOpen(true)}
         aria-expanded={drawerOpen}
         aria-controls={drawerId}
         aria-label="กางแผงกิจกรรม"
         tabIndex={drawerOpen ? -1 : 0}
-        className={`absolute z-30 inline-flex h-11 items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--panel)]/85 text-[var(--action)] shadow-lg backdrop-blur-sm hover:bg-[var(--raised)] motion-safe:transition-opacity ${
+        className={`absolute z-30 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--panel)]/85 text-[var(--action)] shadow-lg backdrop-blur-sm hover:bg-[var(--raised)] motion-safe:transition-opacity ${
           compact
-            ? "bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-3 rounded-full px-3 text-xs font-bold"
-            : "left-0 top-1/2 w-11 -translate-y-1/2 rounded-r-xl border-l-0"
+            ? `bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-3 rounded-full text-xs font-bold ${mode === "decorate" ? "h-12 px-5" : "h-11 px-3"}`
+            : `left-0 top-1/2 -translate-y-1/2 rounded-r-xl border-l-0 ${mode === "decorate" ? "h-14 w-[64px]" : "size-11"}`
         } ${drawerOpen ? "pointer-events-none opacity-0" : ""}`}
       >
-        <ChevronRight className="h-5 w-5" aria-hidden="true" />
+        <ChevronRight size={mode === "decorate" ? 24 : 20} aria-hidden="true" />
         {compact && <span>กิจกรรม</span>}
       </button>
       <aside
         id={drawerId}
         data-scene-drawer={compact ? "compact" : "sidebar"}
+        hidden={photo}
         aria-label="แผงกิจกรรม"
         aria-hidden={!drawerOpen}
         inert={!drawerOpen}
@@ -661,51 +821,24 @@ function SceneExperienceStage({
               drawerTriggerRef.current?.focus({ preventScroll: true });
             }}
             aria-label="พับแผงกิจกรรม"
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--action)] hover:bg-[var(--raised)]"
+            className={`flex shrink-0 items-center justify-center rounded-lg text-[var(--action)] hover:bg-[var(--raised)] ${
+              mode === "decorate" ? "h-[52px] w-[72px] border border-[var(--action)]/40 bg-[var(--raised)]" : "size-11"
+            }`}
           >
-            {compact ? <X className="h-5 w-5" aria-hidden="true" /> : <ChevronLeft className="h-5 w-5" aria-hidden="true" />}
+            {compact ? <X size={mode === "decorate" ? 25 : 20} aria-hidden="true" /> : <ChevronLeft size={mode === "decorate" ? 25 : 20} aria-hidden="true" />}
           </button>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-4">
-          {growth && (
-            <div
-              data-growth-panel="true"
-              className="mb-3 rounded-xl border border-[var(--border)] bg-[var(--raised)]/90 p-3"
-            >
-              <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                <span className="inline-flex items-center gap-1.5 text-[var(--action)]">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  ต้นไม้ระดับ {growth.level}/6
-                </span>
-                <span className="text-[var(--muted)]">
-                  {growth.occupiedAnchors}/{growth.capacity} กิ่ง · {growth.totalHangs} คำอวยพร
-                </span>
-              </div>
-              <p className="mt-1 text-xs font-medium text-[var(--text)]">{growthStage.title}</p>
-              <div
-                className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--night)]"
-                role="progressbar"
-                aria-label="ความคืบหน้าการเติบโตของต้นคริสต์มาส"
-                aria-valuenow={growthPct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <div
-                  className="h-full rounded-full bg-[var(--action)] transition-all duration-500"
-                  style={{ width: `${growthPct}%` }}
-                />
-              </div>
-            </div>
-          )}
+          {growth && <TreeProgress growth={growth} lockedOccupied={lockedOccupied} />}
 
-          <div className="mb-4 grid grid-cols-2 border-b border-[var(--border)]">
+          <div className="mb-4 grid grid-cols-3 border-b border-[var(--border)]">
             <button
               type="button"
-              onClick={() => setMode("decorate")}
-              aria-pressed={mode !== "community"}
+              onClick={() => { setPreview(null); setMode("decorate"); }}
+              aria-pressed={mode === "decorate" || mode === "scene"}
               className={`min-h-11 border-b-2 text-sm font-bold transition ${
-                mode !== "community"
+                mode === "decorate" || mode === "scene"
                   ? "border-[var(--action)] text-[var(--action)]"
                   : "border-transparent text-[var(--muted)]"
               }`}
@@ -714,7 +847,7 @@ function SceneExperienceStage({
             </button>
             <button
               type="button"
-              onClick={() => setMode("community")}
+              onClick={() => { setPreview(null); setMode("community"); }}
               aria-pressed={mode === "community"}
               className={`min-h-11 border-b-2 text-sm font-bold transition ${
                 mode === "community"
@@ -722,14 +855,21 @@ function SceneExperienceStage({
                   : "border-transparent text-[var(--muted)]"
               }`}
             >
-              คำอวยพร{growth ? ` (${growth.totalHangs})` : ""}
+              คำอวยพร{growth ? " (" + growth.totalHangs + ")" : ""}
+            </button>
+            <button type="button" onClick={() => { setPreview(null); setMode("mine"); }} aria-pressed={mode === "mine"}
+              className={"min-h-11 border-b-2 px-1 text-sm font-bold " + (mode === "mine" ? "border-[var(--action)] text-[var(--action)]" : "border-transparent text-[var(--muted)]")}>
+              ของฉัน <span className="sr-only">· My Wishes</span>
             </button>
           </div>
 
-          {mode === "community" ? (
+          {mode === "mine" ? (
+            <MyWishes locationId={location.id} revision={readerSignal.revision} onOpen={openWish} onRecover={recoverDraft} onChange={retryTree} />
+          ) : mode === "community" ? (
             <div className="flex flex-1 flex-col gap-3">
               <h3 className="text-lg font-bold">คำอวยพรใน{location.nameTh}</h3>
-              <CommunityWishes key={location.id} locationId={location.id} />
+              <WishActivity locationId={location.id} signal={readerSignal} connection={connection} offline={isOffline} onOpen={wish => openWish(wish, true)} />
+              <CommunityWishes key={location.id} locationId={location.id} readerSignal={readerSignal} onPreview={updateReaderPreview} />
               <Link href="/locations" className="text-sm text-[var(--action)]">เลือกพื้นที่อื่น</Link>
               <button
                 type="button"
@@ -742,52 +882,43 @@ function SceneExperienceStage({
           ) : (
             <form onSubmit={handleHang} className="flex flex-col gap-3">
               <h3 className="text-lg font-bold">ประดับต้นไม้</h3>
+              {pendingCount > 0 && <p className="text-xs text-[var(--muted)]">{pendingCount} คำอวยพรรอส่ง · Pending{queueLimited ? " · ถึงขีดจำกัดการส่ง / Rate limited" : ""}</p>}
+              {rejectedDraft && (
+                <button type="button" className="min-h-11 self-start text-left text-sm text-[var(--action)] underline"
+                  onClick={() => {
+                    recoverDraft(rejectedDraft);
+                    dismissRejectedDraft();
+                  }}>
+                  เปิดคำอวยพรที่ส่งไม่สำเร็จเพื่อแก้ไข
+                </button>
+              )}
               {treeError && !isOffline && (
                 <p className="text-sm text-[var(--error)]" role="status">
                   {treeError}{" "}
                   <button type="button" onClick={retryTree} className="underline">โหลดต้นไม้อีกครั้ง</button>
                 </p>
               )}
-              <div className="grid grid-cols-2 gap-2">
-                {ORNAMENTS.map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    disabled={saving}
-                    onClick={() => setSelectedOrnament(o.id)}
-                    aria-pressed={selectedOrnament === o.id}
-                    className={`flex flex-col items-center gap-1 rounded-xl border p-2 text-xs font-semibold transition ${
-                      selectedOrnament === o.id
-                        ? "border-[var(--action)] bg-[#2b4b3c] text-[var(--action)]"
-                        : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        backgroundImage: "url(/assets/ui/ornaments.webp)",
-                        backgroundSize: "200% 200%",
-                        backgroundPosition: o.pos,
-                      }}
-                      className="h-12 w-12"
-                    />
-                    <span>{o.label}</span>
-                  </button>
-                ))}
-              </div>
+              <label className="grid gap-1 text-xs font-semibold">
+                เลือกกิ่งจากรายการ · Choose a branch
+                <select aria-label="เลือกกิ่งจากรายการ · Choose a branch" value={usableSelection ? selectedAnchor ?? "" : ""}
+                  onChange={event => { if (event.target.value) chooseBranch(Number(event.target.value)); }}
+                  disabled={saving} className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-2 text-sm font-normal">
+                  <option value="">เลือกกิ่ง · Select a branch</option>
+                  {interactive.map(({ index }) => <option key={index} value={index}>
+                    {index + 1}{index >= unlocked ? " · ล็อก อ่านได้ · Read only" : ""}{(branchCounts?.[index] ?? 0) > 0 ? " · " + branchCounts?.[index] + " คำอวยพร" : ""}
+                  </option>)}
+                </select>
+              </label>
+              <OrnamentPicker value={selectedOrnament} disabled={saving} onChange={ornamentType => updateDraft({ ornamentType })} />
 
               <p className="text-xs font-semibold text-[var(--action-hover)]">
                 {selectedAnchor === null
-                  ? `แตะจุดแขวนบนกิ่งไม้ในภาพ (${anchors.length} จุด)`
-                  : `เลือกกิ่งที่ ${selectedAnchor + 1} แล้ว`}
+                  ? `แตะจุดแขวนบนกิ่งไม้ในภาพ (${unlocked} จุด) · Tap an unlocked branch`
+                  : !usableSelection ? "กิ่งในร่างยังล็อกอยู่ เลือกกิ่งอื่นเพื่อแขวน · Choose an unlocked branch"
+                  : `ตัวอย่างที่กิ่ง ${selectedAnchor + 1} · Branch preview${branchCounts ? " · " + (branchCounts[selectedAnchor] ?? 0) + " คำอวยพร" : ""}`}
               </p>
-              {isTreeFull && (
-                <p className="rounded-lg border border-[var(--action)]/40 bg-[var(--night)]/75 px-3 py-2 text-xs leading-relaxed text-[var(--muted)]">
-                  กิ่งบนต้นไม้เต็ม 100% แล้ว แต่ยังแขวนเพิ่มได้ทุกกิ่ง ของที่คุณแขวนจะแสดงทันที และคำอวยพรทั้งหมดอ่านย้อนหลังได้ในชุมชนคำอวยพร
-                </p>
-              )}
               {selectedWish && (
-                <button type="button" onClick={() => setActiveWish(selectedWish)} className="min-h-10 self-start text-sm text-[var(--action)] underline">
+                <button type="button" onClick={() => { if (selectedAnchor !== null) markBranchRead(selectedAnchor); setReaderWish(selectedWish.source); setActiveBranch(selectedAnchor); }} className="min-h-11 self-start text-sm text-[var(--action)] underline">
                   อ่านคำอวยพรที่กิ่งนี้
                 </button>
               )}
@@ -801,7 +932,7 @@ function SceneExperienceStage({
                   disabled={saving}
                   maxLength={40}
                   value={sender}
-                  onChange={(e) => setSender(e.target.value)}
+                  onChange={(e) => updateDraft({ senderName: e.target.value })}
                   placeholder="ใส่ชื่อของคุณ หรือเว้นว่างไว้"
                   className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal text-[var(--text)]"
                 />
@@ -818,7 +949,7 @@ function SceneExperienceStage({
                   maxLength={140}
                   required
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={(e) => updateDraft({ message: e.target.value })}
                   placeholder="เขียนคำอวยพรของคุณ…"
                   className="rounded-xl border border-[var(--border)] bg-[var(--night)] p-3 text-sm font-normal text-[var(--text)]"
                 />
@@ -827,54 +958,68 @@ function SceneExperienceStage({
               {saveError && <p role="alert" className="text-sm text-[var(--error)]">{saveError}</p>}
               <button
                 type="submit"
-                disabled={saving || selectedAnchor === null || !text.trim()}
+                disabled={saving || !usableSelection || !text.trim()}
                 className="min-h-12 w-full rounded-xl bg-[var(--action)] font-bold text-[var(--action-ink)] transition hover:bg-[var(--action-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {saving ? "กำลังแขวน…" : saveError ? "ลองแขวนอีกครั้ง" : "แขวนคำอวยพร"}
+                {saving ? "กำลังแขวน… · Submitting" : saveError ? "ลองแขวนอีกครั้ง" : "แขวนคำอวยพร"}
               </button>
+              {draft.revision && <button type="button" disabled={saving} onClick={() => { clearDraft(draft.revision); setSaveError(""); }}
+                className="min-h-11 self-start text-xs text-[var(--muted)] underline">ล้างร่าง · Clear draft</button>}
             </form>
           )}
         </div>
       </aside>
 
       {/* Wish reader modal */}
-      {activeWish && (
+      {!photo && activeBranch !== null && (
         <ModalDialog
           aria-labelledby="wish-modal-title"
-          onDismiss={() => setActiveWish(null)}
+          onDismiss={dismissReader}
           className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-2xl backdrop:bg-black/70"
           dismissOnBackdrop
         >
           <div className="flex items-center justify-between">
             <h3 id="wish-modal-title" className="text-lg font-bold text-[var(--text)]">
-              คำอวยพร
+              คำอวยพรบนกิ่งที่ {activeBranch + 1}
             </h3>
             <button
               type="button"
-              onClick={() => setActiveWish(null)}
+              onClick={dismissReader}
               aria-label="ปิด"
               className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--raised)]"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
-          {activeWish.sender && (
-            <p className="mt-2 text-sm font-semibold text-[var(--action)]">
-              จาก {activeWish.sender}
-            </p>
-          )}
-          <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed text-[var(--text)]">
-            {activeWish.text}
-          </p>
+          <CommunityWishes key={activeBranch} locationId={location.id} anchorIndex={activeBranch} readerSignal={readerSignal} initialWish={readerWish} onPreview={updateReaderPreview} />
         </ModalDialog>
       )}
 
-      {notice && (
+      {!photo && shareStatus && <p role="status" className="fixed bottom-4 left-1/2 z-50 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl bg-[var(--panel)] px-4 py-3 text-sm">{shareStatus}</p>}
+      {tooltipWish && hover.target && <OrnamentWishPreview id={tooltipId} wish={tooltipWish}
+        count={branchCounts?.[hoveredAnchor] ?? 1} anchor={hover.target} />}
+      {liveActivity && <div key={liveActivity.key} role="status" data-wish-celebration={liveActivity.wishes.length}
+        data-with-level-up={Boolean(levelUp) || undefined}
+        className={effects.notice + " flex items-center gap-2 rounded-xl border border-[#edc57b80] bg-[#101c2cf5] px-3 py-2 text-sm text-[#fff4de] shadow-xl"}>
+        {latestWish && <span className="size-7 shrink-0"><OrnamentArt value={latestWish.ornament_type} /></span>}
+        <p className="min-w-0 break-words">{latestWish
+          ? <><strong>{latestWish.sender_name || "ไม่ระบุชื่อ · Anonymous"}</strong> {latestOrnament ? `เพิ่งแขวน${latestOrnament.shape.th}${latestColor ? "สี" + latestColor.th : ""}` : "เพิ่งประดับต้นคริสต์มาส"}</>
+          : `${liveActivity.wishes.length} คำอวยพรใหม่บนต้นคริสต์มาส · ${liveActivity.wishes.length} new wishes`}</p>
+      </div>}
+      {!photo && levelUp && <p role="status" data-level-up={levelUp.level}
+        className={"pointer-events-none fixed left-1/2 top-24 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl border border-[var(--action)] bg-[var(--panel)] px-4 py-2 text-center text-sm text-[var(--text)] shadow-xl " + placement.growthToast}>
+        <strong>{levelUp.level === 6 ? "ดาวยอดต้นไม้เปล่งประกายเต็มที่ · Max level reached!" :
+          "ต้นไม้เติบโตถึงระดับ " + levelUp.level + " · Tree Level " + levelUp.level}</strong>
+        {levelUp.toCapacity > levelUp.fromCapacity && <span className="block text-xs">
+          ปลดล็อก {levelUp.toCapacity - levelUp.fromCapacity} กิ่ง · {levelUp.toCapacity - levelUp.fromCapacity} new branches unlocked
+        </span>}
+      </p>}
+      {!photo && (notice || hangingWish) && (
         <p
           role="status"
           className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] shadow-xl"
         >
-          {notice}
+          {notice || "แขวนคำอวยพรแล้ว · Wish submitted"}
         </p>
       )}
     </div>

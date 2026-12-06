@@ -1,23 +1,55 @@
 "use client";
 
 import { useEffect } from "react";
-import { FIREWORK_ASCENT_MS, FIREWORK_AUDIO_EVENT, FIREWORK_CUE_INTERVAL_MS } from "./fireworkTiming";
+import { beginFireworkShow, playFireworkBurst, preloadFireworkBurst, wakeFireworkAudio } from "./fireworkAudio";
+import { FIREWORK_ASCENT_MS, FIREWORK_CUE_INTERVAL_MS } from "./fireworkTiming";
 
-export function useFireworksAudio(startedAt: number | null) {
+export function useFireworksAudio(startedAt: number | null, durationMs: number) {
   useEffect(() => {
     if (startedAt === null) return;
-    let lastCue = -1;
+    const end = startedAt + durationMs;
+    if (Date.now() >= end) return;
 
-    const timer = window.setInterval(() => {
-      if (document.hidden) return;
-      const elapsed = Date.now() - startedAt - FIREWORK_ASCENT_MS;
-      if (elapsed < 0) return;
-      const cue = Math.floor(elapsed / FIREWORK_CUE_INTERVAL_MS);
-      if (cue === lastCue || elapsed % FIREWORK_CUE_INTERVAL_MS > 100) return;
-      lastCue = cue;
-      window.dispatchEvent(new Event(FIREWORK_AUDIO_EVENT));
-    }, 45);
+    const endShow = beginFireworkShow();
+    wakeFireworkAudio();
+    preloadFireworkBurst();
+    const bursts = new Set<AudioBufferSourceNode>();
+    let closed = false;
+    let timer = 0;
 
-    return () => window.clearInterval(timer);
-  }, [startedAt]);
+    function finish() {
+      if (closed) return;
+      closed = true;
+      window.clearTimeout(timer);
+      for (const burst of bursts) burst.stop();
+      bursts.clear();
+      endShow();
+    }
+
+    const first = startedAt + FIREWORK_ASCENT_MS;
+
+    function schedule() {
+      if (closed) return;
+      const cue = first + Math.max(0, Math.ceil((Date.now() - first) / FIREWORK_CUE_INTERVAL_MS)) * FIREWORK_CUE_INTERVAL_MS;
+      const next = Math.min(cue, end);
+      timer = window.setTimeout(() => {
+        const now = Date.now();
+        if (now >= end) {
+          finish();
+          return;
+        }
+        if (now - cue < 110 && cue < end) {
+          const burst = playFireworkBurst();
+          if (burst) {
+            bursts.add(burst);
+            burst.onended = () => bursts.delete(burst);
+          }
+        }
+        timer = window.setTimeout(schedule, Math.max(1, cue + 1 - Date.now()));
+      }, Math.max(0, next - Date.now()));
+    }
+
+    schedule();
+    return finish;
+  }, [startedAt, durationMs]);
 }

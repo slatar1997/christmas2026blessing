@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { LetterReader } from "@/features/letters/LetterReader";
-import { ATTACHMENTS_BUCKET, getSupabaseAdmin } from "@/lib/server/supabase";
+import { getSupabaseAdmin } from "@/lib/server/supabase";
+
+import { LETTER_COLUMNS } from "@/features/letters/letterAppearance";
+import { signLetterPhotos } from "@/lib/server/signLetterPhotos";
 
 export const dynamic = "force-dynamic";
 
@@ -25,22 +28,14 @@ export default async function LetterTokenPage({
 
   const { data: letter } = await supabase
     .from("letters")
-    .select(
-      "paper_style, envelope_style, sender_name, recipient_name, message, photo_path"
-    )
+    .select(LETTER_COLUMNS)
     .eq("share_token", token)
     .neq("visibility", "gift_only")
     .maybeSingle();
 
   if (!letter) notFound();
 
-  let photoUrl: string | null = null;
-  if (letter.photo_path) {
-    const { data: signed } = await supabase.storage
-      .from(ATTACHMENTS_BUCKET)
-      .createSignedUrl(letter.photo_path, 600);
-    photoUrl = signed?.signedUrl ?? null;
-  }
+  const photoUrls = await signLetterPhotos(supabase, letter.photo_path, letter.second_photo_path);
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--night)]">
@@ -52,7 +47,9 @@ export default async function LetterTokenPage({
           senderName={letter.sender_name}
           recipientName={letter.recipient_name}
           message={letter.message}
-          photoUrl={photoUrl}
+          photoUrls={photoUrls}
+          sticker={letter.sticker}
+          songUrl={letter.song_url}
         />
       </main>
     </div>

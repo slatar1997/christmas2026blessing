@@ -1,15 +1,29 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
-import { DoubleSide, type Group } from "three";
+import { AdditiveBlending, DoubleSide, PerspectiveCamera, Shape, type Group } from "three";
 import { ActivityCanvas } from "@/features/graphics/ActivityCanvas";
 import { SnowParticles } from "./SnowParticles";
 import { createEvergreenGeometry } from "./evergreenGeometry";
-import { BASE_PROFILE, GLASS_FRAGMENT, GLASS_UNIFORMS, GLASS_VERTEX, SHADOW_FRAGMENT, SHADOW_VERTEX } from "./globeMaterials";
+import { Doll, Gingerbread, Heart, HolidayFigure, Reindeer, Snowman } from "./WinterFigurines";
+import { BASE_PROFILE, GLASS_FRAGMENT, GLASS_UNIFORMS, GLASS_VERTEX, SHADOW_FRAGMENT, SHADOW_VERTEX, WINDOW_GLOW_FRAGMENT, applyWoodGrain } from "./globeMaterials";
 import type { GlobeObject, GlobeObjectId } from "./globeLayout";
 
-const BASE_COLORS = { bronze: "#806144", wood: "#815035", gold: "#ba8740" };
+const BASE_COLORS = { bronze: "#55301e", wood: "#825032", gold: "#ba8740" };
+const star = new Shape();
+for (let point = 0; point < 10; point++) {
+  const angle = Math.PI / 2 + point * Math.PI / 5;
+  const radius = point % 2 ? 0.033 : 0.079;
+  if (point === 0) star.moveTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+  else star.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+}
+star.closePath();
+const gable = new Shape();
+gable.moveTo(-0.282, 0.423);
+gable.lineTo(0.282, 0.423);
+gable.lineTo(0, 0.628);
+gable.closePath();
 
 function Evergreen() {
   const geometry = useMemo(() => createEvergreenGeometry(), []);
@@ -24,8 +38,8 @@ function Evergreen() {
       <mesh geometry={geometry}>
         <meshStandardMaterial vertexColors roughness={0.82} side={DoubleSide} />
       </mesh>
-      <mesh position={[0, 1.04, 0]} scale={[1, 1.22, 0.52]}>
-        <octahedronGeometry args={[0.079]} />
+      <mesh position={[0, 1.02, 0]}>
+        <extrudeGeometry args={[star, { depth: 0.018, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1 }]} />
         <meshStandardMaterial color="#ffdb80" emissive="#da8c35" emissiveIntensity={0.38} metalness={0.5} roughness={0.24} />
       </mesh>
       {Array.from({ length: 18 }, (_, i) => {
@@ -47,10 +61,14 @@ function Evergreen() {
 function Figurine({ id }: { id: GlobeObjectId }) {
   if (id === "tree") return <Evergreen />;
   if (id === "cabin") return (
-    <group>
+    <group rotation-y={-0.23}>
       <mesh position={[0, 0.22, 0]}>
         <boxGeometry args={[0.54, 0.44, 0.47]} />
         <meshStandardMaterial color="#77492f" roughness={0.82} />
+      </mesh>
+      <mesh position={[0, 0, -0.235]}>
+        <extrudeGeometry args={[gable, { depth: 0.47, bevelEnabled: false }]} />
+        <meshStandardMaterial color="#9a5430" roughness={0.83} />
       </mesh>
       {[0.08, 0.15, 0.22, 0.29, 0.36, 0.43].map((y, i) => (
         <mesh key={y} position={[0, y, 0]}>
@@ -68,12 +86,33 @@ function Figurine({ id }: { id: GlobeObjectId }) {
             <boxGeometry args={[0.402, 0.027, 0.6]} />
             <meshStandardMaterial color="#e6edf2" roughness={0.79} />
           </mesh>
+          {[-0.29, 0.29].map((z) => (
+            <mesh key={z} position={[0, 0.025, z]}>
+              <boxGeometry args={[0.405, 0.026, 0.036]} />
+              <meshStandardMaterial color="#f2ead5" />
+            </mesh>
+          ))}
         </group>
       ))}
       <mesh position={[-0.14, 0.6, -0.11]}>
         <boxGeometry args={[0.077, 0.22, 0.084]} />
         <meshStandardMaterial color="#66514b" roughness={0.86} />
       </mesh>
+      <mesh position={[-0.14, 0.716, -0.11]}>
+        <boxGeometry args={[0.104, 0.035, 0.104]} />
+        <meshStandardMaterial color="#dfefff" />
+      </mesh>
+      <mesh position={[0, 0.505, 0.241]}>
+        <boxGeometry args={[0.079, 0.075, 0.014]} />
+        <meshStandardMaterial color="#ffce79" emissive="#ff9f38" emissiveIntensity={0.78} />
+      </mesh>
+      {[-0.145, 0.145].map((x) => (
+        <mesh key={x} position={[x, 0.269, 0.27]} renderOrder={1}>
+          <planeGeometry args={[0.37, 0.35]} />
+          <shaderMaterial vertexShader={SHADOW_VERTEX} fragmentShader={WINDOW_GLOW_FRAGMENT}
+            transparent depthWrite={false} blending={AdditiveBlending} />
+        </mesh>
+      ))}
       {[0.24, -0.24].map((z) => (
         <group key={z} position={[0, 0.274, z]}>
           {[-0.145, 0.145].map((x) => (
@@ -96,51 +135,37 @@ function Figurine({ id }: { id: GlobeObjectId }) {
         <boxGeometry args={[0.094, 0.208, 0.025]} />
         <meshStandardMaterial color="#472c24" roughness={0.85} />
       </mesh>
-    </group>
-  );
-  if (id === "reindeer") return (
-    <group>
-      <mesh position={[0, 0.39, 0]} scale={[0.31, 0.17, 0.15]}>
-        <sphereGeometry args={[1, 16, 12]} /><meshStandardMaterial color="#9d6444" />
+      <mesh position={[0, 0.155, 0.272]}>
+        <torusGeometry args={[0.029, 0.009, 8, 20]} />
+        <meshStandardMaterial color="#315542" roughness={0.83} />
       </mesh>
-      <mesh position={[0.24, 0.56, 0]} scale={[0.15, 0.2, 0.12]}>
-        <sphereGeometry args={[1, 16, 12]} /><meshStandardMaterial color="#b77c52" />
+      <mesh position={[0, 0.135, 0.281]}>
+        <sphereGeometry args={[0.011, 10, 8]} />
+        <meshStandardMaterial color="#a3343a" />
       </mesh>
-      <mesh position={[0.37, 0.55, 0]}>
-        <sphereGeometry args={[0.05, 10, 8]} /><meshStandardMaterial color="#e76072" />
+      <mesh position={[0, 0.026, 0.279]}>
+        <boxGeometry args={[0.16, 0.045, 0.095]} />
+        <meshStandardMaterial color="#a29c88" />
       </mesh>
-      {[-0.17, 0.17].flatMap((x) => [-0.09, 0.09].map((z) =>
-        <mesh key={`${x}:${z}`} position={[x, 0.16, z]}>
-          <cylinderGeometry args={[0.032, 0.022, 0.31, 8]} /><meshStandardMaterial color="#694330" />
-        </mesh>
-      ))}
-      {[-0.08, 0.08].map((z) => (
-        <group key={z} position={[0.24, 0.78, z]}>
-          <mesh rotation={[z * 5, 0, 0.2]}>
-            <cylinderGeometry args={[0.018, 0.025, 0.24, 6]} /><meshStandardMaterial color="#ecd1a4" />
-          </mesh>
-          <mesh position={[-0.045, 0.02, 0]} rotation={[0, 0, 0.67]}>
-            <cylinderGeometry args={[0.012, 0.018, 0.135, 6]} /><meshStandardMaterial color="#ecd1a4" />
-          </mesh>
+      {[-0.28, 0.28].map((x) => (
+        <group key={x} position={[x, 0.265, -0.025]} rotation-y={Math.sign(x) * Math.PI / 2}>
+          <mesh><boxGeometry args={[0.136, 0.141, 0.016]} /><meshStandardMaterial color="#472c24" /></mesh>
+          <mesh position={[0, 0, 0.01]}><boxGeometry args={[0.094, 0.104, 0.008]} /><meshStandardMaterial color="#ffd58d" emissive="#e88525" emissiveIntensity={0.52} /></mesh>
+          <mesh position={[0, 0, 0.018]}><boxGeometry args={[0.012, 0.112, 0.02]} /><meshStandardMaterial color="#b78153" /></mesh>
         </group>
       ))}
     </group>
   );
-  return (
-    <group>
-      {[[-0.23, 0.62], [0, 1], [0.23, 0.62]].map(([x, height]) => (
-        <group key={x} position={[x, 0, 0]}>
-          <mesh position={[0, 0.085, 0]}>
-            <boxGeometry args={[0.23, 0.17, 0.23]} /><meshStandardMaterial color="#e4cb9a" />
-          </mesh>
-          <mesh position={[0, height * 0.55, 0]}>
-            <cylinderGeometry args={[0.018, 0.135, height * 0.88, 8]} />
-            <meshStandardMaterial color="#efdab4" roughness={0.67} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
+  switch (id) {
+    case "reindeer": return <Reindeer />;
+    case "snowman": return <Snowman />;
+    case "heart": return <Heart />;
+    case "boy": return <Doll girl={false} />;
+    case "girl": return <Doll girl />;
+    case "gnome": return <HolidayFigure santa={false} />;
+    case "santa": return <HolidayFigure santa />;
+    case "gingerbread": return <Gingerbread />;
+  }
 }
 
 function GlobeTurntable({ children, angleRef, dragAngle, spinning, reduced }: {
@@ -158,28 +183,46 @@ function GlobeTurntable({ children, angleRef, dragAngle, spinning, reduced }: {
   return <group ref={group} rotation-y={dragAngle === null ? undefined : dragAngle * Math.PI / 180}>{children}</group>;
 }
 
-export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spinning, shake, reduced }: {
+function GlobeCamera({ pitch, zoom }: { pitch: number; zoom: number }) {
+  const camera = useThree((state) => state.camera);
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    const angle = pitch * Math.PI / 180;
+    camera.position.set(0, 4.45 * Math.sin(angle), 4.45 * Math.cos(angle));
+    camera.lookAt(0, 0.02, 0);
+    if (camera instanceof PerspectiveCamera) {
+      camera.setFocalLength(camera.getFilmHeight() * zoom / (2 * Math.tan(35 * Math.PI / 360)));
+    }
+    invalidate();
+  }, [camera, invalidate, pitch, zoom]);
+  return null;
+}
+
+export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spinning, pitch, zoom, shake, reduced, snowColor }: {
   objects: GlobeObject[];
   base: keyof typeof BASE_COLORS;
   angleRef: RefObject<number>;
   dragAngle: number | null;
   spinning: boolean;
+  pitch: number;
+  zoom: number;
   shake: number;
   reduced: boolean;
+  snowColor: string;
 }) {
   return (
     <ActivityCanvas
       className="pointer-events-none"
       style={{ position: "absolute", inset: 0 }}
-      camera={{ position: [0, 0.35, 4.6], fov: 37 }}
-      gl={{ alpha: false, antialias: true }}
+      camera={{ position: [0, 0.48, 4.42], fov: 35 }}
+      gl={{ alpha: true, antialias: true }}
       frameloop={reduced && !spinning ? "demand" : "always"}
     >
-      <color attach="background" args={["#10282b"]} />
-      <hemisphereLight args={["#c6e5fb", "#463128", 1.5]} />
-      <directionalLight position={[-4, 3, 4]} color="#ffdfb7" intensity={2.75} />
-      <directionalLight position={[3, 2, -4]} color="#a8ddff" intensity={2.2} />
-      <mesh position={[0, -0.976, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.65, 1.12, 1]}>
+      <GlobeCamera pitch={pitch} zoom={zoom} />
+      <hemisphereLight args={["#cfe7ff", "#3c2829", 1.75]} />
+      <directionalLight position={[-4, 4, 4]} color="#ffe0bc" intensity={3.0} />
+      <directionalLight position={[3, 2, -4]} color="#9ecbff" intensity={2.8} />
+      <mesh position={[0, -0.91, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.65, 1.12, 1]}>
         <circleGeometry args={[1, 48]} />
         <shaderMaterial transparent depthWrite={false} vertexShader={SHADOW_VERTEX} fragmentShader={SHADOW_FRAGMENT} />
       </mesh>
@@ -195,13 +238,13 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
                 <circleGeometry args={[0.24, 24]} />
                 <shaderMaterial transparent depthWrite={false} vertexShader={SHADOW_VERTEX} fragmentShader={SHADOW_FRAGMENT} />
               </mesh>
-              <group position={[0, 0.035, 0]} scale={objects.length > 1 ? 0.76 : 1}>
+              <group position={[0, 0.035, 0]} scale={Math.hypot(x, z) > 0.45 ? 0.76 : 0.88}>
                 <Figurine id={id} />
               </group>
             </group>
           ))}
         </GlobeTurntable>
-        <SnowParticles shake={shake} reduced={reduced} />
+        <SnowParticles shake={shake} reduced={reduced} color={snowColor} angleRef={angleRef} pitch={pitch} />
         <mesh renderOrder={2}>
           <sphereGeometry args={[1.1, 48, 32]} />
           <shaderMaterial
@@ -211,9 +254,11 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
             fragmentShader={GLASS_FRAGMENT}
           />
         </mesh>
+        <group scale={[1, 0.82, 1]} position={[0, -0.128, 0]}>
         <mesh>
           <latheGeometry args={[BASE_PROFILE, 64]} />
-          <meshStandardMaterial color={BASE_COLORS[base]} metalness={base === "wood" ? 0.06 : 0.64} roughness={base === "wood" ? 0.58 : 0.31} />
+          <meshStandardMaterial color={BASE_COLORS[base]} metalness={base === "gold" ? 0.62 : 0.12}
+            roughness={base === "gold" ? 0.28 : 0.49} onBeforeCompile={base === "gold" ? undefined : applyWoodGrain} />
         </mesh>
         {([[-1.083, 0.989, 0.021], [-1.032, 0.946, 0.009], [-0.792, 0.874, 0.012], [-0.713, 0.87, 0.018]] as const).map(([y, radius, thickness]) => (
           <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -221,6 +266,7 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
             <meshStandardMaterial color="#dabe89" metalness={0.69} roughness={0.31} />
           </mesh>
         ))}
+        </group>
       </group>
     </ActivityCanvas>
   );

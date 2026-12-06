@@ -2,10 +2,12 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { AdditiveBlending, BufferAttribute, Color, type BufferGeometry, type PointsMaterial } from "three";
+import { BufferAttribute, Color, type BufferGeometry, type ShaderMaterial } from "three";
 import { ActivityCanvas } from "@/features/graphics/ActivityCanvas";
 
 import { FIREWORK_ASCENT_MS, FIREWORK_CUE_INTERVAL_MS } from "./fireworkTiming";
+import { TextFirework } from "./TextFirework";
+import type { FireworkTextCue } from "./fireworkTextCues";
 
 const ASCENT = FIREWORK_ASCENT_MS / 1000;
 const PARTICLES = 64;
@@ -19,12 +21,13 @@ function noise(seed: number) {
   return value - Math.floor(value);
 }
 
-function Sparks({ startedAt, accent }: { startedAt: number; accent?: string }) {
+function Sparks({ startedAt, accent, overScene }: { startedAt: number; accent?: string; overScene?: boolean }) {
   const buffers = useMemo(() => {
     const count = PARTICLES * TRAIL * SLOTS;
     return {
       position: new BufferAttribute(new Float32Array(count * 3), 3),
       color: new BufferAttribute(new Float32Array(count * 3), 3),
+      strength: new BufferAttribute(new Float32Array(count), 1),
       palette: [accent ?? COLORS[0], ...COLORS.slice(1)].map((value) => new Color(value)),
     };
   }, [accent]);
@@ -33,7 +36,8 @@ function Sparks({ startedAt, accent }: { startedAt: number; accent?: string }) {
   const smokeStyles = useMemo(() => new Float32Array(SLOTS * 7 * 2), []);
   const mesh = useRef<BufferGeometry>(null);
   const smoke = useRef<BufferGeometry>(null);
-  const appearance = useRef<PointsMaterial>(null);
+  const appearance = useRef<ShaderMaterial>(null);
+  const uniforms = useMemo(() => ({ pointSize: { value: 3 } }), []);
   const quality = useRef({ level: 1, average: 0.016, window: 0, cooldown: 0 });
   useFrame(({ viewport, gl }, dt) => {
     const q = quality.current;
@@ -48,7 +52,7 @@ function Sparks({ startedAt, accent }: { startedAt: number; accent?: string }) {
     }
     const particles = [26, 44, PARTICLES][q.level];
     const trails = [3, 4, TRAIL][q.level];
-    if (appearance.current) appearance.current.size = [0.039, 0.046, 0.054][q.level];
+    if (appearance.current) appearance.current.uniforms.pointSize.value = [4.4, 5, 5.6][q.level] * gl.getPixelRatio();
     const mist = smoke.current;
     const mistPositions = mist?.getAttribute("position");
     const mistStyles = mist?.getAttribute("style");
@@ -57,12 +61,13 @@ function Sparks({ startedAt, accent }: { startedAt: number; accent?: string }) {
     if (!geometry) return;
     const position = geometry.getAttribute("position");
     const colors = geometry.getAttribute("color");
+    const strengths = geometry.getAttribute("strength");
     const elapsed = Math.max(0, (Date.now() - startedAt) / 1000);
     const latest = Math.floor(elapsed / PERIOD);
     let offset = 0;
     for (let i = Math.max(0, latest - SLOTS + 1); i <= latest; i++) {
       const age = elapsed - i * PERIOD;
-      const peak = 0.21 + noise(i + 11) * 0.52;
+      const peak = overScene ? 0.66 + noise(i + 11) * 0.16 : 0.21 + noise(i + 11) * 0.52;
       const center = (noise(i + 5) - 0.5) * viewport.width * 0.71;
       const ring = i % 3 === 1;
       const smokeAge = age - ASCENT;
@@ -86,15 +91,16 @@ function Sparks({ startedAt, accent }: { startedAt: number; accent?: string }) {
           if (t < 0 || (j > 0 && t < ASCENT) || t > 2.65) continue;
           const burstAge = Math.max(0, t - ASCENT);
           const fade = Math.max(0, 1 - burstAge / 2);
-          const distance = viewport.height * 0.34 * (1 - Math.exp(-burstAge * 1.75)) * speed;
+          const distance = viewport.height * (overScene ? 0.24 : 0.34) * (1 - Math.exp(-burstAge * 1.75)) * speed;
           const launch = Math.min(1, t / ASCENT);
           const x = center + Math.cos(heading) * planar * distance;
           const y = viewport.height * (-0.51 + peak * (1 - (1 - launch) ** 2))
             + Math.sin(heading) * planar * distance * (ring ? 0.48 : 1)
             - viewport.height * burstAge ** 2 * 0.036;
           position.setXYZ(offset, x, y, (ring ? Math.sin(heading) * 0.55 : polar) * distance);
-          const glow = fade ** 1.3 * (1 - k / trails) * (t < ASCENT ? 1 : 1.4);
-          colors.setXYZ(offset++, color.r * glow, color.g * glow, color.b * glow);
+          const glow = fade ** 0.95 * (1 - k / trails) * (t < ASCENT ? 1 : 1.4);
+          colors.setXYZ(offset, color.r, color.g, color.b);
+          strengths.setX(offset++, Math.min(glow, 1));
         }
       }
     }
@@ -106,6 +112,7 @@ function Sparks({ startedAt, accent }: { startedAt: number; accent?: string }) {
     geometry.setDrawRange(0, offset);
     position.needsUpdate = true;
     colors.needsUpdate = true;
+    strengths.needsUpdate = true;
   });
   return (
     <>
@@ -113,8 +120,23 @@ function Sparks({ startedAt, accent }: { startedAt: number; accent?: string }) {
       <bufferGeometry ref={mesh}>
         <primitive object={buffers.position} attach="attributes-position" />
         <primitive object={buffers.color} attach="attributes-color" />
+        <primitive object={buffers.strength} attach="attributes-strength" />
       </bufferGeometry>
-      <pointsMaterial ref={appearance} vertexColors size={0.046} transparent blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+      <shaderMaterial ref={appearance} uniforms={uniforms} vertexColors transparent depthWrite={false} toneMapped={false}
+        vertexShader={`uniform float pointSize; attribute float strength; varying float power; varying vec3 tint;
+          void main() { power=strength; tint=color; gl_PointSize=pointSize*(.73+.47*strength);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`}
+        fragmentShader={`varying float power; varying vec3 tint;
+          void main() {
+          float r=length(gl_PointCoord-.5);
+          float ember=1.0-smoothstep(.12,.28,r);
+          float halo=.36*(1.0-smoothstep(.17,.5,r));
+          float alpha=power*max(ember,halo);
+          if(alpha<.015) discard;
+          float core=power*(1.0-smoothstep(.035,.18,r));
+          gl_FragColor=vec4(mix(tint,vec3(1.0),core*.85),alpha);
+          #include <colorspace_fragment>
+          }`} />
     </points>
     <points renderOrder={0} frustumCulled={false}>
       <bufferGeometry ref={smoke}>
@@ -131,14 +153,20 @@ function Sparks({ startedAt, accent }: { startedAt: number; accent?: string }) {
   );
 }
 
-export default function FireworksStage({ startedAt, accent }: { startedAt: number; accent?: string }) {
+export default function FireworksStage({ startedAt, accent, overScene, textCues }: {
+  startedAt: number;
+  accent?: string;
+  overScene?: boolean;
+  textCues?: FireworkTextCue[];
+}) {
   return (
     <ActivityCanvas
       className="pointer-events-none"
       style={{ position: "absolute", inset: 0 }}
       camera={{ position: [0, 0, 6], fov: 44 }}
     >
-      <Sparks startedAt={startedAt} accent={accent} />
+      <Sparks startedAt={startedAt} accent={accent} overScene={overScene} />
+      {textCues?.length ? <TextFirework cues={textCues} overScene={overScene} /> : null}
     </ActivityCanvas>
   );
 }

@@ -28,6 +28,7 @@ export function ModalDialog({ onDismiss, dismissOnBackdrop = false, ...props }: 
     <dialog
       {...props}
       ref={ref}
+      data-festival-dialog=""
       onClick={(event) => {
         if (!dismissOnBackdrop || event.target !== event.currentTarget) return;
         const { top, right, bottom, left } = event.currentTarget.getBoundingClientRect();

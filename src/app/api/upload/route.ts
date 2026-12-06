@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { ATTACHMENTS_BUCKET, getSupabaseAdmin } from "@/lib/server/supabase";
+import { GIFT_PHOTO_BYTES } from "@/features/gifts/giftPhotos";
+
+import { LETTER_PHOTO_BYTES } from "@/features/letters/letterAppearance";
 
 const ALLOWED_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -37,14 +40,17 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  if (file.size > MAX_BYTES) {
+  const purpose = formData.get("purpose");
+  const giftPhoto = purpose === "gift";
+  const letterPhoto = purpose === "letter";
+  if (file.size > (giftPhoto ? GIFT_PHOTO_BYTES : letterPhoto ? LETTER_PHOTO_BYTES : MAX_BYTES)) {
     return NextResponse.json(
-      { error: "รูปใหญ่เกินขนาดที่กำหนด (ไม่เกิน 5 MB)" },
+      { error: `รูปใหญ่เกินขนาดที่กำหนด (ไม่เกิน ${giftPhoto || letterPhoto ? 1 : 5} MB)` },
       { status: 400 }
     );
   }
 
-  const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${ext}`;
+  const path = `${giftPhoto ? "gifts/" : letterPhoto ? "letters/" : ""}${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
 
   const { error } = await supabase.storage

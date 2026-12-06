@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { LOCATIONS } from "@/config/locations";
+import { FestivalMusic } from "@/components/ui/HomeMusicPlayer";
 
 function getSiteUrl(): URL {
   const raw =
@@ -16,6 +18,8 @@ function getSiteUrl(): URL {
   }
 }
 
+const sceneCount = LOCATIONS.filter(({ hasScene }) => hasScene).length;
+
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
   title: "Christmas & Happy New Year 2027",
@@ -30,13 +34,14 @@ export const metadata: Metadata = {
     siteName: "Christmas & Happy New Year 2027",
     title: "Christmas & Happy New Year 2027",
     description:
-      "เว็บเทศกาลคริสต์มาสและปีใหม่ 2027 — เลือกสถานที่ 85 แห่ง ประดับต้นคริสต์มาส ส่งกล่องของขวัญ และเคาท์ดาวน์พร้อมกัน",
+      `เว็บเทศกาลคริสต์มาสและปีใหม่ 2027 — เลือกสถานที่ ${sceneCount} แห่ง ประดับต้นคริสต์มาส ส่งกล่องของขวัญ และเคาท์ดาวน์พร้อมกัน`,
     images: [
       {
-        url: "/assets/scenes/bangkok.webp",
-        width: 1586,
-        height: 992,
-        alt: "ต้นคริสต์มาสริมแม่น้ำเจ้าพระยา กรุงเทพมหานคร — Christmas & Happy New Year 2027",
+        url: "/assets/ui/christmas-santa-share.jpg",
+        width: 1200,
+        height: 800,
+        type: "image/jpeg",
+        alt: "ซานตาคลอสบนรถเลื่อนกวางเรนเดียร์เหนือหมู่บ้านหิมะ",
       },
     ],
   },
@@ -44,13 +49,13 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Christmas & Happy New Year 2027",
     description:
-      "เลือกสถานที่ 85 แห่ง ประดับต้นคริสต์มาส ส่งกล่องของขวัญ และเคาท์ดาวน์ปีใหม่ 2027 พร้อมกัน",
-    images: ["/assets/scenes/bangkok.webp"],
+      `เลือกสถานที่ ${sceneCount} แห่ง ประดับต้นคริสต์มาส ส่งกล่องของขวัญ และเคาท์ดาวน์ปีใหม่ 2027 พร้อมกัน`,
+    images: ["/assets/ui/christmas-santa-share.jpg"],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#10251f",
+  themeColor: "#08172e",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -64,7 +69,7 @@ export default function RootLayout({
   return (
     <html lang="th">
       <body className="min-h-dvh bg-[var(--night)] text-[var(--text)]">
-        {children}
+        <FestivalMusic>{children}</FestivalMusic>
       </body>
     </html>
   );

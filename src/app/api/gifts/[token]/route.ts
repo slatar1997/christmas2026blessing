@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ATTACHMENTS_BUCKET, getSupabaseAdmin } from "@/lib/server/supabase";
+import { getSupabaseAdmin } from "@/lib/server/supabase";
 import { isGiftOpenable } from "@/lib/server/time";
+import { signGiftPhotos } from "@/lib/server/signGiftPhotos";
+
+import { LETTER_COLUMNS } from "@/features/letters/letterAppearance";
+import { signLetterPhotos } from "@/lib/server/signLetterPhotos";
 
 export const dynamic = "force-dynamic";
 
@@ -44,25 +48,14 @@ export async function GET(
     );
   }
 
-  let signedPhotoUrl: string | null = null;
-  if (gift.photo_path) {
-    const { data: signed } = await supabase.storage
-      .from(ATTACHMENTS_BUCKET)
-      .createSignedUrl(gift.photo_path, 600);
-    signedPhotoUrl = signed?.signedUrl ?? null;
-  }
-
-  const [letterResult, globeResult] = await Promise.all([
-    true && gift.letter_id ? supabase.from("letters").select("paper_style,envelope_style,sender_name,recipient_name,message,photo_path").eq("id",gift.letter_id).maybeSingle() : null,
+  const [photoUrls, letterResult, globeResult] = await Promise.all([
+    signGiftPhotos(supabase, gift.photo_path),
+    true && gift.letter_id ? supabase.from("letters").select(LETTER_COLUMNS).eq("id",gift.letter_id).maybeSingle() : null,
     true && gift.globe_id ? supabase.from("globes").select("base_style,objects_json,message").eq("id",gift.globe_id).maybeSingle() : null,
   ]);
   const letter = letterResult?.data;
   const globe = globeResult?.data;
-  let letterPhoto: string | null = null;
-  if (letter?.photo_path) {
-    const { data } = await supabase.storage.from(ATTACHMENTS_BUCKET).createSignedUrl(letter.photo_path, 600);
-    letterPhoto = data?.signedUrl ?? null;
-  }
+  const letterPhotos = letter ? await signLetterPhotos(supabase, letter.photo_path, letter.second_photo_path) : [];
 
   return NextResponse.json(
     {
@@ -74,9 +67,10 @@ export async function GET(
       ribbonColor: gift.ribbon_color,
       skyName: gift.sky_name,
       wishText: gift.wish_text,
-      photoUrl: signedPhotoUrl,
+      photoUrl: photoUrls[0] ?? null,
+      photoUrls,
       songUrl: gift.song_url,
-      letter: letter ? { message: letter.message, senderName: letter.sender_name, recipientName: letter.recipient_name, paperStyle: letter.paper_style, envelopeStyle: letter.envelope_style, photoUrl: letterPhoto } : null,
+      letter: letter ? { message: letter.message, senderName: letter.sender_name, recipientName: letter.recipient_name, paperStyle: letter.paper_style, envelopeStyle: letter.envelope_style, photoUrl: letterPhotos[0] ?? null, photoUrls: letterPhotos, sticker: letter.sticker, songUrl: letter.song_url } : null,
       globe: globe ?? null,
     },
     { headers: { "Cache-Control": "no-store" } }

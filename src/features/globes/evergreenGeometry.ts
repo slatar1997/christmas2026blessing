@@ -10,6 +10,7 @@ export function createEvergreenGeometry() {
   const shade = new Color();
   const deep = new Color("#102e27");
   const light = new Color("#397451");
+  const frost = new Color("#deebee");
 
   for (let tier = 0; tier < 9; tier++) {
     const height = 0.115 + tier * 0.088;
@@ -25,6 +26,10 @@ export function createEvergreenGeometry() {
           + (ring === 1 ? (1 - tip) * 0.13 : 0);
         positions.push(Math.cos(theta) * r, y, Math.sin(theta) * r);
         shade.copy(deep).lerp(light, [0.08, 0.43, 0.69, 0.38][ring] + tip * 0.15);
+        const snowPatch = Math.sin(tier * 6.5 + side * 1.15) + Math.sin(side * 0.51 - tier * 0.2) * 0.6;
+        if (ring >= 1 && snowPatch > 0.68) {
+          shade.lerp(frost, ring === 2 ? 0.92 : ring === 1 ? 0.75 : 0.28);
+        }
         colors.push(shade.r, shade.g, shade.b);
       }
     }

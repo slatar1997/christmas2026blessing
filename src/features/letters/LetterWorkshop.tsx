@@ -1,93 +1,96 @@
 "use client";
 
+import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
+import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
+
+import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
 import { ShareButton } from "@/components/ui/ShareButton";
 
-import { useState } from "react";
-import Image from "next/image";
-import { MailOpen, Paperclip, Send } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Paperclip, Send, X } from "lucide-react";
 import { compressImageForUpload } from "@/lib/client/compressImage";
+import { rememberGiftItem } from "@/features/gifts/giftLibrary";
 
-const PAPER_STYLES = [
-  { id: "cream", label: "ครีมอบอุ่น", bg: "bg-[#fff3de] text-[#30221b] border-[#dfc9a4]" },
-  { id: "parchment", label: "กระดาษวินเทจ", bg: "bg-[#f6e5c6] text-[#352315] border-[#cfb082]" },
-  { id: "snow", label: "ขาวหิมะ", bg: "bg-[#f8faf9] text-[#1c2b26] border-[#c8d6cf]" },
-] as const;
+import { LetterReader } from "./LetterReader";
+import { ENVELOPE_STYLES, LETTER_PHOTO_BYTES, LETTER_STICKERS, PAPER_STYLES } from "./letterAppearance";
 
-const ENVELOPE_STYLES = [
-  { id: "cranberry", label: "แดงเบอร์รี", bg: "from-[#b43147] to-[#7d1b2c]", flap: "bg-[#c84358]" },
-  { id: "fir", label: "เขียวสน", bg: "from-[#2c5c43] to-[#173626]", flap: "bg-[#397355]" },
-  { id: "gold", label: "ทองแชมเปญ", bg: "from-[#d4a553] to-[#9b7028]", flap: "bg-[#e5ba6a]" },
-] as const;
+import { readSongAttachment } from "@/lib/songAttachment";
+
+type Photo = { url?: string; path?: string; error?: string; busy?: boolean };
 
 export function LetterWorkshop() {
   const [mobileView, setMobileView] = useState<"write" | "preview">("write");
   const [paper, setPaper] = useState<(typeof PAPER_STYLES)[number]["id"]>("cream");
   const [envelope, setEnvelope] = useState<(typeof ENVELOPE_STYLES)[number]["id"]>("cranberry");
-  const [sender, setSender] = useState("");
-  const [recipient, setRecipient] = useState("");
-  const [message, setMessage] = useState("ขอให้คริสต์มาสปีนี้อบอุ่น และขอให้ปี 2027 มีเรื่องดี ๆ ให้ยิ้มได้ทุกวันนะ");
+  const [sender, setSender] = useDraftField("letter", "sender", "");
+  const [recipient, setRecipient] = useDraftField("letter", "recipient", "");
+  const [message, setMessage] = useDraftField("letter", "message", "ขอให้คริสต์มาสปีนี้อบอุ่น และขอให้ปี 2027 มีเรื่องดี ๆ ให้ยิ้มได้ทุกวันนะ");
   const [visibility, setVisibility] = useState<"link" | "public" | "gift_only">("link");
-  const [photoUrl, setPhotoUrl] = useState("");
-  const [photoPath, setPhotoPath] = useState<string | null>(null);
-  const [photoInfo, setPhotoInfo] = useState("");
-  const [photoError, setPhotoError] = useState("");
-  const [isOpen, setIsOpen] = useState(true);
+  const [photos, setPhotos] = useState<Photo[]>([{}, {}]);
+  const [sticker, setSticker] = useState<string | null>(null);
+  const [songUrl, setSongUrl] = useDraftField("letter", "songUrl", "");
+  const objectUrls = useRef(new Map<number, string>());
+
+  const saveLock = useRef(false);
   const [saving, setSaving] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
 
-  const paperStyle = PAPER_STYLES.find((p) => p.id === paper) ?? PAPER_STYLES[0];
-  const envStyle = ENVELOPE_STYLES.find((e) => e.id === envelope) ?? ENVELOPE_STYLES[0];
+  const draft = JSON.stringify([paper, envelope, sender, recipient, message, visibility, photos.map(({path, busy}) => [path, busy]), sticker, songUrl]);
+  const markDraftSaved = useUnsavedDraft(draft);
 
-  async function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    setPhotoError("");
-    setPhotoInfo("");
-    if (!file) {
-      setPhotoUrl("");
-      setPhotoPath(null);
-      return;
-    }
-    if (!file.type.startsWith("image/")) {
-      setPhotoError("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
-      return;
-    }
-    const { file: compressed, originalBytes, compressedBytes, wasCompressed } =
-      await compressImageForUpload(file);
-    if (compressed.size > 5 * 1024 * 1024) {
-      setPhotoError("รูปใหญ่เกินขนาดที่กำหนด (ไม่เกิน 5 MB)");
-      return;
-    }
-    setPhotoUrl(URL.createObjectURL(compressed));
-    setPhotoInfo(
-      wasCompressed
-        ? `ย่อขนาดแล้ว ${(originalBytes / 1024).toFixed(0)} KB → ${(compressedBytes / 1024).toFixed(0)} KB (กำลังอัปโหลด…)`
-        : "กำลังอัปโหลดรูป…"
-    );
+  const uploading = photos.some((photo) => photo.busy);
+  const hasPhotoError = photos.some((photo) => photo.error);
+  const song = readSongAttachment(songUrl);
 
-    const form = new FormData();
-    form.append("file", compressed);
+  useEffect(() => {
+    const urls = objectUrls.current;
+    return () => {
+      for (const url of urls.values()) URL.revokeObjectURL(url);
+      urls.clear();
+    };
+  }, []);
+
+  function setPhoto(index: number, value: Photo) {
+    setPhotos((current) => current.map((photo, slot) => slot === index ? value : photo));
+  }
+
+  function removePhoto(index: number) {
+    const previous = objectUrls.current.get(index);
+    if (previous) URL.revokeObjectURL(previous);
+    objectUrls.current.delete(index);
+    setPhoto(index, {});
+  }
+
+  async function handlePhoto(index: number, file?: File) {
+    if (!file) return;
+    removePhoto(index);
+    setPhoto(index, { busy: true });
     try {
-      const res = await fetch("/api/upload", { method: "POST", body: form });
-      const data = await res.json();
-      if (res.ok && data.path) {
-        setPhotoPath(data.path);
-        setPhotoInfo(
-          wasCompressed
-            ? `อัปโหลดแล้ว (ย่อจาก ${(originalBytes / 1024).toFixed(0)} KB → ${(compressedBytes / 1024).toFixed(0)} KB)`
-            : `อัปโหลดแล้ว (${(compressedBytes / 1024).toFixed(0)} KB)`
-        );
-      } else {
-        setPhotoInfo("แสดงตัวอย่างในเครื่อง (ยังไม่เชื่อมต่อเซิร์ฟเวอร์อัปโหลด)");
+      const { file: compressed } = await compressImageForUpload(file);
+      if (!["image/jpeg", "image/png", "image/webp"].includes(compressed.type)) {
+        throw new Error("เลือกรูป JPEG, PNG หรือ WebP");
       }
-    } catch {
-      setPhotoInfo("แสดงตัวอย่างในเครื่อง (ออฟไลน์)");
+      if (compressed.size > LETTER_PHOTO_BYTES) throw new Error("รูปต้องไม่เกิน 1 MB หลังย่อขนาด");
+      const form = new FormData();
+      form.append("file", compressed);
+      form.append("purpose", "letter");
+      const response = await fetch("/api/upload", { method: "POST", body: form });
+      const result = await response.json();
+      if (!response.ok || !result.path) throw new Error(result.error || "อัปโหลดรูปไม่สำเร็จ");
+      const url = URL.createObjectURL(compressed);
+      objectUrls.current.set(index, url);
+      setPhoto(index, { url, path: result.path });
+    } catch (error) {
+      setPhoto(index, { error: error instanceof Error ? error.message : "อัปโหลดรูปไม่สำเร็จ" });
     }
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!message.trim() || saving) return;
+    if (!message.trim() || saveLock.current || uploading || hasPhotoError || (songUrl.trim() && !song)) return;
+    saveLock.current = true;
+    const clearSavedDraft = captureWorkshopDraft("letter");
     setSaving(true);
     setSavedNotice("");
     try {
@@ -100,14 +103,20 @@ export function LetterWorkshop() {
           senderName: sender,
           recipientName: recipient,
           message,
-          photoPath,
+          photoPath: photos[0].path,
+          secondPhotoPath: photos[1].path,
+          sticker,
+          songUrl: song?.value,
           visibility,
         }),
       });
       const data = await res.json();
       if (res.ok && data.token) {
+        rememberGiftItem("letters", data.token, recipient.trim() ? `ถึง ${recipient.trim()}` : message);
         const url = `${window.location.origin}/letters/${data.token}`;
         setShareUrl(url);
+        markDraftSaved(draft);
+        clearSavedDraft();
         setSavedNotice("สร้างลิงก์จดหมายซานต้าเรียบร้อย! ส่งให้เพื่อนเปิดอ่านได้เลย");
       } else {
         setSavedNotice(data.error || "บันทึกจดหมายไม่สำเร็จ");
@@ -115,6 +124,7 @@ export function LetterWorkshop() {
     } catch {
       setSavedNotice("ออฟไลน์อยู่ — สามารถดูตัวอย่างจดหมายบนเครื่องได้");
     } finally {
+      saveLock.current = false;
       setSaving(false);
     }
   }
@@ -123,64 +133,15 @@ export function LetterWorkshop() {
     <div className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)] lg:px-8">
       {/* Live Envelope & Paper Stage */}
       <div role="group" aria-label="มุมมองจดหมาย" className="flex gap-2 lg:hidden">
-        <button type="button" aria-pressed={mobileView === "write"} onClick={() => setMobileView("write")} className="min-h-11 rounded border px-4">เขียน</button>
-        <button type="button" aria-pressed={mobileView === "preview"} onClick={() => setMobileView("preview")} className="min-h-11 rounded border px-4">ดูตัวอย่าง</button>
+        <button type="button" aria-pressed={mobileView === "write"} onClick={() => setMobileView("write")} className="festival-tab px-4">เขียน</button>
+        <button type="button" aria-pressed={mobileView === "preview"} onClick={() => setMobileView("preview")} className="festival-tab px-4">ดูตัวอย่าง</button>
       </div>
       <section className={`${mobileView === "preview" ? "flex" : "hidden lg:flex"} min-w-0 flex-col items-center justify-center gap-6 rounded-2xl border border-[var(--border)] bg-[radial-gradient(ellipse_at_top,#1f3f31,#10251f_75%)] p-6 shadow-2xl`}>
-        <div className="relative w-full max-w-xs">
-          <div
-            className={`relative aspect-[1.6/1] w-full overflow-hidden rounded-xl bg-gradient-to-br ${envStyle.bg} shadow-2xl`}
-          >
-            <div
-              className={`absolute inset-x-0 top-0 h-[62%] origin-top transition-transform duration-300 ${envStyle.flap} ${
-                isOpen ? "scale-y-0 opacity-40" : "scale-y-100 opacity-100"
-              }`}
-              style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
-            />
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="rounded-full border border-[#fff3de66] bg-[#10251f66] px-3 py-1 text-xs font-bold text-[#fff3de]">
-                ✦ Santa Post 2027
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsOpen((v) => !v)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-4 text-sm font-bold text-[var(--action)] hover:border-[var(--action)]"
-        >
-          <MailOpen className="h-4 w-4" aria-hidden="true" />
-          <span>{isOpen ? "พับซองกลับ" : "เปิดซองดูจดหมาย"}</span>
-        </button>
-
-        {isOpen && (
-          <article
-            className={`w-full max-w-xl rounded-2xl border p-6 shadow-xl transition-all ${paperStyle.bg}`}
-          >
-            <p className="font-display text-2xl font-bold text-[#9b2639]">
-              Dear {recipient.trim() || "คนพิเศษ"},
-            </p>
-            <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed">
-              {message.trim() || "เขียนข้อความอวยพรของคุณที่นี่…"}
-            </p>
-            {photoUrl && (
-              <div className="mt-4 overflow-hidden rounded-xl border border-black/15">
-                <Image
-                  src={photoUrl}
-                  alt="รูปภาพแนบในจดหมาย"
-                  width={0}
-                  height={0}
-                  unoptimized
-                  className="h-auto max-h-64 w-full object-cover"
-                />
-              </div>
-            )}
-            <p className="mt-5 text-right text-sm font-bold opacity-80">
-              ด้วยรักและปรารถนาดี · {sender.trim() || "จากเพื่อนคนหนึ่ง"}
-            </p>
-          </article>
-        )}
+        <LetterReader preview paperStyle={paper} envelopeStyle={envelope}
+          senderName={sender.trim()} recipientName={recipient.trim()}
+          message={message.trim() || "เขียนข้อความอวยพรของคุณที่นี่…"}
+          photoUrls={photos.flatMap((photo) => photo.url ? [photo.url] : [])}
+          sticker={sticker} songUrl={song?.value} />
       </section>
 
       {/* Form Workshop */}
@@ -199,7 +160,7 @@ export function LetterWorkshop() {
                 type="button"
                 onClick={() => setPaper(p.id)}
                 aria-pressed={paper === p.id}
-                className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition ${
+                className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
                   paper === p.id
                     ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
                     : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
@@ -220,13 +181,27 @@ export function LetterWorkshop() {
                 type="button"
                 onClick={() => setEnvelope(env.id)}
                 aria-pressed={envelope === env.id}
-                className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition ${
+                className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
                   envelope === env.id
                     ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
                     : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
                 }`}
               >
+                <span className="mr-1 inline-block size-3 rounded-full border border-white/35 align-middle" style={{ backgroundColor: env.light }} />
                 {env.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สติกเกอร์บนซอง</legend>
+          <div className="flex flex-wrap gap-2">
+            {LETTER_STICKERS.map((item) => (
+              <button key={item.id} type="button" aria-label={"สติกเกอร์" + item.label} aria-pressed={sticker === item.id}
+                onClick={() => setSticker((current) => current === item.id ? null : item.id)}
+                className="min-h-11 min-w-11 rounded-lg border border-[var(--border)] bg-[var(--night)] px-2 text-xl aria-pressed:border-[var(--action)]">
+                {item.glyph}
               </button>
             ))}
           </div>
@@ -272,27 +247,39 @@ export function LetterWorkshop() {
           />
         </label>
 
+        <fieldset>
+          <legend className="mb-2 flex items-center gap-1.5 text-xs font-bold">
+            <Paperclip className="size-4 text-[var(--action)]" aria-hidden="true" /> แนบได้สองรูป รูปละไม่เกิน 1 MB หลังย่อ
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {photos.map((photo, index) => (
+              <div key={index} className="min-w-0 rounded-lg border border-[var(--border)] p-2">
+                <label className="flex flex-col gap-1 text-xs font-bold">
+                  รูปที่ {index + 1}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" disabled={saving || photo.busy}
+                    onChange={(event) => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = "";
+                      void handlePhoto(index, file);
+                    }}
+                    className="min-h-11 min-w-0 text-xs text-[var(--muted)]" />
+                </label>
+                {photo.busy && <p role="status" className="text-xs">กำลังอัปโหลดรูป…</p>}
+                {photo.error && <p role="alert" className="text-xs text-[var(--error)]">{photo.error}</p>}
+                {(photo.url || photo.error) && <button type="button" onClick={() => removePhoto(index)} disabled={saving}
+                  className="inline-flex min-h-11 items-center gap-1 text-xs"><X className="size-4" aria-hidden="true" /> เอารูปที่ {index + 1} ออก</button>}
+              </div>
+            ))}
+          </div>
+        </fieldset>
+
         <label className="flex flex-col gap-1 text-xs font-bold">
-          <span className="inline-flex items-center gap-1.5">
-            <Paperclip className="h-3.5 w-3.5 text-[var(--action)]" aria-hidden="true" />
-            แนบรูป (ไม่บังคับ · ไม่เกิน 5 MB)
-          </span>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handlePhoto}
-            className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] p-2 text-xs text-[var(--muted)]"
-          />
-          {photoInfo && (
-            <span className="text-[11px] font-normal text-[var(--success)]">
-              {photoInfo}
-            </span>
-          )}
-          {photoError && (
-            <span role="alert" className="text-xs font-semibold text-[var(--error)]">
-              {photoError}
-            </span>
-          )}
+          ลิงก์เพลง (ไม่บังคับ)
+          <input type="url" value={songUrl} onChange={(event) => setSongUrl(event.currentTarget.value)} maxLength={2048}
+            placeholder="https://www.youtube.com/watch?v=…"
+            className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal" />
+          <span className="font-normal text-[var(--muted)]">วางลิงก์ YouTube หรือลิงก์ไฟล์เสียง HTTPS</span>
+          {songUrl.trim() && !song && <span className="text-[var(--error)]">กรุณาใช้ลิงก์วิดีโอ YouTube หรือลิงก์ไฟล์เสียง HTTPS</span>}
         </label>
 
         <fieldset>
@@ -308,7 +295,7 @@ export function LetterWorkshop() {
                 type="button"
                 onClick={() => setVisibility(opt.id as typeof visibility)}
                 aria-pressed={visibility === opt.id}
-                className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition ${
+                className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
                   visibility === opt.id
                     ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
                     : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
@@ -329,19 +316,18 @@ export function LetterWorkshop() {
 
         <button
           type="submit"
-          disabled={saving}
-          className="mt-1 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--action)] text-sm font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)] disabled:opacity-60"
+          disabled={saving || uploading || hasPhotoError || Boolean(songUrl.trim() && !song)}
+          className="festival-button festival-button-primary mt-1 min-h-12 w-full gap-2 text-sm"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
+          {saving && <LoadingSpinner />}
           <span>{saving ? "กำลังบันทึก…" : "บันทึกและสร้างลิงก์จดหมาย"}</span>
         </button>
 
         {shareUrl && <ShareButton title="จดหมายซานต้า" url={shareUrl} />}
 
         {savedNotice && (
-          <p role="status" className="rounded-xl border border-[var(--success)]/40 bg-[var(--night)] p-3 text-xs font-semibold text-[var(--success)]">
-            {savedNotice}
-          </p>
+          <Feedback tone={savedNotice.startsWith("สร้างลิงก์จดหมาย") ? "success" : "error"}>{savedNotice}</Feedback>
         )}
       </form>
     </div>

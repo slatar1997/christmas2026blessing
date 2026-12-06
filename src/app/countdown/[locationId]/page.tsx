@@ -1,37 +1,42 @@
-import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { CountdownStrip } from "@/components/ui/CountdownStrip";
 import { getLocation } from "@/config/locations";
-import { getServerClockSnapshot } from "@/lib/server/time";
+import { FIREWORKS_DURATION_MS, getServerClockSnapshot } from "@/lib/server/time";
 import { FireworksShow } from "@/scenes/FireworksShow";
+import { readCountdownContext } from "@/scenes/countdownNavigation";
 
 export const dynamic = "force-dynamic";
 
 export default async function CountdownPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locationId: string }>;
+  searchParams: Promise<{ room?: string; preview?: string; message?: string }>;
 }) {
   const { locationId } = await params;
   const location = getLocation(locationId);
   if (!location) notFound();
   const clock = getServerClockSnapshot();
+  const { room, preview, message } = await searchParams;
+  const context = readCountdownContext(room, preview, message);
+  const previewStart = context.previewStart;
+  const activePreview = previewStart !== undefined && previewStart <= clock.nowMs + 2000 &&
+    clock.nowMs - previewStart < FIREWORKS_DURATION_MS ? previewStart : null;
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--night)]">
-      <SiteHeader title={`เคาท์ดาวน์ · ${location.nameTh}`} />
-      <main className="relative isolate flex flex-1 items-center justify-center overflow-hidden p-6">
-        <Image
-          src={location.sceneImage ?? "/assets/scenes/bangkok.webp"}
-          alt=""
-          fill
-          sizes="100vw"
-          preload
-          className="pointer-events-none object-cover opacity-35"
-        />
-        <div className="relative z-10 w-full max-w-2xl rounded-2xl border border-[var(--border)] bg-[var(--panel)]/95 p-6 shadow-2xl backdrop-blur-md">
+      <SiteHeader title={`เคาท์ดาวน์ · ${location.nameTh}`} countdownLocationId={location.id} />
+      <main className="relative isolate flex min-h-[calc(100svh-3.5rem)] flex-1 flex-col items-center justify-end overflow-hidden px-4 pb-5 pt-[clamp(14rem,38vh,24rem)] sm:px-6 sm:pb-8">
+        <picture className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#254b75] via-[#283d3c] to-[#392f2c]">
+          {location.portraitImage && <source media="(orientation: portrait)" srcSet={location.portraitImage} />}
+          <img src={location.decorateLandscape?.image ?? location.sceneImage ?? "/assets/scenes/bangkok-landmark-landscape.webp"} alt="" fetchPriority="high"
+            className="h-full w-full object-contain" />
+        </picture>
+        <FireworksShow key={location.id} locationId={location.id} locationName={location.nameTh}
+          initialNowMs={clock.nowMs} initialRoom={context.room} initialPreview={activePreview}
+          initialMessage={activePreview === null ? "" : context.message ?? ""}>
           <p className="text-xs font-semibold text-[var(--action)]">
             เวลาอ้างอิงประเทศไทย (Asia/Bangkok · UTC+7)
           </p>
@@ -44,24 +49,7 @@ export default async function CountdownPage({
           <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--night)]/80 p-4">
             <CountdownStrip initialNowMs={clock.nowMs} />
           </div>
-          <FireworksShow locationId={location.id} locationName={location.nameTh} initialNowMs={clock.nowMs} />
-          <div className="mt-5 flex flex-wrap gap-3">
-            {location.hasScene && (
-              <Link
-                href={`/scene/${location.id}`}
-                className="inline-flex min-h-11 items-center rounded-xl bg-[var(--action)] px-5 text-sm font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)]"
-              >
-                เข้าฉาก{location.nameTh}
-              </Link>
-            )}
-            <Link
-              href="/locations"
-              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--raised)] px-5 text-sm font-semibold text-[var(--text)] hover:border-[var(--action)]"
-            >
-              เปลี่ยนสถานที่
-            </Link>
-          </div>
-        </div>
+        </FireworksShow>
       </main>
     </div>
   );

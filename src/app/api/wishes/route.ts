@@ -1,16 +1,37 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getLocation } from "@/config/locations";
-import { getTreeAnchors } from "@/config/tree";
-import { getTreeGrowth, WISH_ORNAMENT_TYPES, type PublicWish, type TreeSnapshot, type WishesPage } from "@/features/community/wishes";
+import { getSceneAnchorLimit } from "@/config/treeAnchorConfig";
+import { type PublicWish, type TreeSnapshot, type WishesPage } from "@/features/community/wishes";
+import { getOrnamentVariant } from "@/features/community/ornaments";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
+import { isReportReason, readWishPayload, wishActor, wishContentIssue, wishFingerprint } from "@/lib/server/wishProtection";
 
 export const dynamic = "force-dynamic";
 
 const PUBLIC_COLUMNS = "id, location_id, anchor_index, ornament_type, sender_name, message, created_at";
 const NO_STORE = { headers: { "Cache-Control": "no-store" } };
 const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const OWNER_TOKEN = /^[A-Za-z0-9_-]{43}$/u;
+
+function ownerCookie(req: NextRequest) {
+  const secure = req.nextUrl.protocol === "https:" || process.env.VERCEL === "1";
+  return {
+    name: secure ? "__Host-christmas-wish-owner" : "christmas-wish-owner",
+    secure,
+    path: secure ? "/" : "/api/wishes",
+    httpOnly: true,
+    sameSite: "strict" as const,
+    maxAge: 60 * 60 * 24 * 365,
+  };
+}
+
+function wishOwner(req: NextRequest) {
+  const token = req.cookies.get(ownerCookie(req).name)?.value ?? "";
+  return OWNER_TOKEN.test(token) ? createHash("sha256").update(token).digest("hex") : null;
+}
+
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function isMissingRpcError(error: { code?: string } | null): boolean {
@@ -113,68 +134,6 @@ async function readTreeFallback(
   return { wishes, totalHangs: Math.max(totalHangs, wishes.length) };
 }
 
-async function hangWishFallback(
-  supabase: SupabaseClient,
-  params: {
-    locationId: string;
-    anchorIndex: number;
-    ornamentType: string;
-    senderName: string | null;
-    message: string;
-    idempotencyKey: string | null;
-  }
-): Promise<{ wish?: PublicWish; conflict?: boolean; failed?: boolean }> {
-  const { data, error } = await supabase
-    .from("wishes")
-    .insert({
-      location_id: params.locationId,
-      anchor_index: params.anchorIndex,
-      ornament_type: params.ornamentType,
-      sender_name: params.senderName,
-      message: params.message,
-      idempotency_key: params.idempotencyKey,
-    })
-    .select(PUBLIC_COLUMNS)
-    .single();
-
-  if (!error && data) {
-    return { wish: data as PublicWish };
-  }
-
-  if (error?.code === "23505" && params.idempotencyKey) {
-    const { data: existing, error: fetchError } = await supabase
-      .from("wishes")
-      .select(`${PUBLIC_COLUMNS}, is_public`)
-      .eq("idempotency_key", params.idempotencyKey)
-      .maybeSingle();
-
-    if (fetchError || !existing || !existing.is_public) {
-      return { conflict: true };
-    }
-    if (
-      existing.location_id !== params.locationId ||
-      existing.anchor_index !== params.anchorIndex ||
-      existing.ornament_type !== params.ornamentType ||
-      (existing.sender_name ?? null) !== params.senderName ||
-      existing.message !== params.message
-    ) {
-      return { conflict: true };
-    }
-    const wish: PublicWish = {
-      id: existing.id,
-      location_id: existing.location_id,
-      anchor_index: existing.anchor_index,
-      ornament_type: existing.ornament_type,
-      sender_name: existing.sender_name,
-      message: existing.message,
-      created_at: existing.created_at,
-    };
-    return { wish };
-  }
-
-  return { failed: true };
-}
-
 function readCursor(cursor: string) {
   if (cursor.length > 128 || !/^[\w-]+$/.test(cursor)) return null;
   const [at, id, extra] = Buffer.from(cursor, "base64url").toString("utf8").split("/");
@@ -184,6 +143,18 @@ function readCursor(cursor: string) {
 
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
+  if (params.get("view") === "mine") {
+    const owner = wishOwner(req);
+    if (!owner) return NextResponse.json({ wishes: [], nextCursor: null }, NO_STORE);
+    const before = params.get("cursor");
+    if (before !== null && !UUID.test(before)) return writeError("ตำแหน่งรายการไม่ถูกต้อง", 400);
+    const supabase = getSupabaseAdmin();
+    if (!supabase) return writeError("ระบบคำอวยพรยังไม่พร้อม", 503);
+    const { data, error } = await supabase.rpc("read_owned_wishes", { p_owner_hash: owner, p_before: before });
+    if (error || !Array.isArray(data)) return writeError("โหลดคำอวยพรของฉันไม่สำเร็จ", 503);
+    const wishes = data.slice(0, 24);
+    return NextResponse.json({ wishes, nextCursor: data.length > 24 ? wishes.at(-1)?.id : null }, NO_STORE);
+  }
   const locationId = params.get("locationId") ?? "bangkok";
   const location = getLocation(locationId);
   if (!location) {
@@ -197,7 +168,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json<TreeSnapshot>({ configured: false, wishes: [], growth: null }, NO_STORE);
     }
 
-    const capacity = getTreeAnchors(location).length;
+    const capacity = getSceneAnchorLimit(location);
     const pivotParam = params.get("seed");
     const pivot = pivotParam && UUID.test(pivotParam) ? pivotParam : randomUUID();
     const keep = (params.get("keep") ?? "").split(",", Math.max(capacity * 2 + 1, 32)).filter((id) => UUID.test(id));
@@ -208,9 +179,10 @@ export async function GET(req: NextRequest) {
       p_keep: keep,
     });
 
-    let treeData: { wishes: PublicWish[]; totalHangs: number } | null = null;
+    type TreeData = { wishes: PublicWish[]; totalHangs: number; branchCounts?: TreeSnapshot["branchCounts"]; growth?: TreeSnapshot["growth"] };
+    let treeData: TreeData | null = null;
     if (!error && data) {
-      treeData = data as { wishes: PublicWish[]; totalHangs: number };
+      treeData = data as TreeData;
     } else if (isMissingRpcError(error)) {
       treeData = await readTreeFallback(supabase, locationId, capacity, pivot, keep);
     }
@@ -219,12 +191,67 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "โหลดข้อมูลต้นไม้ไม่สำเร็จ" }, { status: 500 });
     }
 
-    const { wishes, totalHangs } = treeData;
+    const { wishes, growth, branchCounts } = treeData;
     return NextResponse.json<TreeSnapshot>({
       configured: true,
       wishes,
-      growth: getTreeGrowth(capacity, wishes.length, totalHangs),
+      branchCounts,
+      growth: growth ?? null,
     }, NO_STORE);
+  }
+
+  const anchorParam = params.get("anchorIndex");
+  const anchorIndex = anchorParam === null ? null : Number(anchorParam);
+  if (anchorParam !== null && (!/^\d+$/.test(anchorParam) || anchorIndex! >= getSceneAnchorLimit(location))) {
+    return NextResponse.json({ error: "จุดแขวนไม่ถูกต้อง" }, { status: 400 });
+  }
+
+  if (view === "visible") {
+    const ids = [...new Set((params.get("ids") ?? "").split(","))];
+    if (ids.length > 40 || ids.some(id => !UUID.test(id))) {
+      return writeError("รายการคำอวยพรไม่ถูกต้อง", 400);
+    }
+    if (!supabase) return writeError("ระบบคำอวยพรยังไม่พร้อม", 503);
+    let visible = supabase.from("wishes").select(PUBLIC_COLUMNS)
+      .eq("location_id", locationId).eq("is_public", true).in("id", ids);
+    if (anchorIndex !== null) visible = visible.eq("anchor_index", anchorIndex);
+    const { data, error } = await visible;
+    if (error) return writeError("โหลดคำอวยพรไม่สำเร็จ", 503);
+    return NextResponse.json({ wishes: data }, NO_STORE);
+  }
+
+  if (view === "wish" || view === "random" || view === "neighbor") {
+    if (!supabase) return writeError("ระบบคำอวยพรยังไม่พร้อม", 503);
+    const id = params.get("id") ?? "";
+    if (view !== "random" && !UUID.test(id)) return writeError("ไม่พบคำอวยพรนี้", 404);
+    const publicRows = () => {
+      const query = supabase.from("wishes").select(PUBLIC_COLUMNS).eq("location_id", locationId).eq("is_public", true);
+      return anchorIndex === null ? query : query.eq("anchor_index", anchorIndex);
+    };
+    if (view === "random") {
+      const pivot = randomUUID();
+      const exclude = params.get("exclude") ?? "";
+      const picks = () => UUID.test(exclude) ? publicRows().neq("id", exclude) : publicRows();
+      let result = await picks().gte("id", pivot).order("id").limit(1).maybeSingle();
+      if (!result.error && !result.data) result = await picks().order("id").limit(1).maybeSingle();
+      if (result.error) return writeError("โหลดคำอวยพรไม่สำเร็จ", 503);
+      return NextResponse.json({ wish: result.data }, NO_STORE);
+    }
+    const result = await publicRows().eq("id", id).maybeSingle();
+    if (result.error) return writeError("โหลดคำอวยพรไม่สำเร็จ", 503);
+    if (!result.data) return writeError("ไม่พบคำอวยพรนี้", 404);
+    if (view === "wish") return NextResponse.json({ wish: result.data }, NO_STORE);
+
+    const direction = params.get("direction");
+    if (direction !== "next" && direction !== "previous") return writeError("ทิศทางไม่ถูกต้อง", 400);
+    const newer = direction === "previous";
+    const op = newer ? "gt" : "lt";
+    const { created_at: at, anchor_index: branch } = result.data;
+    const neighbor = await publicRows().eq("anchor_index", branch)
+      .or("created_at." + op + "." + at + ",and(created_at.eq." + at + ",id." + op + "." + id + ")")
+      .order("created_at", { ascending: newer }).order("id", { ascending: newer }).limit(1).maybeSingle();
+    if (neighbor.error) return writeError("โหลดคำอวยพรไม่สำเร็จ", 503);
+    return NextResponse.json({ wish: neighbor.data }, NO_STORE);
   }
 
   const encodedCursor = params.get("cursor");
@@ -236,7 +263,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json<WishesPage>({ configured: false, wishes: [], nextCursor: null }, NO_STORE);
   }
 
-  const pageSize = view === "history" ? 24 : 100;
+  const pageSize = view === "activity" ? 15 : view === "history" || anchorIndex !== null ? 24 : 100;
   let query = supabase
     .from("wishes")
     .select(PUBLIC_COLUMNS)
@@ -244,6 +271,7 @@ export async function GET(req: NextRequest) {
     .eq("is_public", true)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false });
+  if (anchorIndex !== null) query = query.eq("anchor_index", anchorIndex);
   if (cursor) {
     query = query.or(`created_at.lt.${cursor.at},and(created_at.eq.${cursor.at},id.lt.${cursor.id})`);
   }
@@ -255,89 +283,160 @@ export async function GET(req: NextRequest) {
 
   const wishes = data.slice(0, pageSize);
   const last = wishes.at(-1);
-  const nextCursor = last && data.length > pageSize
+  const nextCursor = view !== "activity" && last && data.length > pageSize
     ? Buffer.from(`${last.created_at}/${last.id}`).toString("base64url")
     : null;
   return NextResponse.json<WishesPage>({ configured: true, wishes, nextCursor }, NO_STORE);
 }
 
+function writeError(error: string, status: number, retryAfter?: number, code?: string) {
+  return NextResponse.json({ error, code }, {
+    status,
+    headers: { "Cache-Control": "no-store", ...(retryAfter ? { "Retry-After": String(retryAfter) } : {}) },
+  });
+}
+
+const CONTENT_ERRORS = {
+  markup: "กรุณาใช้ข้อความธรรมดา โดยไม่ใส่แท็ก HTML",
+  privacy: "กรุณานำเบอร์โทร อีเมล หรือข้อมูลส่วนตัวออกก่อนส่ง",
+  link: "กรุณานำลิงก์ที่ไม่ปลอดภัยหรือลิงก์ย่อออกก่อนส่ง",
+  abuse: "กรุณาปรับข้อความให้สุภาพและเหมาะกับพื้นที่สาธารณะ",
+} as const;
+
+async function reportWish(supabase: SupabaseClient, actor: string, body: Record<string, unknown>) {
+  if (typeof body.wishId !== "string" || !UUID.test(body.wishId) || !isReportReason(body.reason)) {
+    return writeError("กรุณาเลือกเหตุผลในการรายงานที่ถูกต้อง", 400);
+  }
+  const { data, error } = await supabase.rpc("report_public_wish", {
+    p_actor: actor,
+    p_wish_id: body.wishId,
+    p_reason: body.reason,
+  });
+  if (error || !data) return writeError("ยังส่งรายงานไม่ได้ กรุณาลองใหม่ภายหลัง", 503);
+  switch (data.status) {
+    case "reported": return NextResponse.json({ reported: true }, { status: 201, ...NO_STORE });
+    case "duplicate": return writeError("คุณรายงานคำอวยพรนี้แล้ว", 409);
+    case "not_found": return writeError("คำอวยพรนี้ไม่เปิดให้รายงานแล้ว", 404);
+    case "rate_limited": return writeError("ส่งรายงานถี่เกินไป กรุณารอสักครู่แล้วลองใหม่", 429, data.retry_after);
+    default: return writeError("กรุณาตรวจข้อมูลรายงานแล้วลองใหม่", 400);
+  }
+}
+
+function readWishContent(body: Record<string, unknown>) {
+  const senderName = typeof body.senderName === "string" ? body.senderName.trim() : "";
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  if ((body.senderName != null && typeof body.senderName !== "string") || senderName.length > 40 || /[\r\n\t]/u.test(senderName)) {
+    return { error: writeError("ชื่อผู้ส่งต้องอยู่ในบรรทัดเดียวและยาวไม่เกิน 40 ตัวอักษร", 400) };
+  }
+  if (!message || message.length > 140) return { error: writeError("คำอวยพรต้องยาว 1–140 ตัวอักษร", 400) };
+  const issue = wishContentIssue(message) ?? wishContentIssue(senderName);
+  if (issue) return { error: writeError(CONTENT_ERRORS[issue], 422) };
+  return { senderName: senderName || null, message };
+}
+
+async function manageWish(req: NextRequest, supabase: SupabaseClient, actor: string, body: Record<string, unknown>) {
+  const owner = wishOwner(req);
+  if (!owner || typeof body.wishId !== "string" || !UUID.test(body.wishId)) {
+    return writeError("ไม่พบคำอวยพรที่จัดการได้ · Wish unavailable", 404);
+  }
+  const content = body.action === "edit" ? readWishContent(body) : { senderName: null, message: null, error: undefined };
+  if (content.error) return content.error;
+  const { data, error } = await supabase.rpc("manage_owned_wish", {
+    p_action: body.action,
+    p_wish_id: body.wishId,
+    p_owner_hash: owner,
+    p_actor: createHash("sha256").update("wish-edit:" + actor).digest("hex"),
+    p_fingerprint: content.message ? wishFingerprint(content.message) : null,
+    p_sender_name: content.senderName,
+    p_message: content.message,
+  });
+  if (error || !data) return writeError("บันทึกการเปลี่ยนแปลงไม่สำเร็จ · Could not save changes", 503);
+  switch (data.status) {
+    case "edited":
+    case "deleted":
+      return NextResponse.json({ status: data.status, visibility: data.visibility }, NO_STORE);
+    case "not_found":
+      return writeError("ไม่พบคำอวยพรที่จัดการได้ · Wish unavailable", 404);
+    case "rate_limited":
+    case "repeated":
+      return writeError("แก้ไขถี่เกินไป กรุณารอสักครู่ · Try again later", 429, data.retry_after);
+    default:
+      return writeError("กรุณาตรวจข้อมูลคำอวยพร · Check your wish", 400);
+  }
+}
+
 export async function POST(req: NextRequest) {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) {
-    return NextResponse.json(
-      { error: "ยังไม่ได้เชื่อมต่อ Supabase (Workflow 3)" },
-      { status: 503 }
-    );
+  if (["cross-site", "same-site"].includes(req.headers.get("sec-fetch-site") ?? "")) {
+    return writeError("กรุณาส่งคำขอจากหน้าเว็บเทศกาล", 403);
+  }
+  if (req.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
+    return writeError("กรุณาส่งข้อมูลคำขอในรูปแบบ JSON", 415);
+  }
+  const body = await readWishPayload(req);
+  if (!body || (body.action !== undefined && !["report", "edit", "delete"].some(action => action === body.action))) {
+    return writeError("รูปแบบข้อมูลไม่ถูกต้องหรือข้อความยาวเกินกำหนด", 400);
   }
 
-  let body: Record<string, unknown>;
-  try {
-    const input: unknown = await req.json();
-    if (input === null || typeof input !== "object" || Array.isArray(input)) throw new TypeError();
-    body = input as Record<string, unknown>;
-  } catch {
-    return NextResponse.json({ error: "รูปแบบข้อมูลไม่ถูกต้อง" }, { status: 400 });
-  }
+  const supabase = getSupabaseAdmin();
+  const actor = wishActor(req.headers);
+  if (!supabase || !actor) return writeError("ระบบคำอวยพรยังไม่พร้อม กรุณาลองใหม่ภายหลัง", 503);
+  if (body.action === "report") return reportWish(supabase, actor, body);
+  if (body.action === "edit" || body.action === "delete") return manageWish(req, supabase, actor, body);
 
   const locationId = typeof body.locationId === "string" ? body.locationId : "";
   const location = getLocation(locationId);
   const anchorIndex = body.anchorIndex;
-  const ornamentType = WISH_ORNAMENT_TYPES.find((type) => type === body.ornamentType);
-  const senderName = typeof body.senderName === "string" ? body.senderName.trim().slice(0, 40) : null;
-  const message = typeof body.message === "string" ? body.message.trim() : "";
-  const idempotencyKey =
-    typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : null;
+  const ornamentType = typeof body.ornamentType === "string" && getOrnamentVariant(body.ornamentType) ? body.ornamentType : null;
+  const idempotencyKey = body.idempotencyKey;
 
-  if (!location?.hasScene) {
-    return NextResponse.json({ error: "รหัสสถานที่ไม่ถูกต้อง" }, { status: 400 });
+  if (!location?.hasScene) return writeError("รหัสสถานที่ไม่ถูกต้อง", 400);
+  if (typeof anchorIndex !== "number" || !Number.isInteger(anchorIndex) || anchorIndex < 0 || anchorIndex >= getSceneAnchorLimit(location)) {
+    return writeError("จุดแขวนไม่ถูกต้อง", 400);
   }
-  if (typeof anchorIndex !== "number" || !Number.isInteger(anchorIndex) || anchorIndex < 0 || anchorIndex >= getTreeAnchors(location).length) {
-    return NextResponse.json({ error: "จุดแขวนไม่ถูกต้อง" }, { status: 400 });
-  }
-  if (!ornamentType) {
-    return NextResponse.json({ error: "ประเภทของประดับไม่ถูกต้อง" }, { status: 400 });
-  }
-  if (!message || message.length > 140) {
-    return NextResponse.json({ error: "คำอวยพรต้องยาว 1–140 ตัวอักษร" }, { status: 400 });
-  }
-  if (idempotencyKey !== null && (!idempotencyKey || idempotencyKey.length > 64)) {
-    return NextResponse.json({ error: "รหัสคำขอไม่ถูกต้อง" }, { status: 400 });
-  }
+  if (!ornamentType) return writeError("ประเภทของประดับไม่ถูกต้อง", 400);
+  const content = readWishContent(body);
+  if (content.error) return content.error;
+  const { message, senderName } = content;
 
-  const { data, error } = await supabase
-    .rpc("hang_community_wish", {
-      p_location_id: locationId,
-      p_anchor_index: anchorIndex,
-      p_ornament_type: ornamentType,
-      p_sender_name: senderName || null,
-      p_message: message,
-      p_idempotency_key: idempotencyKey,
-    });
-
-  if (isMissingRpcError(error)) {
-    const fallback = await hangWishFallback(supabase, {
-      locationId,
-      anchorIndex,
-      ornamentType,
-      senderName: senderName || null,
-      message,
-      idempotencyKey,
-    });
-    if (fallback.conflict) {
-      return NextResponse.json({ error: "รหัสคำขอนี้ถูกใช้ไปแล้ว" }, { status: 409 });
+  let owner: string | null = null;
+  if (body.manage === true) {
+    owner = wishOwner(req);
+    if (!owner) {
+      // The outbox establishes the credential under its existing cross-tab lock before any write.
+      const response = writeError("กำลังเตรียมสิทธิ์จัดการคำอวยพร", 428, undefined, "owner_cookie");
+      const { name, ...options } = ownerCookie(req);
+      response.cookies.set(name, randomBytes(32).toString("base64url"), options);
+      return response;
     }
-    if (!fallback.wish) {
-      return NextResponse.json({ error: "บันทึกคำอวยพรไม่สำเร็จ" }, { status: 500 });
-    }
-    return NextResponse.json({ wish: fallback.wish }, { status: 201 });
   }
+  const args = {
+    p_actor: actor,
+    p_fingerprint: wishFingerprint(message),
+    p_location_id: locationId,
+    p_anchor_index: anchorIndex,
+    p_ornament_type: ornamentType,
+    p_sender_name: senderName,
+    p_message: message,
+    p_idempotency_key: idempotencyKey,
+  };
+  const { data, error } = owner
+    ? await supabase.rpc("submit_owned_wish", { ...args, p_owner_hash: owner })
+    : await supabase.rpc("submit_protected_wish", args);
 
-  if (error) {
-    return NextResponse.json({ error: "บันทึกคำอวยพรไม่สำเร็จ" }, { status: 500 });
+  // A missing migration must fail closed. The old direct insert path would bypass moderation.
+  if (error || !data) return writeError("ระบบยังบันทึกคำอวยพรไม่ได้ กรุณาลองใหม่ภายหลัง", 503);
+  switch (data.status) {
+    case "saved":
+      return NextResponse.json({ wish: data.wish as PublicWish }, { status: 201, ...NO_STORE });
+    case "anchor_locked":
+      return writeError("กิ่งนี้ยังล็อกอยู่ เลือกกิ่งอื่นเพื่อแขวน · This branch is locked", 409, undefined, "anchor_locked");
+    case "conflict":
+      return writeError("คำขอนี้ถูกใช้ไปแล้วหรือคำอวยพรไม่แสดงสาธารณะ", 409);
+    case "repeated":
+      return writeError("พบคำอวยพรข้อความเดิมหลายครั้ง ลองเขียนข้อความใหม่หรือรอสักครู่", 429, data.retry_after, "repeated");
+    case "rate_limited":
+      return writeError("แขวนคำอวยพรถี่เกินไป กรุณารอสักครู่แล้วลองใหม่", 429, data.retry_after, "rate_limited");
+    default:
+      return writeError("กรุณาตรวจข้อมูลคำอวยพรแล้วลองใหม่", 400);
   }
-  if (!data) {
-    return NextResponse.json({ error: "รหัสคำขอนี้ถูกใช้ไปแล้ว" }, { status: 409 });
-  }
-
-  return NextResponse.json({ wish: data as PublicWish }, { status: 201 });
 }

@@ -1,52 +1,61 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { FestivalCounters, FestivalCountersWithData } from "@/components/ui/FestivalCounters";
+import { ArrowRight, TreePine } from "lucide-react";
 import { CountdownStrip } from "@/components/ui/CountdownStrip";
+import { HeaderMusicSlot } from "@/components/ui/HomeMusicPlayer";
+import { LandingSnow } from "@/components/ui/LandingSnow";
 import { getServerClockSnapshot } from "@/lib/server/time";
 
 export const dynamic = "force-dynamic";
 
 export default function HomePage() {
-  const { nowMs } = getServerClockSnapshot();
-
   return (
-    <main className="relative isolate flex min-h-dvh items-end overflow-hidden bg-[var(--night)] px-5 pb-10 pt-16 sm:items-center sm:px-14">
-      <picture className="pointer-events-none absolute inset-0 h-full w-full">
-        <source
-          media="(max-width: 660px)"
-          srcSet="/assets/ui/christmas-village-portrait.webp"
-        />
+    <main className="landing relative isolate flex min-h-dvh flex-col overflow-clip bg-[var(--night)] px-4 sm:px-8">
+      <picture className="pointer-events-none absolute inset-0">
+        <source media="(max-width: 660px)" srcSet="/assets/ui/christmas-village-portrait-2k.webp" />
         <img
           src="/assets/ui/christmas-village.webp"
-          alt="ซานตาคลอสบนรถเลื่อนที่กวางเรนเดียร์ลากเหนือหมู่บ้านหิมะ"
-          className="h-full w-full object-cover object-[50%_40%] sm:object-[58%_48%]"
+          alt=""
+          fetchPriority="high"
+          className="h-full w-full object-cover object-[50%_40%] sm:object-center"
         />
       </picture>
+      <div className="landing-shade pointer-events-none absolute inset-0" aria-hidden="true" />
+      <LandingSnow />
 
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#10251ff5] via-[#10251f88] to-transparent sm:bg-gradient-to-r sm:from-[#10251fe0] sm:via-[#10251f66] sm:to-transparent"
-        aria-hidden="true"
-      />
+      <header className="relative z-20 flex items-center justify-between gap-2 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+        <span lang="en" className="flex min-h-11 items-center gap-2 font-display text-lg font-bold text-[var(--action)] sm:text-xl">
+          <TreePine size={18} aria-hidden="true" />
+          Christmas 2026
+        </span>
+        <HeaderMusicSlot />
+      </header>
 
-      <div className="relative z-10 max-w-2xl">
-        <h1
-          lang="en"
-          className="font-display mb-6 text-5xl font-bold leading-[0.9] text-[var(--text)] drop-shadow-[0_4px_18px_rgba(16,37,31,0.9)] sm:text-7xl md:text-8xl"
-        >
-          Christmas &amp;
-          <br />
-          Happy New Year <span className="text-[var(--action)]">2027</span>
+      <section className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-4 py-7 text-center sm:gap-5 sm:py-10">
+        <h1 lang="en" className="font-display font-bold leading-[0.98]">
+          <span className="block text-[clamp(2.6rem,8.6vw,6.25rem)] text-[var(--action)]">Merry Christmas</span>
+          <span className="mt-2 block text-[clamp(1.55rem,4.5vw,3.5rem)] text-[var(--text)]">&amp; Happy New Year 2027</span>
         </h1>
-
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <Link
-            href="/activities"
-            className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[var(--accent)] px-6 text-base font-bold text-[var(--text)] shadow-lg transition hover:bg-[var(--accent-hover)]"
-          >
-            เข้าสู่เทศกาล
-          </Link>
+        <div>
+          <p lang="en" className="font-display text-lg font-bold text-[var(--text)] sm:text-2xl">A little magic, a wish, a memory.</p>
+          <p className="mt-0.5 text-sm text-[var(--text)]">มนตร์เล็ก ๆ คำอวยพร และความทรงจำ</p>
         </div>
 
-        <CountdownStrip initialNowMs={nowMs} />
+        <CountdownStrip initialNowMs={getServerClockSnapshot().nowMs} presentation="cards" />
+
+        <Link href="/activities" className="festival-button festival-button-primary gap-2 px-5">
+          <span lang="en">Explore the Festival</span>
+          <ArrowRight size={17} aria-hidden="true" />
+        </Link>
+      </section>
+
+      <div className="relative mx-auto w-full max-w-3xl pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:pb-6">
+        <Suspense fallback={<FestivalCounters />}>
+          <FestivalCountersWithData />
+        </Suspense>
       </div>
     </main>
   );
 }
+

@@ -1,12 +1,19 @@
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { LocationPicker } from "@/features/locations/LocationPicker";
+import { getLocationWishCounts } from "@/lib/server/locationWishCounts";
+import { readCountdownContext } from "@/scenes/countdownNavigation";
 
-export default function LocationsPage() {
+export default async function LocationsPage({ searchParams }: {
+  searchParams: Promise<{ mode?: string; from?: string; room?: string; preview?: string; message?: string }>;
+}) {
+  const { mode, from, room, preview, message } = await searchParams;
+  const countdown = mode === "countdown" ? readCountdownContext(room, preview, message) : undefined;
+  const wishCounts = await getLocationWishCounts().catch(() => null);
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--night)]">
-      <SiteHeader title="เลือกสถานที่" />
+      <SiteHeader backHref="/activities" title={countdown ? "เลือกฉากเคาท์ดาวน์" : "Explore Locations"} />
       <main className="flex flex-1 flex-col">
-        <LocationPicker />
+        <LocationPicker initialLocationId={countdown ? from : undefined} countdown={countdown} wishCounts={wishCounts} />
       </main>
     </div>
   );

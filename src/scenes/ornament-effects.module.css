@@ -1,0 +1,100 @@
+.sparkles,
+.burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.glow {
+  position: absolute;
+  inset: -16% -18%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #ffd78c45 8%, #ffc16827 36%, transparent 72%);
+  opacity: .55;
+  animation: pulse 4.6s ease-in-out infinite;
+}
+
+.sparkles[data-effect-quality="low"] .glow { animation: none; opacity: .28; }
+
+.mote, .ember {
+  position: absolute;
+  display: block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background-color: #ffe5b4;
+  box-shadow: 0 0 5px 1px #ffd18f91;
+}
+
+.mote {
+  opacity: 0;
+  animation: float 4s ease-in-out infinite;
+}
+
+.mote:nth-child(even) { width: 2px; height: 2px; background-color: #fff2d4; }
+
+.ring {
+  position: absolute;
+  inset: 8%;
+  border: 1px solid #ffda94;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #ffd78d55, inset 0 0 7px #ffd78d40;
+  animation: ring 1.35s ease-out both;
+}
+
+.ember {
+  left: calc(50% - 1px);
+  top: calc(50% - 1px);
+  opacity: 0;
+  animation: burst .9s cubic-bezier(.15,.55,.28,1) both;
+}
+
+.preview {
+  position: absolute;
+  z-index: 38;
+  width: min(18rem, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 12px;
+  overflow-wrap: anywhere;
+  border: 1px solid #edc57b80;
+  border-radius: 12px;
+  color: #fff4de;
+  background: #101c2cf5;
+  box-shadow: 0 8px 28px #0007;
+  pointer-events: none;
+  animation: appear 140ms ease-out both;
+}
+
+.notice {
+  position: absolute;
+  z-index: 45;
+  left: 50%;
+  top: max(4.25rem, calc(3.5rem + env(safe-area-inset-top)));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+  animation: notice 3.8s ease both;
+}
+.notice[data-with-level-up] { top: max(10rem, calc(9rem + env(safe-area-inset-top))); }
+
+@keyframes pulse { 0%, 100% { opacity: .36; } 48% { opacity: .76; } }
+@keyframes float {
+  0%, 100% { transform: translate(-2px, 5px) scale(.6); opacity: 0; }
+  42% { opacity: .9; }
+  76% { transform: translate(3px, -8px) scale(1); opacity: .36; }
+}
+@keyframes ring { from { transform: scale(.69); opacity: 0; } 16% { opacity: .86; } to { transform: scale(1.24); opacity: 0; } }
+@keyframes burst {
+  9% { opacity: .95; }
+  100% { transform: translate(var(--ember-x), var(--ember-y)) scale(.45); opacity: 0; }
+}
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes notice { 0%, 100% { opacity: 0; } 6%, 88% { opacity: 1; } }
+
+:global([data-scene-paused]) :is(.mote, .glow, .ring, .ember) { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .preview, .notice, .glow, .ring { animation: none; }
+  .ring { opacity: .65; }
+}

@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { readGlobeLayout } from "@/features/globes/globeLayout";
+import { DEFAULT_SNOW_COLOR, readGlobeLayout, readSnowColor } from "@/features/globes/globeLayout";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 
 export async function POST(req: NextRequest) {
@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
     ? String(body.baseStyle)
     : "bronze";
   const objects = readGlobeLayout(body.objects, body.sceneObj);
+  const snowColor = readSnowColor(body.snowColor);
   const message =
     typeof body.message === "string" ? body.message.trim().slice(0, 40) || null : null;
   const visibility = body.visibility === "gift_only" ? "gift_only" : "link";
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
     .insert({
       share_token: shareToken,
       base_style: baseStyle,
-      objects_json: objects,
+      objects_json: snowColor === DEFAULT_SNOW_COLOR ? objects : { objects, snowColor },
       message,
       visibility,
     })

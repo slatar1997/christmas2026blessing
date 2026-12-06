@@ -8,9 +8,19 @@ export interface FestivalLocation {
   lng: number;
   lat: number;
   landmark: string;
+  searchAliases?: readonly string[];
   hasScene: boolean;
   sceneImage: string | null;
   portraitImage: string | null;
+  decorateLandscape?: {
+    image: string;
+    aspect?: number;
+    treeBounds: NonNullable<FestivalLocation["treeBounds"]>;
+    anchors?: FestivalLocation["ornamentAnchorPoints"];
+    protectedTreeBounds?: NonNullable<FestivalLocation["treeBounds"]>;
+  };
+  extendedScene?: FestivalLocation["decorateLandscape"];
+  portraitFraming?: { aspect: number; treeBounds: NonNullable<FestivalLocation["treeBounds"]> };
   previewImage: string | null;
   /** Crop-safe tree bounds in percentages of the square scene image. */
   treeBounds?: [left: number, top: number, width: number, height: number];
@@ -28,9 +38,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 18.727,
     "landmark": "ปางอุ๋ง",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/mae-hong-son.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/mae-hong-son-preview.webp",
+    "sceneImage": "/assets/scenes/mae-hong-son-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/mae-hong-son-landscape.webp", aspect: 1672 / 941, treeBounds: [55,28,21,55] },
+    "extendedScene": {
+      image: "/assets/scenes/mae-hong-son-outpaint-v1.webp",
+      aspect: 1706 / 941,
+      treeBounds: [55.19343494, 28, 20.58147714, 55],
+      protectedTreeBounds: [52.25322392, 22, 26.46189918, 69],
+    },
+    "portraitImage": "/assets/scenes/mae-hong-son-portrait.webp",
+    "portraitFraming": { aspect: 851 / 1848, treeBounds: [45,35,48,35] },
+    "previewImage": "/assets/scenes/mae-hong-son-preview-v2.webp",
     "treeBounds": [65, 46, 31, 38]
   },
   {
@@ -42,9 +60,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 10.335,
     "landmark": "หาดทุ่งวัวแล่น",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/chumphon.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/chumphon-preview.webp",
+    "sceneImage": "/assets/scenes/chumphon-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/chumphon-landscape.webp", aspect: 1672 / 941, treeBounds: [57,28,21,61] },
+    "extendedScene": {
+      image: "/assets/scenes/chumphon-outpaint-v1.webp",
+      aspect: 1853 / 941,
+      treeBounds: [58.01618996, 28, 18.94873179, 61],
+      protectedTreeBounds: [55.30922828, 22, 24.36265515, 75],
+    },
+    "portraitImage": "/assets/scenes/chumphon-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [43,34,54,41] },
+    "previewImage": "/assets/scenes/chumphon-preview-v2.webp",
     "treeBounds": [52, 36, 37, 54]
   },
   {
@@ -56,9 +82,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 8.478,
     "landmark": "ถนนเลียบทะเลขนอม–สิชล · เขาพลายดำ",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/nakhon-si-thammarat.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/nakhon-si-thammarat-preview.webp",
+    "sceneImage": "/assets/scenes/nakhon-si-thammarat-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/nakhon-si-thammarat-landscape.webp", aspect: 1672 / 941, treeBounds: [58,26,19,54] },
+    "extendedScene": {
+      image: "/assets/scenes/nakhon-si-thammarat-outpaint-v1.webp",
+      aspect: 1681 / 941,
+      treeBounds: [58.04640095, 26, 18.89827484, 54],
+      protectedTreeBounds: [55.06246282, 20, 24.8661511, 68],
+    },
+    "portraitImage": "/assets/scenes/nakhon-si-thammarat-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [55,39,35,28] },
+    "previewImage": "/assets/scenes/nakhon-si-thammarat-preview-v2.webp",
     "treeBounds": [68, 43, 28, 40]
   },
   {
@@ -71,7 +105,14 @@ export const LOCATIONS: FestivalLocation[] = [
     "landmark": "แหลมพรหมเทพ · ทะเลอันดามัน",
     "hasScene": true,
     "sceneImage": "/assets/scenes/phuket.webp",
-    "portraitImage": null,
+    "extendedScene": {
+      image: "/assets/scenes/phuket-outpaint-v1.webp",
+      aspect: 1915 / 900,
+      treeBounds: [66.78851175, 17, 18.38120104, 67],
+      protectedTreeBounds: [64.28198433, 11, 23.39425587, 81],
+    },
+    "portraitImage": "/assets/scenes/phuket-portrait-hd.webp",
+    "portraitFraming": { "aspect": 941 / 1672, "treeBounds": [37, 38, 55, 43] },
     "previewImage": "/assets/scenes/phuket-preview.webp"
   },
   {
@@ -83,9 +124,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 8.768,
     "landmark": "เขาตะปู · อ่าวพังงา",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/phangnga.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/phangnga-preview.webp",
+    "sceneImage": "/assets/scenes/phangnga-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/phangnga-landscape.webp", aspect: 1672 / 941, treeBounds: [54,27,22,62] },
+    "extendedScene": {
+      image: "/assets/scenes/phangnga-outpaint-v1.webp",
+      aspect: 1878 / 941,
+      treeBounds: [55.21192758, 27, 19.58679446, 62],
+      protectedTreeBounds: [52.54100106, 21, 24.9286475, 76],
+    },
+    "portraitImage": "/assets/scenes/phangnga-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [41,34,53,42] },
+    "previewImage": "/assets/scenes/phangnga-preview-v2.webp",
     "treeBounds": [52, 35, 36, 55]
   },
   {
@@ -93,28 +142,44 @@ export const LOCATIONS: FestivalLocation[] = [
     "scope": "thai",
     "nameTh": "ระนอง",
     "nameEn": "Ranong",
-    "lng": 98.735,
-    "lat": 9.977,
-    "landmark": "บ่อน้ำร้อนรักษะวาริน",
+    "lng": 98.621121,
+    "lat": 9.86586,
+    "landmark": "ภูเขาหญ้า",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/ranong.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/ranong-preview.webp",
-    "treeBounds": [52, 36, 37, 55]
+    "sceneImage": "/assets/scenes/ranong-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/ranong-landscape.webp", aspect: 1672 / 941, treeBounds: [55,27,21,56] },
+    "extendedScene": {
+      image: "/assets/scenes/ranong-outpaint-v1.webp",
+      aspect: 1730 / 941,
+      treeBounds: [55.35260116, 27, 20.29595376, 56],
+      protectedTreeBounds: [52.45317919, 21, 26.09479769, 70],
+    },
+    "portraitImage": "/assets/scenes/ranong-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [41,33,54,40] },
+    "previewImage": "/assets/scenes/ranong-preview-v2.webp",
+    "treeBounds": [57, 33, 38, 51]
   },
   {
     "id": "surat-thani",
     "scope": "thai",
     "nameTh": "สุราษฎร์ธานี",
     "nameEn": "Surat Thani",
-    "lng": 99.06,
-    "lat": 8.998,
-    "landmark": "เขื่อนรัชชประภา · เขาสก",
+    "lng": 99.323642,
+    "lat": 9.145623,
+    "landmark": "ริมน้ำสะพานนริศ · แม่น้ำตาปี",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/surat-thani.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/surat-thani-preview.webp",
-    "treeBounds": [53, 36, 37, 55]
+    "sceneImage": "/assets/scenes/surat-thani-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/surat-thani-landscape.webp", aspect: 1672 / 941, treeBounds: [58,27,18,58] },
+    "extendedScene": {
+      image: "/assets/scenes/surat-thani-outpaint-v1.webp",
+      aspect: 1780 / 941,
+      treeBounds: [58.5258427, 27, 16.90786517, 58],
+      protectedTreeBounds: [55.70786517, 21, 22.54382022, 72],
+    },
+    "portraitImage": "/assets/scenes/surat-thani-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [43,34,47,41] },
+    "previewImage": "/assets/scenes/surat-thani-preview-v2.webp",
+    "treeBounds": [59, 33, 34, 51]
   },
   {
     "id": "krabi",
@@ -125,9 +190,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 8.214,
     "landmark": "หาดไร่เลย์",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/krabi.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/krabi-preview.webp",
+    "sceneImage": "/assets/scenes/krabi-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/krabi-landscape.webp", aspect: 1672 / 941, treeBounds: [59,29,18,53] },
+    "portraitImage": "/assets/scenes/krabi-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [44,33,48,39] },
+    "previewImage": "/assets/scenes/krabi-preview-v2.webp",
     "treeBounds": [59, 33, 30, 50]
   },
   {
@@ -139,9 +206,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 7.516,
     "landmark": "ทะเลน้อย",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/phatthalung.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/phatthalung-preview.webp",
+    "sceneImage": "/assets/scenes/phatthalung-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/phatthalung-landscape.webp", aspect: 1672 / 941, treeBounds: [55,24,20,62] },
+    "extendedScene": {
+      image: "/assets/scenes/phatthalung-outpaint-v1.webp",
+      aspect: 1878 / 941,
+      treeBounds: [56.10223642, 24, 17.80617678, 62],
+      protectedTreeBounds: [53.4313099, 18, 23.14802982, 76],
+    },
+    "portraitImage": "/assets/scenes/phatthalung-portrait.webp",
+    "portraitFraming": { aspect: 853 / 1844, treeBounds: [43,34,50,39] },
+    "previewImage": "/assets/scenes/phatthalung-preview-v2.webp",
     "treeBounds": [57, 33, 30, 52]
   },
   {
@@ -153,9 +228,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 6.868,
     "landmark": "เกาะหลีเป๊ะ",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/satun.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/satun-preview.webp",
+    "sceneImage": "/assets/scenes/satun-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/satun-landscape.webp", aspect: 1672 / 941, treeBounds: [55,24,22,62] },
+    "extendedScene": {
+      image: "/assets/scenes/satun-outpaint-v1.webp",
+      aspect: 1878 / 941,
+      treeBounds: [56.20873269, 24, 19.58679446, 62],
+      protectedTreeBounds: [53.53780618, 18, 24.9286475, 76],
+    },
+    "portraitImage": "/assets/scenes/satun-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [46,32,49,39] },
+    "previewImage": "/assets/scenes/satun-preview-v2.webp",
     "treeBounds": [56, 33, 34, 54]
   },
   {
@@ -165,12 +248,20 @@ export const LOCATIONS: FestivalLocation[] = [
     "nameEn": "Songkhla",
     "lng": 100.509,
     "lat": 6.837,
-    "landmark": "นางเงือกทอง · หาดสมิหลา",
+    "landmark": "หาดสมิหลา · เกาะหนูเกาะแมว",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/songkhla.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/songkhla-preview.webp",
-    "treeBounds": [58, 34, 30, 50]
+    "sceneImage": "/assets/scenes/songkhla-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/songkhla-landscape.webp", aspect: 1672 / 941, treeBounds: [53,23,28,61] },
+    "extendedScene": {
+      image: "/assets/scenes/songkhla-outpaint-v1.webp",
+      aspect: 1854 / 941,
+      treeBounds: [54.37756203, 23, 25.25134844, 61],
+      protectedTreeBounds: [51.67206041, 17, 30.66235167, 75],
+    },
+    "portraitImage": "/assets/scenes/songkhla-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [45,37,53,35] },
+    "previewImage": "/assets/scenes/songkhla-preview-v2.webp",
+    "treeBounds": [57, 34, 40, 51]
   },
   {
     "id": "trang",
@@ -181,9 +272,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 7.551,
     "landmark": "ถ้ำมรกต · เกาะมุก",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/trang.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/trang-preview.webp",
+    "sceneImage": "/assets/scenes/trang-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/trang-landscape.webp", aspect: 1672 / 941, treeBounds: [57,26,21,59] },
+    "extendedScene": {
+      image: "/assets/scenes/trang-outpaint-v1.webp",
+      aspect: 1804 / 941,
+      treeBounds: [57.76274945, 26, 19.46341463, 59],
+      protectedTreeBounds: [54.98226164, 20, 25.02439024, 73],
+    },
+    "portraitImage": "/assets/scenes/trang-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [49,37,37,33] },
+    "previewImage": "/assets/scenes/trang-preview-v2.webp",
     "treeBounds": [52, 34, 33, 50]
   },
   {
@@ -195,9 +294,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 6.294,
     "landmark": "ทะเลหมอกอัยเยอร์เวง · เบตง",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/yala.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/yala-preview.webp",
+    "sceneImage": "/assets/scenes/yala-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/yala-landscape.webp", aspect: 1672 / 941, treeBounds: [55,23,23,61] },
+    "extendedScene": {
+      image: "/assets/scenes/yala-outpaint-v1.webp",
+      aspect: 1854 / 941,
+      treeBounds: [56.12729234, 23, 20.74217907, 61],
+      protectedTreeBounds: [53.42179072, 17, 26.15318231, 75],
+    },
+    "portraitImage": "/assets/scenes/yala-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [48,34,50,40] },
+    "previewImage": "/assets/scenes/yala-preview-v2.webp",
     "treeBounds": [57, 34, 35, 52]
   },
   {
@@ -209,9 +316,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 19.717,
     "landmark": "ไร่ชาฉุยฟง",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/chiang-rai.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/chiang-rai-preview.webp",
+    "sceneImage": "/assets/scenes/chiang-rai-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/chiang-rai-landscape.webp", aspect: 1672 / 941, treeBounds: [58,36,16,46] },
+    "portraitImage": "/assets/scenes/chiang-rai-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [44,36,47,33] },
+    "previewImage": "/assets/scenes/chiang-rai-preview-v2.webp",
     "treeBounds": [64, 44, 29, 38]
   },
   {
@@ -223,9 +332,14 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 18.706,
     "landmark": "ประตูท่าแพ",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/chiang-mai.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/chiang-mai-preview.webp",
+    "sceneImage": "/assets/scenes/chiang-mai-hd.webp",
+    "decorateLandscape": {
+      image: "/assets/scenes/chiang-mai-wide.webp",
+      treeBounds: [60, 37, 17, 48],
+    },
+    "portraitImage": "/assets/scenes/chiang-mai-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [67, 41, 29, 23] },
+    "previewImage": "/assets/scenes/chiang-mai-preview-v2.webp",
     "treeBounds": [66, 43, 31, 38]
   },
   {
@@ -237,9 +351,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 18.25,
     "landmark": "สะพานรัษฎาภิเศก",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/lampang.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/lampang-preview.webp",
+    "sceneImage": "/assets/scenes/lampang-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/lampang-landscape.webp", aspect: 1672 / 941, treeBounds: [58,34,16,50] },
+    "portraitImage": "/assets/scenes/lampang-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [51,41,40,32] },
+    "previewImage": "/assets/scenes/lampang-preview-v2.webp",
     "treeBounds": [67, 44, 28, 43]
   },
   {
@@ -251,9 +367,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 18.088,
     "landmark": "สะพานขาวทาชมภู",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/lamphun.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/lamphun-preview.webp",
+    "sceneImage": "/assets/scenes/lamphun-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/lamphun-landscape.webp", aspect: 1672 / 941, treeBounds: [59,36,16,48] },
+    "portraitImage": "/assets/scenes/lamphun-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [51,40,41,33] },
+    "previewImage": "/assets/scenes/lamphun-preview-v2.webp",
     "treeBounds": [64, 43, 30, 42]
   },
   {
@@ -265,9 +383,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 18.779,
     "landmark": "ดอยเสมอดาว · อุทยานแห่งชาติศรีน่าน",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/nan.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/nan-preview.webp",
+    "sceneImage": "/assets/scenes/nan-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/nan-landscape.webp", aspect: 1672 / 941, treeBounds: [55,35,20,49] },
+    "portraitImage": "/assets/scenes/nan-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [44,36,47,33] },
+    "previewImage": "/assets/scenes/nan-preview-v2.webp",
     "treeBounds": [65, 42, 30, 45]
   },
   {
@@ -279,9 +399,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 19.254,
     "landmark": "กว๊านพะเยา",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/phayao.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/phayao-preview.webp",
+    "sceneImage": "/assets/scenes/phayao-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/phayao-landscape.webp", aspect: 1672 / 941, treeBounds: [56,23,23,63] },
+    "extendedScene": {
+      image: "/assets/scenes/phayao-outpaint-v1.webp",
+      aspect: 1903 / 941,
+      treeBounds: [57.3998949, 23, 20.20809249, 63],
+      protectedTreeBounds: [54.76405675, 17, 25.47976879, 77],
+    },
+    "portraitImage": "/assets/scenes/phayao-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [45,33,52,43] },
+    "previewImage": "/assets/scenes/phayao-preview-v2.webp",
     "treeBounds": [49, 32, 42, 59]
   },
   {
@@ -293,9 +421,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 18.206,
     "landmark": "คุ้มเจ้าหลวงเมืองแพร่",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/phrae.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/phrae-preview.webp",
+    "sceneImage": "/assets/scenes/phrae-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/phrae-landscape.webp", aspect: 1672 / 941, treeBounds: [57,25,19,58] },
+    "extendedScene": {
+      image: "/assets/scenes/phrae-outpaint-v1.webp",
+      aspect: 1779 / 941,
+      treeBounds: [57.56267566, 25, 17.85722316, 58],
+      protectedTreeBounds: [54.74311411, 19, 23.49634626, 72],
+    },
+    "portraitImage": "/assets/scenes/phrae-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [50,41,41,31] },
+    "previewImage": "/assets/scenes/phrae-preview-v2.webp",
     "treeBounds": [54, 35, 36, 56]
   },
   {
@@ -307,9 +443,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 17.013,
     "landmark": "ลานหินปุ่ม · ภูหินร่องกล้า",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/phitsanulok.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/phitsanulok-preview.webp",
+    "sceneImage": "/assets/scenes/phitsanulok-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/phitsanulok-landscape.webp", aspect: 1672 / 941, treeBounds: [61,27,18,53] },
+    "portraitImage": "/assets/scenes/phitsanulok-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [46,32,45,38] },
+    "previewImage": "/assets/scenes/phitsanulok-preview-v2.webp",
     "treeBounds": [65, 35, 28, 51]
   },
   {
@@ -321,9 +459,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 17.296,
     "landmark": "ทุ่งทะเลหลวง · เกาะรูปหัวใจ",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/sukhothai.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/sukhothai-preview.webp",
+    "sceneImage": "/assets/scenes/sukhothai-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/sukhothai-landscape.webp", aspect: 1672 / 941, treeBounds: [61,28,16,56] },
+    "extendedScene": {
+      image: "/assets/scenes/sukhothai-outpaint-v1.webp",
+      aspect: 1730 / 941,
+      treeBounds: [61.26705202, 28, 15.46358382, 56],
+      protectedTreeBounds: [58.36763006, 22, 21.26242775, 70],
+    },
+    "portraitImage": "/assets/scenes/sukhothai-portrait.webp",
+    "portraitFraming": { aspect: 853 / 1844, treeBounds: [44,32,52,41] },
+    "previewImage": "/assets/scenes/sukhothai-preview-v2.webp",
     "treeBounds": [64, 37, 29, 50]
   },
   {
@@ -335,9 +481,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 17.742,
     "landmark": "ซุ้มประตูเมืองลับแล",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/uttaradit.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/uttaradit-preview.webp",
+    "sceneImage": "/assets/scenes/uttaradit-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/uttaradit-landscape.webp", aspect: 1672 / 941, treeBounds: [55,22,24,68] },
+    "extendedScene": {
+      image: "/assets/scenes/uttaradit-outpaint-v1.webp",
+      aspect: 2026 / 941,
+      treeBounds: [57.08785785, 22, 19.8065153, 68],
+      protectedTreeBounds: [54.61204344, 16, 24.75814413, 82],
+    },
+    "portraitImage": "/assets/scenes/uttaradit-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [50,34,45,38] },
+    "previewImage": "/assets/scenes/uttaradit-preview-v2.webp",
     "treeBounds": [52, 27, 40, 65]
   },
   {
@@ -349,9 +503,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 14.648,
     "landmark": "สะพานข้ามแม่น้ำแคว",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/kanchanaburi.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/kanchanaburi-preview.webp",
+    "sceneImage": "/assets/scenes/kanchanaburi-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/kanchanaburi-landscape.webp", aspect: 1672 / 941, treeBounds: [56,23,21,62] },
+    "extendedScene": {
+      image: "/assets/scenes/kanchanaburi-outpaint-v1.webp",
+      aspect: 1878 / 941,
+      treeBounds: [57.15228967, 23, 18.69648562, 62],
+      protectedTreeBounds: [54.48136315, 17, 24.03833866, 76],
+    },
+    "portraitImage": "/assets/scenes/kanchanaburi-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [51,34,44,39] },
+    "previewImage": "/assets/scenes/kanchanaburi-preview-v2.webp",
     "treeBounds": [54, 26, 38, 64]
   },
   {
@@ -363,9 +525,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 16.287,
     "landmark": "น้ำตกคลองลาน · อุทยานแห่งชาติคลองลาน",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/kamphaeng-phet.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/kamphaeng-phet-preview.webp",
+    "sceneImage": "/assets/scenes/kamphaeng-phet-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/kamphaeng-phet-landscape.webp", aspect: 1672 / 941, treeBounds: [60,28,18,55] },
+    "extendedScene": {
+      image: "/assets/scenes/kamphaeng-phet-outpaint-v1.webp",
+      aspect: 1706 / 941,
+      treeBounds: [60.15240328, 28, 17.64126612, 55],
+      protectedTreeBounds: [57.21219226, 22, 23.52168816, 69],
+    },
+    "portraitImage": "/assets/scenes/kamphaeng-phet-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [42,33,56,42] },
+    "previewImage": "/assets/scenes/kamphaeng-phet-preview-v2.webp",
     "treeBounds": [67, 37, 29, 51]
   },
   {
@@ -377,9 +547,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 16.178,
     "landmark": "บึงสีไฟ",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/phichit.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/phichit-preview.webp",
+    "sceneImage": "/assets/scenes/phichit-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/phichit-landscape.webp", aspect: 1672 / 941, treeBounds: [53,22,21,65] },
+    "extendedScene": {
+      image: "/assets/scenes/phichit-outpaint-v1.webp",
+      aspect: 1953 / 941,
+      treeBounds: [54.48847926, 22, 17.97849462, 65],
+      protectedTreeBounds: [51.92012289, 16, 23.11520737, 79],
+    },
+    "portraitImage": "/assets/scenes/phichit-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [46,32,47,40] },
+    "previewImage": "/assets/scenes/phichit-preview-v2.webp",
     "treeBounds": [49, 28, 40, 64]
   },
   {
@@ -391,9 +569,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 16.404,
     "landmark": "ภูทับเบิก",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/phetchabun.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/phetchabun-preview.webp",
+    "sceneImage": "/assets/scenes/phetchabun-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/phetchabun-landscape.webp", aspect: 1672 / 941, treeBounds: [61,31,17,50] },
+    "portraitImage": "/assets/scenes/phetchabun-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [48,33,48,39] },
+    "previewImage": "/assets/scenes/phetchabun-preview-v2.webp",
     "treeBounds": [67, 39, 28, 45]
   },
   {
@@ -405,9 +585,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 14.71,
     "landmark": "หอคอยบรรหาร-แจ่มใส",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/suphan-buri.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/suphan-buri-preview.webp",
+    "sceneImage": "/assets/scenes/suphan-buri-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/suphan-buri-landscape.webp", aspect: 1672 / 941, treeBounds: [54,28,21,61] },
+    "extendedScene": {
+      image: "/assets/scenes/suphan-buri-outpaint-v1.webp",
+      aspect: 1854 / 941,
+      treeBounds: [55.00970874, 28, 18.93851133, 61],
+      protectedTreeBounds: [52.30420712, 22, 24.34951456, 75],
+    },
+    "portraitImage": "/assets/scenes/suphan-buri-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [48,38,41,32] },
+    "previewImage": "/assets/scenes/suphan-buri-preview-v2.webp",
     "treeBounds": [50, 36, 33, 54]
   },
   {
@@ -419,9 +607,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 16.816,
     "landmark": "เขื่อนภูมิพล",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/tak.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/tak-preview.webp",
+    "sceneImage": "/assets/scenes/tak-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/tak-landscape.webp", aspect: 1672 / 941, treeBounds: [54,30,21,59] },
+    "extendedScene": {
+      image: "/assets/scenes/tak-outpaint-v1.webp",
+      aspect: 1804 / 941,
+      treeBounds: [54.76053215, 30, 19.46341463, 59],
+      protectedTreeBounds: [51.98004435, 24, 25.02439024, 73],
+    },
+    "portraitImage": "/assets/scenes/tak-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [46,38,44,34] },
+    "previewImage": "/assets/scenes/tak-preview-v2.webp",
     "treeBounds": [51, 36, 34, 54]
   },
   {
@@ -433,9 +629,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 15.336,
     "landmark": "แม่น้ำสะแกกรัง",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/uthai-thani.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/uthai-thani-preview.webp",
+    "sceneImage": "/assets/scenes/uthai-thani-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/uthai-thani-landscape.webp", aspect: 1672 / 941, treeBounds: [54,23,23,62] },
+    "extendedScene": {
+      image: "/assets/scenes/uthai-thani-outpaint-v1.webp",
+      aspect: 1878 / 941,
+      treeBounds: [55.26517572, 23, 20.4771033, 62],
+      protectedTreeBounds: [52.5942492, 17, 25.81895634, 76],
+    },
+    "portraitImage": "/assets/scenes/uthai-thani-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [39,32,51,41] },
+    "previewImage": "/assets/scenes/uthai-thani-preview-v2.webp",
     "treeBounds": [50, 34, 34, 53]
   },
   {
@@ -447,9 +651,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 14.619,
     "landmark": "หมู่บ้านทำกลองเอกราช",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/ang-thong.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/ang-thong-preview.webp",
+    "sceneImage": "/assets/scenes/ang-thong-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/ang-thong-landscape.webp", aspect: 1672 / 941, treeBounds: [56,30,20,52] },
+    "portraitImage": "/assets/scenes/ang-thong-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [45,35,51,36] },
+    "previewImage": "/assets/scenes/ang-thong-preview-v2.webp",
     "treeBounds": [65, 38, 31, 45]
   },
   {
@@ -461,9 +667,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 15.168,
     "landmark": "สวนนกชัยนาท",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/chai-nat.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/chai-nat-preview.webp",
+    "sceneImage": "/assets/scenes/chai-nat-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/chai-nat-landscape.webp", aspect: 1672 / 941, treeBounds: [55,24,23,61] },
+    "extendedScene": {
+      image: "/assets/scenes/chai-nat-outpaint-v1.webp",
+      aspect: 1854 / 941,
+      treeBounds: [56.12729234, 24, 20.74217907, 61],
+      protectedTreeBounds: [53.42179072, 18, 26.15318231, 75],
+    },
+    "portraitImage": "/assets/scenes/chai-nat-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [41,34,52,42] },
+    "previewImage": "/assets/scenes/chai-nat-preview-v2.webp",
     "treeBounds": [51, 34, 36, 52]
   },
   {
@@ -475,9 +689,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 14.978,
     "landmark": "รถไฟลอยน้ำ · เขื่อนป่าสักชลสิทธิ์",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/lop-buri.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/lop-buri-preview.webp",
+    "sceneImage": "/assets/scenes/lop-buri-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/lop-buri-landscape.webp", aspect: 1672 / 941, treeBounds: [55,35,17,47] },
+    "portraitImage": "/assets/scenes/lop-buri-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [50,41,39,30] },
+    "previewImage": "/assets/scenes/lop-buri-preview-v2.webp",
     "treeBounds": [66, 39, 28, 42]
   },
   {
@@ -489,9 +705,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 14.279,
     "landmark": "เขื่อนขุนด่านปราการชล",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/nakhon-nayok.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/nakhon-nayok-preview.webp",
+    "sceneImage": "/assets/scenes/nakhon-nayok-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/nakhon-nayok-landscape.webp", aspect: 1672 / 941, treeBounds: [55,24,24,64] },
+    "extendedScene": {
+      image: "/assets/scenes/nakhon-nayok-outpaint-v1.webp",
+      aspect: 1928 / 941,
+      treeBounds: [56.56639004, 24, 20.81327801, 64],
+      protectedTreeBounds: [53.96473029, 18, 26.01659751, 78],
+    },
+    "portraitImage": "/assets/scenes/nakhon-nayok-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [49,36,45,38] },
+    "previewImage": "/assets/scenes/nakhon-nayok-preview-v2.webp",
     "treeBounds": [55, 32, 37, 56]
   },
   {
@@ -503,9 +727,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 14.12,
     "landmark": "อุทยานแห่งชาติทับลาน",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/prachin-buri.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/prachin-buri-preview.webp",
+    "sceneImage": "/assets/scenes/prachin-buri-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/prachin-buri-landscape.webp", aspect: 1672 / 941, treeBounds: [55,26,24,64] },
+    "extendedScene": {
+      image: "/assets/scenes/prachin-buri-outpaint-v1.webp",
+      aspect: 1928 / 941,
+      treeBounds: [56.56639004, 26, 20.81327801, 64],
+      protectedTreeBounds: [53.96473029, 20, 26.01659751, 78],
+    },
+    "portraitImage": "/assets/scenes/prachin-buri-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [48,36,48,34] },
+    "previewImage": "/assets/scenes/prachin-buri-preview-v2.webp",
     "treeBounds": [54, 32, 38, 56]
   },
   {
@@ -517,9 +749,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 15.748,
     "landmark": "พาสาน · ปากน้ำโพ",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/nakhon-sawan.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/nakhon-sawan-preview.webp",
+    "sceneImage": "/assets/scenes/nakhon-sawan-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/nakhon-sawan-landscape.webp", aspect: 1672 / 941, treeBounds: [54,27,23,59] },
+    "extendedScene": {
+      image: "/assets/scenes/nakhon-sawan-outpaint-v1.webp",
+      aspect: 1805 / 941,
+      treeBounds: [54.84099723, 27, 21.30526316, 59],
+      protectedTreeBounds: [52.06204986, 21, 26.86315789, 73],
+    },
+    "portraitImage": "/assets/scenes/nakhon-sawan-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [45,37,47,34] },
+    "previewImage": "/assets/scenes/nakhon-sawan-preview-v2.webp",
     "treeBounds": [54, 31, 39, 57]
   },
   {
@@ -531,9 +771,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 14.422,
     "landmark": "พระราชวังบางปะอิน",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/phra-nakhon-si-ayutthaya.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/phra-nakhon-si-ayutthaya-preview.webp",
+    "sceneImage": "/assets/scenes/phra-nakhon-si-ayutthaya-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/phra-nakhon-si-ayutthaya-landscape.webp", aspect: 1672 / 941, treeBounds: [54,26,19,60] },
+    "extendedScene": {
+      image: "/assets/scenes/phra-nakhon-si-ayutthaya-outpaint-v1.webp",
+      aspect: 1829 / 941,
+      treeBounds: [54.83214872, 26, 17.36905413, 60],
+      protectedTreeBounds: [52.08966648, 20, 22.85401859, 74],
+    },
+    "portraitImage": "/assets/scenes/phra-nakhon-si-ayutthaya-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [50,36,46,37] },
+    "previewImage": "/assets/scenes/phra-nakhon-si-ayutthaya-preview-v2.webp",
     "treeBounds": [67, 35, 29, 41]
   },
   {
@@ -545,9 +793,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 14.071,
     "landmark": "พิพิธภัณฑ์วิทยาศาสตร์ · คลองห้า",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/pathum-thani.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/pathum-thani-preview.webp",
+    "sceneImage": "/assets/scenes/pathum-thani-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/pathum-thani-landscape.webp", aspect: 1672 / 941, treeBounds: [52,24,23,62] },
+    "extendedScene": {
+      image: "/assets/scenes/pathum-thani-outpaint-v1.webp",
+      aspect: 1878 / 941,
+      treeBounds: [53.2715655, 24, 20.4771033, 62],
+      protectedTreeBounds: [50.60063898, 18, 25.81895634, 76],
+    },
+    "portraitImage": "/assets/scenes/pathum-thani-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [46,34,47,37] },
+    "previewImage": "/assets/scenes/pathum-thani-preview-v2.webp",
     "treeBounds": [57, 31, 37, 57]
   },
   {
@@ -557,12 +813,19 @@ export const LOCATIONS: FestivalLocation[] = [
     "nameEn": "Sing Buri",
     "lng": 100.342,
     "lat": 14.935,
-    "landmark": "อนุสาวรีย์วีรชนค่ายบางระจัน",
+    "landmark": "อุทยานแม่ลามหาราชานุสรณ์ · ลำน้ำแม่ลา",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/sing-buri.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/sing-buri-preview.webp",
-    "treeBounds": [63, 35, 32, 44]
+    "sceneImage": "/assets/scenes/sing-buri-landmark-landscape.webp",
+    "decorateLandscape": {"image":"/assets/scenes/sing-buri-landmark-landscape.webp","aspect":1.7768331562167907,"treeBounds":[51,23,24,61]},
+    "extendedScene": {
+      image: "/assets/scenes/sing-buri-outpaint-v1.webp",
+      aspect: 1853 / 941,
+      treeBounds: [52.17053427, 23, 21.65569347, 61],
+      protectedTreeBounds: [49.46357258, 17, 27.06961684, 75],
+    },
+    "portraitImage": "/assets/scenes/sing-buri-landmark-portrait.webp",
+    "portraitFraming": {"aspect":0.4607471575527883,"treeBounds":[19,30,61,46]},
+    "previewImage": "/assets/scenes/sing-buri-landmark-preview.webp",
   },
   {
     "id": "saraburi",
@@ -573,9 +836,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 14.564,
     "landmark": "น้ำตกเจ็ดสาวน้อย",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/saraburi.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/saraburi-preview.webp",
+    "sceneImage": "/assets/scenes/saraburi-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/saraburi-landscape.webp", aspect: 1672 / 941, treeBounds: [58,29,16,53] },
+    "portraitImage": "/assets/scenes/saraburi-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [52,38,36,33] },
+    "previewImage": "/assets/scenes/saraburi-preview-v2.webp",
     "treeBounds": [64, 34, 30, 45]
   },
   {
@@ -583,13 +848,21 @@ export const LOCATIONS: FestivalLocation[] = [
     "scope": "thai",
     "nameTh": "กรุงเทพมหานคร",
     "nameEn": "Bangkok",
-    "lng": 100.489,
-    "lat": 13.744,
-    "landmark": "วัดอรุณราชวราราม · ริมเจ้าพระยา",
+    "lng": 100.5025,
+    "lat": 13.7045,
+    "landmark": "เอเชียทีค เดอะ ริเวอร์ฟร้อนท์ · ริมเจ้าพระยา",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/bangkok.webp",
-    "portraitImage": "/assets/scenes/bangkok-portrait.webp",
-    "previewImage": "/assets/scenes/bangkok-preview.webp"
+    "sceneImage": "/assets/scenes/bangkok-landmark-landscape.webp",
+    "decorateLandscape": {"image":"/assets/scenes/bangkok-landmark-landscape.webp","aspect":1.7768331562167907,"treeBounds":[54,24,21,59]},
+    "extendedScene": {
+      image: "/assets/scenes/bangkok-outpaint-v1.webp",
+      aspect: 1804 / 941,
+      treeBounds: [54.76053215, 24, 19.46341463, 59],
+      protectedTreeBounds: [51.98004435, 18, 25.02439024, 73],
+    },
+    "portraitImage": "/assets/scenes/bangkok-landmark-portrait.webp",
+    "portraitFraming": {"aspect":0.4604978354978355,"treeBounds":[28,30,56,43]},
+    "previewImage": "/assets/scenes/bangkok-landmark-preview.webp",
   },
   {
     "id": "nonthaburi",
@@ -600,9 +873,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 13.976,
     "landmark": "เกาะเกร็ด · ชุมชนเครื่องปั้นดินเผา",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/nonthaburi.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/nonthaburi-preview.webp",
+    "sceneImage": "/assets/scenes/nonthaburi-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/nonthaburi-landscape.webp", aspect: 1672 / 941, treeBounds: [51,28,19,52] },
+    "portraitImage": "/assets/scenes/nonthaburi-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [48,36,39,31] },
+    "previewImage": "/assets/scenes/nonthaburi-preview-v2.webp",
     "treeBounds": [62, 31, 28, 47]
   },
   {
@@ -614,9 +889,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 13.883,
     "landmark": "พระราชวังสนามจันทร์ · พระตำหนักชาลีมงคลอาสน์",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/nakhon-pathom.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/nakhon-pathom-preview.webp",
+    "sceneImage": "/assets/scenes/nakhon-pathom-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/nakhon-pathom-landscape.webp", aspect: 1672 / 941, treeBounds: [57,40,17,42] },
+    "portraitImage": "/assets/scenes/nakhon-pathom-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [56,37,39,30] },
+    "previewImage": "/assets/scenes/nakhon-pathom-preview-v2.webp",
     "treeBounds": [66, 34, 29, 46]
   },
   {
@@ -628,9 +905,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 13.019,
     "landmark": "พระราชนิเวศน์มฤคทายวัน",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/phetchaburi.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/phetchaburi-preview.webp",
+    "sceneImage": "/assets/scenes/phetchaburi-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/phetchaburi-landscape.webp", aspect: 1672 / 941, treeBounds: [57,24,17,56] },
+    "extendedScene": {
+      image: "/assets/scenes/phetchaburi-outpaint-v1.webp",
+      aspect: 1730 / 941,
+      treeBounds: [57.28554913, 24, 16.4300578, 56],
+      protectedTreeBounds: [54.38612717, 18, 22.22890173, 70],
+    },
+    "portraitImage": "/assets/scenes/phetchaburi-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [54,40,37,32] },
+    "previewImage": "/assets/scenes/phetchaburi-preview-v2.webp",
     "treeBounds": [64, 29, 31, 53]
   },
   {
@@ -642,9 +927,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 11.783,
     "landmark": "สถานีรถไฟหัวหิน",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/prachuap-khiri-khan.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/prachuap-khiri-khan-preview.webp",
+    "sceneImage": "/assets/scenes/prachuap-khiri-khan-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/prachuap-khiri-khan-landscape.webp", aspect: 1672 / 941, treeBounds: [54,20,21,66] },
+    "extendedScene": {
+      image: "/assets/scenes/prachuap-khiri-khan-outpaint-v1.webp",
+      aspect: 1978 / 941,
+      treeBounds: [55.60566229, 20, 17.7512639, 66],
+      protectedTreeBounds: [53.06976744, 14, 22.82305359, 80],
+    },
+    "portraitImage": "/assets/scenes/prachuap-khiri-khan-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [47,35,39,36] },
+    "previewImage": "/assets/scenes/prachuap-khiri-khan-preview-v2.webp",
     "treeBounds": [49, 26, 38, 62]
   },
   {
@@ -656,9 +949,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 13.535,
     "landmark": "ตลาดน้ำดำเนินสะดวก",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/ratchaburi.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/ratchaburi-preview.webp",
+    "sceneImage": "/assets/scenes/ratchaburi-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/ratchaburi-landscape.webp", aspect: 1672 / 941, treeBounds: [57,19,21,68] },
+    "extendedScene": {
+      image: "/assets/scenes/ratchaburi-outpaint-v1.webp",
+      aspect: 2026 / 941,
+      treeBounds: [58.83711747, 19, 17.33070089, 68],
+      protectedTreeBounds: [56.36130306, 13, 22.28232971, 82],
+    },
+    "portraitImage": "/assets/scenes/ratchaburi-portrait.webp",
+    "portraitFraming": { aspect: 899 / 1750, treeBounds: [49,30,44,41] },
+    "previewImage": "/assets/scenes/ratchaburi-preview-v2.webp",
     "treeBounds": [49, 16, 43, 70]
   },
   {
@@ -671,7 +972,9 @@ export const LOCATIONS: FestivalLocation[] = [
     "landmark": "สถานตากอากาศบางปู · สะพานสุขตา",
     "hasScene": true,
     "sceneImage": "/assets/scenes/samut-prakan.webp",
-    "portraitImage": null,
+    "decorateLandscape": { image: "/assets/scenes/samut-prakan-landscape.webp", aspect: 1672 / 941, treeBounds: [56,30,17,48] },
+    "portraitImage": "/assets/scenes/samut-prakan-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [50,35,40,34] },
     "previewImage": "/assets/scenes/samut-prakan-preview.webp",
     "treeBounds": [71, 27, 24, 43]
   },
@@ -684,9 +987,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 13.601,
     "landmark": "สะพานแดง · จุดชมวิวปลาโลมา",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/samut-sakhon.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/samut-sakhon-preview.webp",
+    "sceneImage": "/assets/scenes/samut-sakhon-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/samut-sakhon-landscape.webp", aspect: 1672 / 941, treeBounds: [53,14,23,69] },
+    "extendedScene": {
+      image: "/assets/scenes/samut-sakhon-outpaint-v1.webp",
+      aspect: 2052 / 948,
+      treeBounds: [55.12475634, 14.6350211, 18.74074074, 68.49050633],
+      protectedTreeBounds: [52.68031189, 8.67932489, 23.62962963, 82.3871308],
+    },
+    "portraitImage": "/assets/scenes/samut-sakhon-portrait.webp",
+    "portraitFraming": { aspect: 887 / 1774, treeBounds: [46,29,47,44] },
+    "previewImage": "/assets/scenes/samut-sakhon-preview-v2.webp",
     "treeBounds": [48, 17, 43, 69]
   },
   {
@@ -698,9 +1009,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 13.371,
     "landmark": "ตลาดน้ำอัมพวา",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/samut-songkhram.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/samut-songkhram-preview.webp",
+    "sceneImage": "/assets/scenes/samut-songkhram-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/samut-songkhram-landscape.webp", aspect: 1672 / 941, treeBounds: [57,10,21,73] },
+    "extendedScene": {
+      image: "/assets/scenes/samut-songkhram-outpaint-v1.webp",
+      aspect: 2151 / 994,
+      treeBounds: [59.32310553, 14.79879276, 16.32357043, 69.10764588],
+      protectedTreeBounds: [56.9911669, 9.11871227, 20.9874477, 82.361167],
+    },
+    "portraitImage": "/assets/scenes/samut-songkhram-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [50,32,42,38] },
+    "previewImage": "/assets/scenes/samut-songkhram-preview-v2.webp",
     "treeBounds": [54, 15, 39, 67]
   },
   {
@@ -712,9 +1031,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 14.936,
     "landmark": "ผามออีแดง",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/si-sa-ket.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/si-sa-ket-preview.webp",
+    "sceneImage": "/assets/scenes/si-sa-ket-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/si-sa-ket-landscape.webp", aspect: 1672 / 941, treeBounds: [57,30,16,53] },
+    "portraitImage": "/assets/scenes/si-sa-ket-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [51,36,36,32] },
+    "previewImage": "/assets/scenes/si-sa-ket-preview-v2.webp",
     "treeBounds": [65, 35, 29, 51]
   },
   {
@@ -726,9 +1047,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 15.154,
     "landmark": "สามพันโบก",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/ubon-ratchathani.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/ubon-ratchathani-preview.webp",
+    "sceneImage": "/assets/scenes/ubon-ratchathani-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/ubon-ratchathani-landscape.webp", aspect: 1672 / 941, treeBounds: [57,13,22,63] },
+    "extendedScene": {
+      image: "/assets/scenes/ubon-ratchathani-outpaint-v1.webp",
+      aspect: 1903 / 941,
+      treeBounds: [58.33105623, 13, 19.32947977, 63],
+      protectedTreeBounds: [55.69521808, 7, 24.60115607, 77],
+    },
+    "portraitImage": "/assets/scenes/ubon-ratchathani-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [50,33,36,33] },
+    "previewImage": "/assets/scenes/ubon-ratchathani-preview-v2.webp",
     "treeBounds": [54, 16, 31, 52]
   },
   {
@@ -740,9 +1069,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 15.828,
     "landmark": "อ่างเก็บน้ำห้วยสีโท",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/amnat-charoen.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/amnat-charoen-preview.webp",
+    "sceneImage": "/assets/scenes/amnat-charoen-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/amnat-charoen-landscape.webp", aspect: 1672 / 941, treeBounds: [55,27,17,53] },
+    "portraitImage": "/assets/scenes/amnat-charoen-portrait.webp",
+    "portraitFraming": { aspect: 898 / 1752, treeBounds: [51,33,39,37] },
+    "previewImage": "/assets/scenes/amnat-charoen-preview-v2.webp",
     "treeBounds": [62, 32, 31, 50]
   },
   {
@@ -754,9 +1085,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 15.878,
     "landmark": "พิพิธภัณฑ์พญาคันคาก",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/yasothon.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/yasothon-preview.webp",
+    "sceneImage": "/assets/scenes/yasothon-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/yasothon-landscape.webp", aspect: 1672 / 941, treeBounds: [51,22,25,67] },
+    "extendedScene": {
+      image: "/assets/scenes/yasothon-outpaint-v1.webp",
+      aspect: 2002 / 941,
+      treeBounds: [53.03296703, 22, 20.87912088, 67],
+      protectedTreeBounds: [50.52747253, 16, 25.89010989, 81],
+    },
+    "portraitImage": "/assets/scenes/yasothon-portrait.webp",
+    "portraitFraming": { aspect: 899 / 1750, treeBounds: [46,33,48,38] },
+    "previewImage": "/assets/scenes/yasothon-preview-v2.webp",
     "treeBounds": [47, 25, 44, 63]
   },
   {
@@ -768,9 +1107,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 13.14,
     "landmark": "อ่าวพัทยา · จุดชมวิวเขาพระตำหนัก",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/chon-buri.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/chon-buri-preview.webp",
+    "sceneImage": "/assets/scenes/chon-buri-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/chon-buri-landscape.webp", aspect: 1672 / 941, treeBounds: [56,23,20,57] },
+    "extendedScene": {
+      image: "/assets/scenes/chon-buri-outpaint-v1.webp",
+      aspect: 1755 / 941,
+      treeBounds: [56.48547009, 23, 19.05413105, 57],
+      protectedTreeBounds: [53.62735043, 17, 24.77037037, 71],
+    },
+    "portraitImage": "/assets/scenes/chon-buri-portrait.webp",
+    "portraitFraming": { aspect: 853 / 1844, treeBounds: [47,34,46,41] },
+    "previewImage": "/assets/scenes/chon-buri-preview-v2.webp",
     "treeBounds": [65, 30, 33, 49]
   },
   {
@@ -782,9 +1129,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 13.582,
     "landmark": "ตลาดบ้านใหม่ 100 ปี",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/chachoengsao.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/chachoengsao-preview.webp",
+    "sceneImage": "/assets/scenes/chachoengsao-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/chachoengsao-landscape.webp", aspect: 1672 / 941, treeBounds: [60,25,20,55] },
+    "extendedScene": {
+      image: "/assets/scenes/chachoengsao-outpaint-v1.webp",
+      aspect: 1705 / 941,
+      treeBounds: [60.18768328, 25, 19.61290323, 55],
+      protectedTreeBounds: [57.2457478, 19, 25.49677419, 69],
+    },
+    "portraitImage": "/assets/scenes/chachoengsao-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [48,34,45,38] },
+    "previewImage": "/assets/scenes/chachoengsao-preview-v2.webp",
     "treeBounds": [62, 31, 32, 48]
   },
   {
@@ -796,9 +1151,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 12.8,
     "landmark": "จุดชมวิวเนินนางพญา",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/chanthaburi.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/chanthaburi-preview.webp",
+    "sceneImage": "/assets/scenes/chanthaburi-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/chanthaburi-landscape.webp", aspect: 1672 / 941, treeBounds: [61,31,18,53] },
+    "portraitImage": "/assets/scenes/chanthaburi-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [49,38,45,34] },
+    "previewImage": "/assets/scenes/chanthaburi-preview-v2.webp",
     "treeBounds": [65, 42, 31, 42]
   },
   {
@@ -810,9 +1167,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 13.816,
     "landmark": "ละลุ",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/sa-kaeo.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/sa-kaeo-preview.webp",
+    "sceneImage": "/assets/scenes/sa-kaeo-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/sa-kaeo-landscape.webp", aspect: 1672 / 941, treeBounds: [58,31,18,49] },
+    "portraitImage": "/assets/scenes/sa-kaeo-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [61,39,36,30] },
+    "previewImage": "/assets/scenes/sa-kaeo-preview-v2.webp",
     "treeBounds": [66, 39, 31, 45]
   },
   {
@@ -824,9 +1183,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 12.923,
     "landmark": "ทุ่งโปรงทอง · ปากน้ำประแส",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/rayong.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/rayong-preview.webp",
+    "sceneImage": "/assets/scenes/rayong-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/rayong-landscape.webp", aspect: 1672 / 941, treeBounds: [53,20,27,69] },
+    "extendedScene": {
+      image: "/assets/scenes/rayong-outpaint-v1.webp",
+      aspect: 2051 / 948,
+      treeBounds: [55.49293028, 20.5907173, 22.01072647, 68.49050633],
+      protectedTreeBounds: [53.047294, 14.6350211, 26.90199902, 82.3871308],
+    },
+    "portraitImage": "/assets/scenes/rayong-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [40,31,56,45] },
+    "previewImage": "/assets/scenes/rayong-preview-v2.webp",
     "treeBounds": [52, 23, 42, 66]
   },
   {
@@ -838,9 +1205,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 12.363,
     "landmark": "เกาะช้าง · หาดทรายขาว",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/trat.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/trat-preview.webp",
+    "sceneImage": "/assets/scenes/trat-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/trat-landscape.webp", aspect: 1672 / 941, treeBounds: [56,18,24,70] },
+    "extendedScene": {
+      image: "/assets/scenes/trat-outpaint-v1.webp",
+      aspect: 2076 / 959,
+      treeBounds: [58.34874759, 19.53910323, 19.32947977, 68.68613139],
+      protectedTreeBounds: [55.93256262, 13.65172054, 24.16184971, 82.42335766],
+    },
+    "portraitImage": "/assets/scenes/trat-portrait.webp",
+    "portraitFraming": { aspect: 853 / 1844, treeBounds: [39,32,56,44] },
+    "previewImage": "/assets/scenes/trat-preview-v2.webp",
     "treeBounds": [53, 23, 40, 67]
   },
   {
@@ -852,9 +1227,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 15.047,
     "landmark": "ช้างอารีนา",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/buri-ram.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/buri-ram-preview.webp",
+    "sceneImage": "/assets/scenes/buri-ram-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/buri-ram-landscape.webp", aspect: 1672 / 941, treeBounds: [56,36,15,47] },
+    "portraitImage": "/assets/scenes/buri-ram-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [59,41,35,27] },
+    "previewImage": "/assets/scenes/buri-ram-preview-v2.webp",
     "treeBounds": [68, 42, 29, 41]
   },
   {
@@ -866,9 +1243,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 16.149,
     "landmark": "มอหินขาว",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/chaiyaphum.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/chaiyaphum-preview.webp",
+    "sceneImage": "/assets/scenes/chaiyaphum-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/chaiyaphum-landscape.webp", aspect: 1672 / 941, treeBounds: [55,19,21,67] },
+    "extendedScene": {
+      image: "/assets/scenes/chaiyaphum-outpaint-v1.webp",
+      aspect: 2002 / 941,
+      treeBounds: [56.72327672, 19, 17.53846154, 67],
+      protectedTreeBounds: [54.21778222, 13, 22.54945055, 81],
+    },
+    "portraitImage": "/assets/scenes/chaiyaphum-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [47,33,45,38] },
+    "previewImage": "/assets/scenes/chaiyaphum-preview-v2.webp",
     "treeBounds": [54, 23, 40, 61]
   },
   {
@@ -880,9 +1265,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 16.457,
     "landmark": "บึงแก่นนคร",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/khon-kaen.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/khon-kaen-preview.webp",
+    "sceneImage": "/assets/scenes/khon-kaen-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/khon-kaen-landscape.webp", aspect: 1672 / 941, treeBounds: [57,27,20,52] },
+    "portraitImage": "/assets/scenes/khon-kaen-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [62,36,37,29] },
+    "previewImage": "/assets/scenes/khon-kaen-preview-v2.webp",
     "treeBounds": [66, 35, 30, 46]
   },
   {
@@ -894,9 +1281,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 16.657,
     "landmark": "พิพิธภัณฑ์สิรินธร · ภูกุ้มข้าว",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/kalasin.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/kalasin-preview.webp",
+    "sceneImage": "/assets/scenes/kalasin-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/kalasin-landscape.webp", aspect: 1672 / 941, treeBounds: [55,23,21,65] },
+    "extendedScene": {
+      image: "/assets/scenes/kalasin-outpaint-v1.webp",
+      aspect: 1953 / 941,
+      treeBounds: [56.50793651, 23, 17.97849462, 65],
+      protectedTreeBounds: [53.93958013, 17, 23.11520737, 79],
+    },
+    "portraitImage": "/assets/scenes/kalasin-portrait.webp",
+    "portraitFraming": { aspect: 898 / 1751, treeBounds: [51,30,46,40] },
+    "previewImage": "/assets/scenes/kalasin-preview-v2.webp",
     "treeBounds": [54, 23, 41, 65]
   },
   {
@@ -908,9 +1303,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 16.039,
     "landmark": "สะพานไม้แกดำ",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/maha-sarakham.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/maha-sarakham-preview.webp",
+    "sceneImage": "/assets/scenes/maha-sarakham-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/maha-sarakham-landscape.webp", aspect: 1672 / 941, treeBounds: [55,29,17,51] },
+    "portraitImage": "/assets/scenes/maha-sarakham-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [60,44,34,23] },
+    "previewImage": "/assets/scenes/maha-sarakham-preview-v2.webp",
     "treeBounds": [66, 36, 30, 43]
   },
   {
@@ -922,9 +1319,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 14.872,
     "landmark": "น้ำตกเหวสุวัต · อุทยานแห่งชาติเขาใหญ่",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/nakhon-ratchasima.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/nakhon-ratchasima-preview.webp",
+    "sceneImage": "/assets/scenes/nakhon-ratchasima-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/nakhon-ratchasima-landscape.webp", aspect: 1672 / 941, treeBounds: [62,35,15,46], protectedTreeBounds: [60,32,19,62] },
+    "portraitImage": "/assets/scenes/nakhon-ratchasima-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [52,37,45,34] },
+    "previewImage": "/assets/scenes/nakhon-ratchasima-preview-v2.webp",
     "treeBounds": [65, 36, 31, 47]
   },
   {
@@ -936,9 +1335,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 15.986,
     "landmark": "หอโหวด ๑๐๑",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/roi-et.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/roi-et-preview.webp",
+    "sceneImage": "/assets/scenes/roi-et-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/roi-et-landscape.webp", aspect: 1672 / 941, treeBounds: [47,20,24,69] },
+    "extendedScene": {
+      image: "/assets/scenes/roi-et-outpaint-v1.webp",
+      aspect: 2052 / 948,
+      treeBounds: [49.21247563, 20.5907173, 19.55555556, 68.49050633],
+      protectedTreeBounds: [46.76803119, 14.6350211, 24.44444444, 82.3871308],
+    },
+    "portraitImage": "/assets/scenes/roi-et-portrait.webp",
+    "portraitFraming": { aspect: 848 / 1855, treeBounds: [40,34,48,42] },
+    "previewImage": "/assets/scenes/roi-et-preview-v2.webp",
     "treeBounds": [43, 25, 40, 66]
   },
   {
@@ -950,9 +1357,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 15.015,
     "landmark": "ศูนย์คชศึกษา · หมู่บ้านช้างบ้านตากลาง",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/surin.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/surin-preview.webp",
+    "sceneImage": "/assets/scenes/surin-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/surin-landscape.webp", aspect: 1672 / 941, treeBounds: [53,24,20,59] },
+    "extendedScene": {
+      image: "/assets/scenes/surin-outpaint-v1.webp",
+      aspect: 1804 / 941,
+      treeBounds: [53.72283814, 24, 18.53658537, 59],
+      protectedTreeBounds: [50.94235033, 18, 24.09756098, 73],
+    },
+    "portraitImage": "/assets/scenes/surin-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [56,35,37,32] },
+    "previewImage": "/assets/scenes/surin-preview-v2.webp",
     "treeBounds": [64, 32, 32, 49]
   },
   {
@@ -964,9 +1379,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 17.324,
     "landmark": "ถนนคนเดินเชียงคาน",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/loei.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/loei-preview.webp",
+    "sceneImage": "/assets/scenes/loei-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/loei-landscape.webp", aspect: 1672 / 941, treeBounds: [47,20,23,68] },
+    "extendedScene": {
+      image: "/assets/scenes/loei-outpaint-v1.webp",
+      aspect: 2026 / 941,
+      treeBounds: [49.00493583, 20, 18.98124383, 68],
+      protectedTreeBounds: [46.52912142, 14, 23.93287266, 82],
+    },
+    "portraitImage": "/assets/scenes/loei-portrait.webp",
+    "portraitFraming": { aspect: 848 / 1855, treeBounds: [44,33,47,39] },
+    "previewImage": "/assets/scenes/loei-preview-v2.webp",
     "treeBounds": [47, 23, 40, 67]
   },
   {
@@ -978,9 +1401,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 17.903,
     "landmark": "สะพานมิตรภาพไทย–ลาว แห่งที่ 1",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/nong-khai.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/nong-khai-preview.webp",
+    "sceneImage": "/assets/scenes/nong-khai-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/nong-khai-landscape.webp", aspect: 1672 / 941, treeBounds: [60,26,16,53] },
+    "portraitImage": "/assets/scenes/nong-khai-portrait.webp",
+    "portraitFraming": { aspect: 853 / 1844, treeBounds: [50,32,45,39] },
+    "previewImage": "/assets/scenes/nong-khai-preview-v2.webp",
     "treeBounds": [64, 31, 30, 50]
   },
   {
@@ -992,9 +1417,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 17.524,
     "landmark": "หนองหาร · สวนสมเด็จพระศรีนครินทร์",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/sakon-nakhon.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/sakon-nakhon-preview.webp",
+    "sceneImage": "/assets/scenes/sakon-nakhon-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/sakon-nakhon-landscape.webp", aspect: 1672 / 941, treeBounds: [57,24,19,59] },
+    "extendedScene": {
+      image: "/assets/scenes/sakon-nakhon-outpaint-v1.webp",
+      aspect: 1804 / 941,
+      treeBounds: [57.70731707, 24, 17.6097561, 59],
+      protectedTreeBounds: [54.92682927, 18, 23.17073171, 73],
+    },
+    "portraitImage": "/assets/scenes/sakon-nakhon-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [46,29,49,44] },
+    "previewImage": "/assets/scenes/sakon-nakhon-preview-v2.webp",
     "treeBounds": [64, 31, 31, 50]
   },
   {
@@ -1006,9 +1439,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 17.511,
     "landmark": "ทะเลบัวแดง · หนองหานกุมภวาปี",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/udon-thani.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/udon-thani-preview.webp",
+    "sceneImage": "/assets/scenes/udon-thani-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/udon-thani-landscape.webp", aspect: 1672 / 941, treeBounds: [42,14,25,76] },
+    "extendedScene": {
+      image: "/assets/scenes/udon-thani-outpaint-v1.webp",
+      aspect: 2224 / 1028,
+      treeBounds: [45.10971223, 20.5, 18.79496403, 69.56809339],
+      protectedTreeBounds: [42.85431655, 15.0077821, 23.3057554, 82.38326848],
+    },
+    "portraitImage": "/assets/scenes/udon-thani-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [29,30,59,47] },
+    "previewImage": "/assets/scenes/udon-thani-preview-v2.webp",
     "treeBounds": [46, 22, 41, 69]
   },
   {
@@ -1020,9 +1461,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 17.126,
     "landmark": "พิพิธภัณฑ์หอยหิน 150 ล้านปี · โนนทัน",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/nong-bua-lam-phu.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/nong-bua-lam-phu-preview.webp",
+    "sceneImage": "/assets/scenes/nong-bua-lam-phu-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/nong-bua-lam-phu-landscape.webp", aspect: 1672 / 941, treeBounds: [51,17,22,64] },
+    "extendedScene": {
+      image: "/assets/scenes/nong-bua-lam-phu-outpaint-v1.webp",
+      aspect: 1928 / 941,
+      treeBounds: [52.47510373, 17, 19.07883817, 64],
+      protectedTreeBounds: [49.87344398, 11, 24.28215768, 78],
+    },
+    "portraitImage": "/assets/scenes/nong-bua-lam-phu-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [31,27,64,50] },
+    "previewImage": "/assets/scenes/nong-bua-lam-phu-preview-v2.webp",
     "treeBounds": [66, 30, 31, 56]
   },
   {
@@ -1034,9 +1483,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 17.427,
     "landmark": "หอนาฬิกาเวียดนามอนุสรณ์ · ถนนคนเดินนครพนม",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/nakhon-phanom.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/nakhon-phanom-preview.webp",
+    "sceneImage": "/assets/scenes/nakhon-phanom-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/nakhon-phanom-landscape.webp", aspect: 1672 / 941, treeBounds: [54,21,20,61] },
+    "extendedScene": {
+      image: "/assets/scenes/nakhon-phanom-outpaint-v1.webp",
+      aspect: 1854 / 941,
+      treeBounds: [54.95577131, 21, 18.03667745, 61],
+      protectedTreeBounds: [52.25026969, 15, 23.44768069, 75],
+    },
+    "portraitImage": "/assets/scenes/nakhon-phanom-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [46,33,49,40] },
+    "previewImage": "/assets/scenes/nakhon-phanom-preview-v2.webp",
     "treeBounds": [63, 29, 31, 50]
   },
   {
@@ -1048,9 +1505,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 16.548,
     "landmark": "หอแก้วมุกดาหาร",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/mukdahan.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/mukdahan-preview.webp",
+    "sceneImage": "/assets/scenes/mukdahan-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/mukdahan-landscape.webp", aspect: 1672 / 941, treeBounds: [43,20,23,73] },
+    "extendedScene": {
+      image: "/assets/scenes/mukdahan-outpaint-v1.webp",
+      aspect: 2125 / 983,
+      treeBounds: [45.45694118, 20.77314344, 18.09694118, 69.8809766],
+      protectedTreeBounds: [43.09647059, 15.02950153, 22.81788235, 82.32553408],
+    },
+    "portraitImage": "/assets/scenes/mukdahan-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [34,27,59,50] },
+    "previewImage": "/assets/scenes/mukdahan-preview-v2.webp",
     "treeBounds": [45, 25, 40, 66]
   },
   {
@@ -1062,9 +1527,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 6.225,
     "landmark": "หาดนราทัศน์",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/narathiwat.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/narathiwat-preview.webp",
+    "sceneImage": "/assets/scenes/narathiwat-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/narathiwat-landscape.webp", aspect: 1672 / 941, treeBounds: [56,31,22,51] },
+    "portraitImage": "/assets/scenes/narathiwat-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [45,40,48,30] },
+    "previewImage": "/assets/scenes/narathiwat-preview-v2.webp",
     "treeBounds": [64, 44, 30, 40]
   },
   {
@@ -1076,9 +1543,11 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 6.659,
     "landmark": "แหลมตาชี · อ่าวปัตตานี",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/pattani.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/pattani-preview.webp",
+    "sceneImage": "/assets/scenes/pattani-hd.webp",
+    "decorateLandscape": { image: "/assets/scenes/pattani-landscape.webp", aspect: 1672 / 941, treeBounds: [57,31,18,51] },
+    "portraitImage": "/assets/scenes/pattani-portrait.webp",
+    "portraitFraming": { aspect: 898 / 1752, treeBounds: [49,38,46,35] },
+    "previewImage": "/assets/scenes/pattani-preview-v2.webp",
     "treeBounds": [65, 44, 29, 43]
   },
   {
@@ -1091,7 +1560,24 @@ export const LOCATIONS: FestivalLocation[] = [
     "landmark": "หินสามวาฬ · ภูสิงห์",
     "hasScene": true,
     "sceneImage": "/assets/scenes/bueng-kan.webp",
-    "portraitImage": null,
+    "decorateLandscape": {
+      image: "/assets/scenes/bueng-kan-decorate-wide.webp",
+      treeBounds: [49, 14, 21, 69],
+      anchors: [
+        [0.47, 0.25], [0.64, 0.34], [0.40, 0.41], [0.53, 0.49],
+        [0.73, 0.56], [0.28, 0.65], [0.52, 0.76], [0.78, 0.85],
+        [0.49, 0.14], [0.50, 0.36], [0.34, 0.52], [0.63, 0.46],
+      ],
+    },
+    "extendedScene": {
+      image: "/assets/scenes/bueng-kan-outpaint-v1.webp",
+      aspect: 2052 / 948,
+      treeBounds: [50.89083821, 14.6350211, 17.11111111, 68.49050633],
+      protectedTreeBounds: [48.44639376, 8.67932489, 22, 82.3871308],
+      anchors: [[0.47,0.25],[0.64,0.34],[0.4,0.41],[0.53,0.49],[0.73,0.56],[0.28,0.65],[0.52,0.76],[0.78,0.85],[0.49,0.14],[0.5,0.36],[0.34,0.52],[0.63,0.46]],
+    },
+    "portraitImage": "/assets/scenes/bueng-kan-portrait-hd.webp",
+    "portraitFraming": { "aspect": 941 / 1672, "treeBounds": [39, 40, 45, 39] },
     "previewImage": "/assets/scenes/bueng-kan-preview.webp",
     "treeBounds": [43, 22, 39, 60]
   },
@@ -1103,9 +1589,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lng": -0.125,
     "lat": 51.5,
     "landmark": "Big Ben · Westminster",
+    "searchAliases": ["London", "ลอนดอน", "อังกฤษ", "บิกเบน"],
     "hasScene": true,
     "sceneImage": "/assets/scenes/united-kingdom.webp",
-    "portraitImage": null,
+    "extendedScene": {
+      image: "/assets/scenes/united-kingdom-outpaint-v1.webp",
+      aspect: 1915 / 900,
+      treeBounds: [69.97389034, 15, 20.05221932, 67],
+      protectedTreeBounds: [67.46736292, 9, 25.06527415, 81],
+    },
+    "portraitImage": "/assets/scenes/united-kingdom-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [43,35,43,37] },
     "previewImage": "/assets/scenes/united-kingdom-preview.webp"
   },
   {
@@ -1118,7 +1612,14 @@ export const LOCATIONS: FestivalLocation[] = [
     "landmark": "Eiffel Tower · Champ de Mars",
     "hasScene": true,
     "sceneImage": "/assets/scenes/france.webp",
-    "portraitImage": null,
+    "extendedScene": {
+      image: "/assets/scenes/france-outpaint-v1.webp",
+      aspect: 1891 / 900,
+      treeBounds: [67.84769963, 21, 20.30671602, 66],
+      protectedTreeBounds: [65.30936013, 15, 25.38339503, 80],
+    },
+    "portraitImage": "/assets/scenes/france-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [44,35,45,35] },
     "previewImage": "/assets/scenes/france-preview.webp"
   },
   {
@@ -1130,9 +1631,17 @@ export const LOCATIONS: FestivalLocation[] = [
     "lat": 35.361,
     "landmark": "Mount Fuji · Lake Kawaguchiko",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/japan.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/japan-preview.webp"
+    "sceneImage": "/assets/scenes/japan-landmark-landscape.webp",
+    "decorateLandscape": {"image":"/assets/scenes/japan-landmark-landscape.webp","aspect":1.7768331562167907,"treeBounds":[55,27,24,57]},
+    "extendedScene": {
+      image: "/assets/scenes/japan-outpaint-v1.webp",
+      aspect: 1755 / 941,
+      treeBounds: [55.53276353, 27, 22.86495726, 57],
+      protectedTreeBounds: [52.67464387, 21, 28.58119658, 71],
+    },
+    "portraitImage": "/assets/scenes/japan-landmark-portrait.webp",
+    "portraitFraming": {"aspect":0.46128857606930157,"treeBounds":[35,27,62,44]},
+    "previewImage": "/assets/scenes/japan-landmark-preview.webp",
   },
   {
     "id": "finland",
@@ -1144,7 +1653,14 @@ export const LOCATIONS: FestivalLocation[] = [
     "landmark": "Santa Claus Village · Rovaniemi",
     "hasScene": true,
     "sceneImage": "/assets/scenes/finland.webp",
-    "portraitImage": null,
+    "extendedScene": {
+      image: "/assets/scenes/finland-outpaint-v1.webp",
+      aspect: 1962 / 907,
+      treeBounds: [75.1783894, 12.67916207, 20.38735984, 68.46747519],
+      protectedTreeBounds: [72.73190622, 6.72546858, 24.4648318, 82.35942668],
+    },
+    "portraitImage": "/assets/scenes/finland-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1847, treeBounds: [46,30,43,41] },
     "previewImage": "/assets/scenes/finland-preview.webp"
   },
   {
@@ -1157,7 +1673,14 @@ export const LOCATIONS: FestivalLocation[] = [
     "landmark": "Colosseum · Rome",
     "hasScene": true,
     "sceneImage": "/assets/scenes/italy.webp",
-    "portraitImage": null,
+    "extendedScene": {
+      image: "/assets/scenes/italy-outpaint-v1.webp",
+      aspect: 2080 / 961,
+      treeBounds: [68.31730769, 18.52237253, 22.30769231, 69.30280957],
+      protectedTreeBounds: [66.00961538, 12.90322581, 26.92307692, 82.41415193],
+    },
+    "portraitImage": "/assets/scenes/italy-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [41,30,46,40] },
     "previewImage": "/assets/scenes/italy-preview.webp"
   },
   {
@@ -1165,13 +1688,21 @@ export const LOCATIONS: FestivalLocation[] = [
     "scope": "world",
     "nameTh": "สหรัฐอเมริกา",
     "nameEn": "United States",
-    "lng": -74.045,
-    "lat": 40.689,
-    "landmark": "Statue of Liberty · New York Harbor",
+    "lng": -73.9969,
+    "lat": 40.7061,
+    "landmark": "Brooklyn Bridge · New York",
     "hasScene": true,
-    "sceneImage": "/assets/scenes/united-states.webp",
-    "portraitImage": null,
-    "previewImage": "/assets/scenes/united-states-preview.webp"
+    "sceneImage": "/assets/scenes/united-states-landmark-landscape.webp",
+    "decorateLandscape": {"image":"/assets/scenes/united-states-landmark-landscape.webp","aspect":1.7768331562167907,"treeBounds":[53,25,22,61]},
+    "extendedScene": {
+      image: "/assets/scenes/united-states-outpaint-v1.webp",
+      aspect: 1854 / 941,
+      treeBounds: [54.05393743, 25, 19.8403452, 61],
+      protectedTreeBounds: [51.34843581, 19, 25.25134844, 75],
+    },
+    "portraitImage": "/assets/scenes/united-states-landmark-portrait.webp",
+    "portraitFraming": {"aspect":0.5125570776255708,"treeBounds":[33,30,59,44]},
+    "previewImage": "/assets/scenes/united-states-landmark-preview.webp",
   },
   {
     "id": "australia",
@@ -1183,7 +1714,14 @@ export const LOCATIONS: FestivalLocation[] = [
     "landmark": "Sydney Opera House · Sydney Harbour",
     "hasScene": true,
     "sceneImage": "/assets/scenes/australia.webp",
-    "portraitImage": null,
+    "extendedScene": {
+      image: "/assets/scenes/australia-outpaint-v1.webp",
+      aspect: 1797 / 900,
+      treeBounds: [76.18252643, 14, 20.4785754, 62],
+      protectedTreeBounds: [73.5114079, 8, 24.93043962, 76],
+    },
+    "portraitImage": "/assets/scenes/australia-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [44,29,48,41] },
     "previewImage": "/assets/scenes/australia-preview.webp"
   },
   {
@@ -1196,8 +1734,446 @@ export const LOCATIONS: FestivalLocation[] = [
     "landmark": "Merlion Park · Marina Bay",
     "hasScene": true,
     "sceneImage": "/assets/scenes/singapore.webp",
-    "portraitImage": null,
+    "extendedScene": {
+      image: "/assets/scenes/singapore-outpaint-v1.webp",
+      aspect: 1914 / 900,
+      treeBounds: [71.21212121, 15, 22.57053292, 67],
+      protectedTreeBounds: [68.70428422, 9, 27.5862069, 81],
+    },
+    "portraitImage": "/assets/scenes/singapore-portrait.webp",
+    "portraitFraming": { aspect: 852 / 1846, treeBounds: [46,35,46,36] },
     "previewImage": "/assets/scenes/singapore-preview.webp"
+  },
+  {
+    "id": "tower-bridge",
+    "scope": "world",
+    "nameTh": "ทาวเวอร์บริดจ์ · ลอนดอน",
+    "nameEn": "Tower Bridge",
+    "lat": 51.50556,
+    "lng": -0.07528,
+    "landmark": "Tower Bridge · London, United Kingdom",
+    "searchAliases": [
+      "สะพานทาวเวอร์บริดจ์",
+      "อังกฤษ",
+      "สหราชอาณาจักร"
+    ],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/tower-bridge.webp",
+    "decorateLandscape": {
+      "image": "/assets/scenes/tower-bridge.webp",
+      "aspect": 1.7768331562167907,
+      "treeBounds": [
+        60,
+        28,
+        24,
+        56
+      ]
+    },
+    "extendedScene": {
+      image: "/assets/scenes/tower-bridge-outpaint-v1.webp",
+      aspect: 1731 / 941,
+      treeBounds: [60.3812825, 28, 23.18197574, 56],
+      protectedTreeBounds: [57.48353553, 22, 28.97746967, 70],
+    },
+    "portraitImage": "/assets/scenes/tower-bridge-portrait.webp",
+    "portraitFraming": {
+      "aspect": 0.562799043062201,
+      "treeBounds": [
+        43,
+        40,
+        45,
+        37
+      ]
+    },
+    "previewImage": "/assets/scenes/tower-bridge-preview.webp"
+  },
+  {
+    "id": "london-eye",
+    "scope": "world",
+    "nameTh": "ลอนดอนอาย · ลอนดอน",
+    "nameEn": "London Eye",
+    "lat": 51.50333,
+    "lng": -0.11944,
+    "landmark": "London Eye · South Bank, United Kingdom",
+    "searchAliases": [
+      "ลอนดอน",
+      "อังกฤษ",
+      "สหราชอาณาจักร"
+    ],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/london-eye.webp",
+    "decorateLandscape": {
+      "image": "/assets/scenes/london-eye.webp",
+      "aspect": 1.7768331562167907,
+      "treeBounds": [
+        63,
+        34,
+        21,
+        51
+      ]
+    },
+    "portraitImage": "/assets/scenes/london-eye-portrait.webp",
+    "portraitFraming": {
+      "aspect": 0.562799043062201,
+      "treeBounds": [
+        39,
+        32,
+        53,
+        43
+      ]
+    },
+    "previewImage": "/assets/scenes/london-eye-preview.webp"
+  },
+  {
+    "id": "norway",
+    "scope": "world",
+    "nameTh": "นอร์เวย์",
+    "nameEn": "Norway",
+    "lat": 60.39722,
+    "lng": 5.32306,
+    "landmark": "Bryggen · Bergen",
+    "searchAliases": [
+      "บริกเกน",
+      "แบร์เกน"
+    ],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/norway.webp",
+    "decorateLandscape": {
+      "image": "/assets/scenes/norway.webp",
+      "aspect": 1.7768331562167907,
+      "treeBounds": [
+        63,
+        18,
+        24,
+        62
+      ]
+    },
+    "extendedScene": {
+      image: "/assets/scenes/norway-outpaint-v1.webp",
+      aspect: 1879 / 941,
+      treeBounds: [64.30867483, 18, 21.35604045, 62],
+      protectedTreeBounds: [61.63916977, 12, 26.69505056, 76],
+    },
+    "portraitImage": "/assets/scenes/norway-portrait.webp",
+    "portraitFraming": {
+      "aspect": 0.562799043062201,
+      "treeBounds": [
+        43,
+        30,
+        45,
+        44
+      ]
+    },
+    "previewImage": "/assets/scenes/norway-preview.webp"
+  },
+  {
+    "id": "china",
+    "scope": "world",
+    "nameTh": "จีน",
+    "nameEn": "China",
+    "lat": 31.24167,
+    "lng": 121.49472,
+    "landmark": "Oriental Pearl Tower · Shanghai",
+    "searchAliases": [
+      "หอไข่มุก",
+      "เซี่ยงไฮ้"
+    ],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/china.webp",
+    "decorateLandscape": {
+      "image": "/assets/scenes/china.webp",
+      "aspect": 1.7768331562167907,
+      "protectedTreeBounds": [69, 3, 30, 92],
+      "treeBounds": [
+        71,
+        17,
+        25,
+        71
+      ]
+    },
+    "extendedScene": {
+      image: "/assets/scenes/china-outpaint-v1.webp",
+      aspect: 2274 / 1051,
+      treeBounds: [74.4116095, 25.6869648, 18.38170624, 63.56898192],
+      protectedTreeBounds: [72.941073, 13.15223597, 22.05804749, 82.37107517],
+    },
+    "portraitImage": "/assets/scenes/china-portrait.webp",
+    "portraitFraming": {
+      "aspect": 0.562799043062201,
+      "treeBounds": [
+        42,
+        36,
+        45,
+        39
+      ]
+    },
+    "previewImage": "/assets/scenes/china-preview.webp"
+  },
+  {
+    "id": "south-korea",
+    "scope": "world",
+    "nameTh": "เกาหลีใต้",
+    "nameEn": "South Korea",
+    "lat": 37.55122,
+    "lng": 126.98828,
+    "landmark": "N Seoul Tower · Namsan",
+    "searchAliases": [
+      "โซล",
+      "นัมซาน",
+      "หอคอยเอ็นโซล"
+    ],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/south-korea.webp",
+    "decorateLandscape": {
+      "image": "/assets/scenes/south-korea.webp",
+      "aspect": 1.7768331562167907,
+      "treeBounds": [
+        59,
+        44,
+        20,
+        43
+      ]
+    },
+    "portraitImage": "/assets/scenes/south-korea-portrait.webp",
+    "portraitFraming": {
+      "aspect": 0.562799043062201,
+      "treeBounds": [
+        42,
+        39,
+        53,
+        47
+      ]
+    },
+    "previewImage": "/assets/scenes/south-korea-preview.webp"
+  },
+  {
+    "id": "italy-venice",
+    "scope": "world",
+    "nameTh": "อิตาลี · เวนิส",
+    "nameEn": "Venice",
+    "lat": 45.438,
+    "lng": 12.336,
+    "landmark": "Rialto Bridge · Venice, Italy",
+    "searchAliases": [
+      "สะพานรีอัลโต"
+    ],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/italy-venice.webp",
+    "decorateLandscape": {
+      "image": "/assets/scenes/italy-venice.webp",
+      "aspect": 1.7768331562167907,
+      "treeBounds": [
+        60,
+        19,
+        26,
+        68
+      ]
+    },
+    "extendedScene": {
+      image: "/assets/scenes/italy-venice-outpaint-v1.webp",
+      aspect: 2027 / 941,
+      treeBounds: [62.26936359, 19, 21.44647262, 68],
+      protectedTreeBounds: [59.7947706, 13, 26.39565861, 82],
+    },
+    "portraitImage": "/assets/scenes/italy-venice-portrait.webp",
+    "portraitFraming": {
+      "aspect": 0.562799043062201,
+      "treeBounds": [
+        31,
+        35,
+        51,
+        46
+      ]
+    },
+    "previewImage": "/assets/scenes/italy-venice-preview.webp"
+  },
+  {
+    "id": "spain",
+    "scope": "world",
+    "nameTh": "สเปน",
+    "nameEn": "Spain",
+    "lat": 37.37722,
+    "lng": -5.98694,
+    "landmark": "Plaza de España · Seville",
+    "searchAliases": [
+      "เซบียา",
+      "จัตุรัสสเปน",
+      "Plaza de Espana"
+    ],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/spain.webp",
+    "decorateLandscape": {
+      "image": "/assets/scenes/spain.webp",
+      "aspect": 1.7768331562167907,
+      "treeBounds": [
+        64,
+        29,
+        22,
+        49
+      ]
+    },
+    "portraitImage": "/assets/scenes/spain-portrait.webp",
+    "portraitFraming": {
+      "aspect": 0.562799043062201,
+      "treeBounds": [
+        40,
+        34,
+        51,
+        39
+      ]
+    },
+    "previewImage": "/assets/scenes/spain-preview.webp"
+  },
+  {
+    "id": "germany",
+    "scope": "world",
+    "nameTh": "เยอรมนี",
+    "nameEn": "Germany",
+    "lat": 52.52082,
+    "lng": 13.40942,
+    "landmark": "Berlin TV Tower · Alexanderplatz",
+    "searchAliases": [
+      "เยอรมัน",
+      "เบอร์ลิน",
+      "หอส่งสัญญาณโทรทัศน์เบอร์ลิน",
+      "Fernsehturm"
+    ],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/germany.webp",
+    "decorateLandscape": {
+      "image": "/assets/scenes/germany.webp",
+      "aspect": 1.7768331562167907,
+      "treeBounds": [
+        57,
+        43,
+        21,
+        46
+      ]
+    },
+    "portraitImage": "/assets/scenes/germany-portrait.webp",
+    "portraitFraming": {
+      "aspect": 0.7052913596784997,
+      "treeBounds": [
+        44,
+        41,
+        45,
+        43
+      ]
+    },
+    "previewImage": "/assets/scenes/germany-preview.webp"
+  },
+  {
+    "id": "denmark",
+    "scope": "world",
+    "nameTh": "เดนมาร์ก",
+    "nameEn": "Denmark",
+    "lat": 55.67972,
+    "lng": 12.59056,
+    "landmark": "Nyhavn · Copenhagen",
+    "searchAliases": [
+      "นูฮาวน์",
+      "โคเปนเฮเกน"
+    ],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/denmark.webp",
+    "decorateLandscape": {
+      "image": "/assets/scenes/denmark.webp",
+      "aspect": 1.7768331562167907,
+      "treeBounds": [
+        63,
+        19,
+        21,
+        60
+      ]
+    },
+    "extendedScene": {
+      image: "/assets/scenes/denmark-outpaint-v1.webp",
+      aspect: 1829 / 941,
+      treeBounds: [63.87971569, 19, 19.19737562, 60],
+      protectedTreeBounds: [61.13723346, 13, 24.68234008, 74],
+    },
+    "portraitImage": "/assets/scenes/denmark-portrait.webp",
+    "portraitFraming": {
+      "aspect": 0.562799043062201,
+      "treeBounds": [
+        44,
+        33,
+        46,
+        45
+      ]
+    },
+    "previewImage": "/assets/scenes/denmark-preview.webp"
+  },
+  {
+    "id": "iceland",
+    "scope": "world",
+    "nameTh": "ไอซ์แลนด์",
+    "nameEn": "Iceland",
+    "lat": 64.94104,
+    "lng": -23.30569,
+    "landmark": "Kirkjufell · Snæfellsnes",
+    "searchAliases": [
+      "เคิร์กจูเฟลล์"
+    ],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/iceland.webp",
+    "decorateLandscape": {
+      "image": "/assets/scenes/iceland.webp",
+      "aspect": 1.7768331562167907,
+      "treeBounds": [
+        60,
+        36,
+        21,
+        48
+      ]
+    },
+    "portraitImage": "/assets/scenes/iceland-portrait.webp",
+    "portraitFraming": {
+      "aspect": 0.7059611520428667,
+      "treeBounds": [
+        48,
+        42,
+        42,
+        43
+      ]
+    },
+    "previewImage": "/assets/scenes/iceland-preview.webp"
+  },
+  {
+    "id": "canada",
+    "scope": "world",
+    "nameTh": "แคนาดา",
+    "nameEn": "Canada",
+    "lat": 43.64256,
+    "lng": -79.38708,
+    "landmark": "CN Tower · Toronto",
+    "searchAliases": [
+      "โตรอนโต",
+      "ซีเอ็นทาวเวอร์"
+    ],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/canada.webp",
+    "decorateLandscape": {
+      "image": "/assets/scenes/canada.webp",
+      "aspect": 1.7768331562167907,
+      "treeBounds": [
+        63,
+        33,
+        23,
+        53
+      ]
+    },
+    "portraitImage": "/assets/scenes/canada-portrait.webp",
+    "portraitFraming": {
+      "aspect": 0.562799043062201,
+      "treeBounds": [
+        43,
+        37,
+        48,
+        39
+      ]
+    },
+    "previewImage": "/assets/scenes/canada-preview.webp"
   }
 ];
 

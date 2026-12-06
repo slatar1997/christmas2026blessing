@@ -1,0 +1,32 @@
+
+.shell:fullscreen {
+  width: 100%;
+  height: 100%;
+  background: var(--night);
+}
+
+/* Utility display classes on scene controls should not override this view. */
+.shell [hidden] {
+  display: none !important;
+}
+
+.shell[data-scene-paused] :global(.snow-particle),
+.shell[data-scene-paused] :global(.tree-fairy-light),
+.shell[data-scene-paused] :global(.tree-spark-mote),
+.shell[data-scene-paused] :global(.tree-apex-star),
+.shell[data-scene-paused] [data-hanging-confirmed] *,
+.shell[data-scene-paused] [data-branch-unlocked] *,
+.shell[data-scene-paused] [data-level-up] {
+  animation-play-state: paused;
+}
+
+.shell[data-scene-quality="low"] :global(.snow-particle) {
+  box-shadow: none;
+}
+
+
+
+.shell[data-scene-fullscreen="immersive"] [data-scene-controls] {
+  top: max(.75rem, env(safe-area-inset-top));
+}
+
