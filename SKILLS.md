@@ -45,6 +45,16 @@
 | [improve-animations](https://github.com/emilkowalski/skills/tree/f2a50de/skills/improve-animations) | ตรวจว่าแผงกลับทิศได้ระหว่างเคลื่อน เปิดซองและกล่องตามลำดับ และผู้ใช้โหมดลดการเคลื่อนไหวยังเห็นข้อความสำคัญ |
 | [improve-ui](https://github.com/ibelick/skills/tree/d6b14c3/skills/improve-ui) | เทียบข้อกำหนดใน DESIGN กับหน้าที่แสดงจริงก่อนสรุปสิ่งที่ควรแก้ |
 
+## การประดับต้นไม้และเอฟเฟกต์คำอวยพร — TASK 03.3
+
+| คู่มืออ้างอิง | ใช้กับส่วนที่ส่งมอบ |
+| --- | --- |
+| [improve-animations](https://github.com/emilkowalski/skills/tree/main/skills/improve-animations) | จังหวะเปิดพรีวิว แสงทองและประกายแบบ CSS การเฟดของแจ้งเตือน และทางเลือกเมื่อผู้ใช้ลดการเคลื่อนไหว |
+| [Vercel React Best Practices](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) | ใช้ข้อมูลคำอวยพรเดิมสำหรับพรีวิว รวมคำขอยืนยันคำอวยพรใหม่เป็นชุด ใช้การเชื่อมต่อ Realtime ของฉากเดิม และล้างคิวกับตัวจับเวลาเมื่อออกจากฉาก |
+| Supabase | ใช้ช่อง Realtime เดิมและตรวจว่าคำอวยพรยังเปิดสาธารณะก่อนแสดงแจ้งเตือน ยืนยันกับเบราว์เซอร์อิสระบน Production โดยใช้โปรเจกต์เดิมและลบข้อมูล QA หลังทดสอบ |
+
+เอฟเฟกต์ประดับต้นไม้ใช้ CSS และ Photo Mode ประกอบ PNG ด้วย Canvas 2D สกิล Three.js ยังอ้างอิงกับกิจกรรม 3D และพลุตามหัวข้อที่เกี่ยวข้อง ดูผลวัดและผลตรวจรับใน [PROJECT_STATUS.md](PROJECT_STATUS.md#รุ่นปัจจุบัน--task-033)
+
 ## การสร้างภาพฉากสมจริง 2D/2.5D
 
 - ใช้ **Hallmark** เป็นแนวอ้างอิงสำหรับทิศทางภาพร่วมของทุกสถานที่ และใช้ **Impeccable** กับ **UI UX Pro Max** ทบทวนว่าต้นไม้ จุดแขวน แลนด์มาร์ก และพื้นที่ฟ้าจัดวางได้ดีทั้งในฉากเต็มและเมื่อเปิดแผงประดับ
