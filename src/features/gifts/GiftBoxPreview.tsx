@@ -1,5 +1,6 @@
 "use client";
 
+import { GraphicsQualitySelect, type GraphicsQuality } from "@/features/graphics/GraphicsQuality";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useId, useRef, useState, type ReactNode } from "react";
@@ -27,6 +28,7 @@ export function GiftBoxPreview({ appearance, openedAt, animating = false, photoU
   const [selected, setSelected] = useState<"letter" | "globe" | null>(null);
   const activeAttachment = selected === "letter" ? letter : selected === "globe" ? globe : null;
   const [angle, setAngle] = useState(-0.48);
+  const [quality, setQuality] = useState<GraphicsQuality>("auto");
   const reduced = useReducedMotion();
   const drag = useRef<{ id: number; x: number } | null>(null);
   const moved = useRef(false);
@@ -65,11 +67,12 @@ export function GiftBoxPreview({ appearance, openedAt, animating = false, photoU
         onLostPointerCapture={() => { drag.current = null; }}
       >
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center [[data-gift-stage]:has(canvas)_&]:invisible">
-          <Image src={`/assets/gifts/render-v1/${appearance.shape}-${openedAt === null ? "closed" : "open"}.webp`}
+          <Image unoptimized src={`/assets/gifts/render-v1/${appearance.shape}-${openedAt === null ? "closed" : "open"}.webp`}
             alt="" width={512} height={448} className="h-full max-w-full object-contain" />
         </span>
-        <GiftBoxScene {...appearance} angle={angle} openedAt={openedAt} reduced={reduced} animating={animating} />
+        <GiftBoxScene {...appearance} quality={quality} angle={angle} openedAt={openedAt} reduced={reduced} animating={animating} />
       </button>
+      <div className="text-center"><GraphicsQualitySelect quality={quality} onChange={setQuality} /></div>
       {reveal && photoUrls.length > 0 && (
         <div className={styles.polaroids} data-gift-polaroids data-count={photoUrls.length}>
           {photoUrls.map((url, index) => (

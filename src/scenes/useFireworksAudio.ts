@@ -4,11 +4,11 @@ import { useEffect } from "react";
 import { beginFireworkShow, playFireworkBurst, preloadFireworkBurst, wakeFireworkAudio } from "./fireworkAudio";
 import { FIREWORK_ASCENT_MS, FIREWORK_CUE_INTERVAL_MS } from "./fireworkTiming";
 
-export function useFireworksAudio(startedAt: number | null, durationMs: number) {
+export function useFireworksAudio(startedAt: number | null, durationMs: number, readClock = Date.now, shouldPlay?: (index: number) => boolean) {
   useEffect(() => {
     if (startedAt === null) return;
     const end = startedAt + durationMs;
-    if (Date.now() >= end) return;
+    if (readClock() >= end) return;
 
     const endShow = beginFireworkShow();
     wakeFireworkAudio();
@@ -30,10 +30,12 @@ export function useFireworksAudio(startedAt: number | null, durationMs: number) 
 
     function schedule() {
       if (closed) return;
-      const cue = first + Math.max(0, Math.ceil((Date.now() - first) / FIREWORK_CUE_INTERVAL_MS)) * FIREWORK_CUE_INTERVAL_MS;
+      let index = Math.max(0, Math.ceil((readClock() - first) / FIREWORK_CUE_INTERVAL_MS));
+      while (first + index * FIREWORK_CUE_INTERVAL_MS < end && shouldPlay && !shouldPlay(index)) index++;
+      const cue = first + index * FIREWORK_CUE_INTERVAL_MS;
       const next = Math.min(cue, end);
       timer = window.setTimeout(() => {
-        const now = Date.now();
+        const now = readClock();
         if (now >= end) {
           finish();
           return;
@@ -45,11 +47,11 @@ export function useFireworksAudio(startedAt: number | null, durationMs: number) 
             burst.onended = () => bursts.delete(burst);
           }
         }
-        timer = window.setTimeout(schedule, Math.max(1, cue + 1 - Date.now()));
-      }, Math.max(0, next - Date.now()));
+        timer = window.setTimeout(schedule, Math.max(1, cue + 1 - readClock()));
+      }, Math.max(0, next - readClock()));
     }
 
     schedule();
     return finish;
-  }, [startedAt, durationMs]);
+  }, [startedAt, durationMs, readClock, shouldPlay]);
 }

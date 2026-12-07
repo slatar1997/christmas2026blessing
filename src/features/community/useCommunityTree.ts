@@ -85,7 +85,7 @@ interface ScopedTreeState {
   treeError: string;
 }
 
-export function useCommunityTree(locationId: string, capacity: number) {
+export function useCommunityTree(locationId: string, capacity: number, allowOutbox = true) {
   const [treeState, setTreeState] = useState<ScopedTreeState>(() => ({
     locationId,
     snapshot: EMPTY_SNAPSHOT,
@@ -303,12 +303,13 @@ export function useCommunityTree(locationId: string, capacity: number) {
       const cooldown = wishCooldownUntil();
       setPendingCount(items.filter(item => item.locationId === locationId).length);
       setQueueLimited(cooldown > Date.now());
-      if (syncing || !navigator.onLine || !items.length) return;
+      if (!allowOutbox || syncing || !navigator.onLine || !items.length) return;
       const due = Math.max(cooldown, Math.min(...items.map(item => item.readyAt)));
       queueTimer = window.setTimeout(() => void syncOutbox(), Math.max(250, Math.min(2147483647, due - Date.now())));
     }
 
     async function syncOutbox() {
+      if (!allowOutbox) return;
       syncing = true;
       try {
         const synced = await flushWishOutbox(abort.signal);
@@ -405,7 +406,7 @@ export function useCommunityTree(locationId: string, capacity: number) {
       window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [capacity, locationId]);
+  }, [allowOutbox, capacity, locationId]);
 
   const wishByAnchor = useMemo(() => {
     const byAnchor = new Map<number, TreeOrnament>();

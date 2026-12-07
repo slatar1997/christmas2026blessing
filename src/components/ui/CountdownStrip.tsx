@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { readFestivalClock, syncFestivalClock } from "@/lib/client/festivalClock";
 import { CHRISTMAS_2026_MS, NEW_YEAR_2027_MS } from "@/lib/server/time";
 
 function formatRemaining(targetMs: number, nowMs: number): string {
@@ -19,53 +20,33 @@ export function CountdownStrip({ initialNowMs, presentation = "compact" }: { ini
   const [syncFailed, setSyncFailed] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
-    let base = initialNowMs;
-    let mark = performance.now();
-    let lastWall = Date.now();
-    let lastTick = mark;
-    let syncing = false;
-    async function sync() {
-      if (syncing || document.hidden) return;
-      syncing = true;
-      const sent = performance.now();
+    let active = true;
+    const mark = performance.now();
+    const tick = () => {
+      if (!document.hidden) setNowMs(readFestivalClock() || initialNowMs + performance.now() - mark);
+    };
+    async function sync(maxAge = 2500) {
+      if (document.hidden) return;
       try {
-        const response = await fetch("/api/time", { cache: "no-store", signal: controller.signal });
-        const data = await response.json();
-        if (!response.ok || !Number.isFinite(data.nowMs)) throw new Error("Invalid server time");
-        if (controller.signal.aborted) return;
-        mark = performance.now();
-        base = data.nowMs + (mark - sent) / 2;
-        setNowMs(base);
-        setSyncFailed(false);
+        await syncFestivalClock(maxAge);
+        if (active) { setSyncFailed(false); tick(); }
       } catch {
-        if (!controller.signal.aborted) setSyncFailed(true);
-      } finally {
-        syncing = false;
+        if (active) setSyncFailed(true);
       }
     }
-    const timer = window.setInterval(() => {
-      if (document.hidden) return;
-      const monotonic = performance.now();
-      const wall = Date.now();
-      if (wall - lastWall > 5000 || Math.abs((wall - lastWall) - (monotonic - lastTick)) > 1500) void sync();
-      lastWall = wall;
-      lastTick = monotonic;
-      setNowMs(base + monotonic - mark);
-    }, 1000);
-    void sync();
+    const timer = window.setInterval(tick, 1000);
     function restoreTime() {
-      if (document.hidden) return;
-      setNowMs(base + performance.now() - mark);
+      tick();
       void sync();
     }
+    void sync(30_000);
     document.addEventListener("visibilitychange", restoreTime);
-    window.addEventListener("online", sync);
+    window.addEventListener("online", restoreTime);
     return () => {
-      controller.abort();
+      active = false;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", restoreTime);
-      window.removeEventListener("online", sync);
+      window.removeEventListener("online", restoreTime);
     };
   }, [initialNowMs]);
 

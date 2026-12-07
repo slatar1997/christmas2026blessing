@@ -1,3 +1,5 @@
+import { wishActor } from "@/lib/server/wishProtection";
+import { restrictFestivalContent } from "@/lib/server/festivalAccess";
 import { NextRequest, NextResponse } from "next/server";
 import { isGiftAttachmentToken, type GiftDraftAttachmentsData } from "@/features/gifts/giftDraftData";
 import { LETTER_COLUMNS } from "@/features/letters/letterAppearance";
@@ -9,6 +11,8 @@ import { allowsLetterAttachment, boundedBody, bodyError, isForeignWrite, letterO
 const NO_STORE = { headers: { "Cache-Control": "no-store" } };
 
 export async function POST(request: NextRequest) {
+  const expired = restrictFestivalContent("write");
+  if (expired) return expired;
   if (isForeignWrite(request)) return NextResponse.json({}, { ...NO_STORE, status: 403 });
   let body;
   try { body = await (await boundedBody(request, 2048)).json(); } catch (error) { return bodyError(error); }
@@ -20,6 +24,12 @@ export async function POST(request: NextRequest) {
   }
   const supabase = getSupabaseAdmin();
   if (!supabase) return NextResponse.json({ error: "ยังเปิดตัวอย่างของแนบไม่ได้" }, { ...NO_STORE, status: 503 });
+
+  const budget = await supabase.rpc("take_letter_budget", { p_actor: wishActor(request.headers), p_kind: "preview" });
+  if (budget.error) return NextResponse.json({ error: "ระบบพรีวิวไม่พร้อม · Preview unavailable" }, { ...NO_STORE, status: 503 });
+  if (!budget.data) return NextResponse.json({ error: "เปิดพรีวิวถี่เกินไป · Too many previews" }, {
+    status: 429, headers: { ...NO_STORE.headers, "Retry-After": String(3600 - Math.floor(Date.now() / 1000) % 3600) },
+  });
 
   // The maker supplies the original attachment tokens, never a saved gift's token or lock state.
   const [letterResult, globeResult] = await Promise.all([

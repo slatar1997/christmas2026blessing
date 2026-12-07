@@ -25,7 +25,7 @@ export function DecorationBand({ items, selected, onSelect, onMove }: {
       if (!design) return null;
       const position = { left: item.x * 100 + "%", top: item.y * 100 + "%", "--sticker-size": item.size * PAPER_LAYOUT.stickerScale + "px",
         transform: "translate(-50%, -50%) rotate(" + item.rotation + "deg)" } as React.CSSProperties;
-      const artwork = <Image src={stickerArtwork(design.id)} width={item.size} height={item.size} draggable={false} alt="" />;
+      const artwork = <Image unoptimized src={stickerArtwork(design.id)} width={item.size} height={item.size} draggable={false} alt="" />;
       return onMove ? <button key={index} type="button" className={styles.dragSticker} style={position}
         aria-label={design.label + " " + (index + 1)} aria-pressed={selected === index}
         onPointerDown={event => { onSelect?.(index); event.currentTarget.setPointerCapture(event.pointerId); }}
@@ -63,7 +63,7 @@ export function LetterDecorations({ value, onChange }: {
           const stamp = id as LetterCustomization["stamp"];
           return <button key={id} type="button" className={styles.artOption} aria-label={label} title={label}
             aria-pressed={value.stamp === stamp} onClick={() => set("stamp", stamp)}>
-            {stamp === "none" ? <span>{label}</span> : <Image src={stampArtwork(LETTER_STAMPS[stamp])} width={36} height={44} alt="" />}
+            {stamp === "none" ? <span>{label}</span> : <Image unoptimized src={stampArtwork(LETTER_STAMPS[stamp])} width={36} height={44} alt="" />}
           </button>;
         })}
       </div>
@@ -78,7 +78,7 @@ export function LetterDecorations({ value, onChange }: {
             set("decorations", [...items, { sticker: item.id, x: .18 + (items.length % 6) * .12,
               y: items.length < 6 ? .32 : .68, size: 22, rotation: 0 }]);
           }}>
-          <Image src={stickerArtwork(item.id)} width={36} height={36} draggable={false} alt="" />
+          <Image unoptimized src={stickerArtwork(item.id)} width={36} height={36} draggable={false} alt="" />
         </button>)}
       </div>
     </details>

@@ -13,7 +13,7 @@ export function LocationThumbnail({ src, name, compact = false }: { src: string 
   return (
     <div className={`relative shrink-0 overflow-hidden rounded-lg bg-[var(--night)] ${compact ? "h-12 w-16" : "aspect-video w-full"}`}>
       {src && status !== "missing" && <Image
-        src={src} alt={compact ? "" : `ภาพตัวอย่างฉาก ${name}`} fill loading="lazy"
+        src={src} unoptimized={!compact || !src.includes("preview")} alt={compact ? "" : `ภาพตัวอย่างฉาก ${name}`} fill loading="lazy"
         sizes={compact ? "64px" : "(min-width: 1024px) 272px, 90vw"}
         className={compact ? "object-cover" : "object-contain"}
         onLoad={() => setStatus("ready")} onError={() => setStatus("missing")}
@@ -26,9 +26,10 @@ export function LocationThumbnail({ src, name, compact = false }: { src: string 
   );
 }
 
-export function LocationPreview({ location, destination, wishes, expanded, onToggle, onEnter }: {
+export function LocationPreview({ location, destination, wishes, expanded, responsiveInitial, onToggle, onEnter }: {
   location: FestivalLocation; destination: string; wishes?: number;
   expanded: boolean; onToggle: () => void; onEnter: () => void;
+  responsiveInitial?: boolean;
 }) {
   const swipeStart = useRef<number | null>(null);
   const ignoreClick = useRef(false);
@@ -64,11 +65,11 @@ export function LocationPreview({ location, destination, wishes, expanded, onTog
               if (!ignoreClick.current) onToggle();
               ignoreClick.current = false;
             }}>
-            <ChevronDown size={20} className={expanded ? "" : "rotate-180"} aria-hidden="true" />
+            <ChevronDown size={20} className={expanded ? "" : responsiveInitial ? "md:rotate-180" : "rotate-180"} aria-hidden="true" />
           </button>
         </div>
       </div>
-      <div id="explorer-preview-details" className={`mt-2 space-y-2 ${expanded ? "" : "hidden lg:block"}`}>
+      <div id="explorer-preview-details" className={`mt-2 space-y-2 ${expanded ? "" : responsiveInitial ? "md:hidden lg:block" : "hidden lg:block"}`}>
         <LocationThumbnail key={location.id} src={location.previewImage} name={location.nameTh} />
         <p className="text-xs font-semibold text-[var(--action)]">{locationArea(location)}</p>
         <p className="text-sm leading-snug text-[var(--muted)]">{location.landmark}</p>

@@ -1,298 +1,262 @@
 "use client";
 
-import { ShareButton } from "@/components/ui/ShareButton";
-import { ModalDialog } from "@/components/ui/ModalDialog";
-
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { countdownHref, countdownLocationsHref } from "./countdownNavigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronUp, Sparkles, Square, Users } from "lucide-react";
-import { connectSceneRealtime, type SceneRealtimeConnection } from "@/lib/client/realtime";
-
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Maximize, Minimize, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { ShareButton } from "@/components/ui/ShareButton";
+import { SiteHeader } from "@/components/ui/SiteHeader";
 import { useReducedMotion } from "@/features/graphics/useReducedMotion";
-import { useFireworksAudio } from "./useFireworksAudio";
+import type { SceneRealtimeConnection } from "@/lib/client/realtime";
 import { FIREWORKS_DURATION_MS, NEW_YEAR_2027_MS } from "@/lib/server/time";
-import { GREETING_DURATION_MS, MESSAGE_DURATION_MS, LIVE_GREETING_OFFSET_MS, MAX_FIREWORK_TEXT, PREVIEW_GREETING_OFFSET_MS, PREVIEW_MESSAGE_OFFSET_MS, readFireworkText, type FireworkTextCue } from "./fireworkTextCues";
-
-import { BASE_FONT_SIZE, layoutFireworkText } from "./fireworkTextLayout";
+import { countdownHref, countdownLocationsHref } from "./countdownNavigation";
+import { beginFireworkShow } from "./fireworkAudio";
+import { createSoundEvents, enablePremiumAudio, schedulePremiumAudio, setPremiumVolume } from "./premiumFireworkAudio";
+import { GREETING_DURATION_MS, MESSAGE_DURATION_MS, MAX_FIREWORK_TEXT, PREVIEW_MESSAGE_OFFSET_MS, readFireworkText } from "./fireworkTextCues";
+import { sceneFireworkSeed } from "./fireworkTiming";
+import { createNewYearCues } from "./newYearCues";
+import { NightScene, type NightProfile, type NightVariants } from "./NightScene";
+import { readNewYearClock, useNewYearClock } from "./useNewYearClock";
 
 const FireworksStage = dynamic(() => import("./FireworksStage"), { ssr: false });
+const AUDIO_PREFS = "festival.new-year.audio.v1";
+const control = "festival-button festival-button-secondary min-h-11 gap-2 px-3 text-xs";
 
-export function FireworksShow({
-  locationId,
-  locationName,
-  initialNowMs,
-  initialRoom,
-  initialPreview,
-  initialMessage,
-  children,
-}: {
+export function FireworksShow({ locationId, locationName, locationEnglish, initialNowMs, initialRoom, initialPreview, initialMessage, variants, profiles }: {
   locationId: string;
   locationName: string;
+  locationEnglish: string;
   initialNowMs: number;
   initialRoom?: string;
   initialPreview: number | null;
   initialMessage: string;
-  children: ReactNode;
+  variants: NightVariants;
+  profiles: Record<string, NightProfile>;
 }) {
-  const realtimeRef = useRef<SceneRealtimeConnection | null>(null);
-  const [now, setNow] = useState(initialNowMs);
-  const [clockOffset, setClockOffset] = useState(0);
+  const { now, confirmed } = useNewYearClock(initialNowMs);
   const [previewStart, setPreviewStart] = useState(initialPreview);
-  const [draftMessage, setDraftMessage] = useState(initialMessage);
+  const [message, setMessage] = useState(initialMessage);
   const [previewMessage, setPreviewMessage] = useState(initialMessage);
-  const [draftLines, setDraftLines] = useState<string[]>([]);
-  const [tooManyLines, setTooManyLines] = useState(false);
-  useEffect(() => {
-    let active = true;
-    const value = readFireworkText(draftMessage);
-    const canvas = document.createElement("canvas").getContext("2d");
-    if (canvas) {
-      const font = '700 ' + BASE_FONT_SIZE + 'px "Noto Sans Thai"';
-      const update = () => {
-        if (!active) return;
-        canvas.font = font;
-        setDraftLines(value ? layoutFireworkText(value, canvas).lines : []);
-      };
-      update();
-      void document.fonts.load(font).then(update, update);
-    }
-    return () => { active = false; };
-  }, [draftMessage]);
-  const systemReduced = useReducedMotion();
+  const [clean, setClean] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState(false);
+  const [sound, setSound] = useState(false);
+  const [volume, setVolume] = useState(75);
   const [lessMotion, setLessMotion] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(true);
-  const [inviteUrl, setInviteUrl] = useState("");
-  const [copied, setCopied] = useState(false);
-  const inviteInput = useRef<HTMLInputElement>(null);
+  const systemReduced = useReducedMotion();
   const reduced = systemReduced || lessMotion;
-  const live = now >= NEW_YEAR_2027_MS && now < NEW_YEAR_2027_MS + FIREWORKS_DURATION_MS;
-  const previewing = previewStart !== null && now < previewStart + FIREWORKS_DURATION_MS;
-  const showStart = live ? NEW_YEAR_2027_MS : previewing ? previewStart : null;
-  const localShowStart = showStart === null ? null : showStart - clockOffset;
-  useFireworksAudio(localShowStart, FIREWORKS_DURATION_MS);
-  const textCues = useMemo<FireworkTextCue[]>(() => {
-    if (localShowStart === null) return [];
-    const greeting = { text: "Happy New Year 2027", color: "#ffca74", durationMs: GREETING_DURATION_MS,
-      startedAt: localShowStart + (live || !previewMessage ? LIVE_GREETING_OFFSET_MS : PREVIEW_GREETING_OFFSET_MS) };
-    return !live && previewMessage ? [greeting, {
-      text: previewMessage, color: "#ff9dc0", durationMs: MESSAGE_DURATION_MS, startedAt: localShowStart + PREVIEW_MESSAGE_OFFSET_MS,
-    }] : [greeting];
-  }, [localShowStart, live, previewMessage]);
-  const textLighting = textCues.some(({ startedAt, durationMs = GREETING_DURATION_MS }) => {
-    const age = now - clockOffset - startedAt;
-    return age >= -800 && age < durationMs;
-  });
+  const root = useRef<HTMLDivElement>(null);
+  const cleanToggle = useRef<HTMLButtonElement>(null);
+  const legacyPreviewRoom = useRef<SceneRealtimeConnection | null>(null);
+
+  const remaining = Math.max(0, Math.ceil((NEW_YEAR_2027_MS - now) / 1000));
+  const live = confirmed && now >= NEW_YEAR_2027_MS && now < NEW_YEAR_2027_MS + FIREWORKS_DURATION_MS;
+  const ended = now >= NEW_YEAR_2027_MS + FIREWORKS_DURATION_MS;
+  const previewing = confirmed && previewStart !== null && now >= previewStart && now - previewStart < FIREWORKS_DURATION_MS;
+  const startedAt = live ? NEW_YEAR_2027_MS : previewing ? previewStart : null;
+  const age = startedAt === null ? 0 : now - startedAt;
+  const seed = sceneFireworkSeed(locationId);
+  const cues = useMemo(() => createNewYearCues(seed), [seed]);
+  const audioEvents = useMemo(() => createSoundEvents(cues, seed), [cues, seed]);
+  const audible = sound && volume > 0;
 
   useEffect(() => {
-    const start = performance.now();
-    let offset = initialNowMs - Date.now();
-    const tick = () => setNow(Math.floor((Date.now() + offset) / 1000) * 1000);
-    let syncing = false;
-    const sync = async () => {
-      if (syncing) return;
-      syncing = true;
-      const sent = performance.now();
+    const frame = window.requestAnimationFrame(() => {
       try {
-        const response = await fetch("/api/time", { cache: "no-store", signal: abort.signal });
-        const data = await response.json();
-        if (!response.ok || typeof data.nowMs !== "number" || abort.signal.aborted) return;
-        offset = data.nowMs + (performance.now() - sent) / 2 - Date.now();
-        setClockOffset(offset);
-        tick();
-      } catch {
-        if (!abort.signal.aborted) setNow(initialNowMs + performance.now() - start);
-      } finally {
-        syncing = false;
-      }
-    };
-    const abort = new AbortController();
-    const resume = () => { if (!document.hidden) void sync(); };
-    let last = Date.now();
-    const timer = window.setInterval(() => {
-      const wall = Date.now();
-      if (wall - last > 5000) resume();
-      last = wall;
-      tick();
-    }, 250);
-    void sync();
-    document.addEventListener("visibilitychange", resume);
-    window.addEventListener("online", resume);
-    return () => {
-      abort.abort();
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", resume);
-      window.removeEventListener("online", resume);
-    };
-  }, [initialNowMs]);
-
-  const [onlineCount, setOnlineCount] = useState(1);
-  const [roomCode, setRoomCode] = useState(initialRoom ?? "main");
+        const saved = JSON.parse(localStorage.getItem(AUDIO_PREFS) ?? "{}");
+        if (typeof saved.sound === "boolean") setSound(saved.sound);
+        if (Number.isFinite(saved.volume)) setVolume(Math.max(0, Math.min(100, saved.volume)));
+      } catch { /* The default remains muted. */ }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
-    const rt = connectSceneRealtime(`countdown:${locationId}:${roomCode}`, locationId, {
-      onOnlineCount: (c) => setOnlineCount(c),
-      onFireworkBurst: ({ startedAt, message }) => {
-        const current = Date.now() + clockOffset;
-        const started = typeof startedAt === "number" && Number.isFinite(startedAt) &&
-          startedAt <= current + 2000 && current - startedAt < FIREWORKS_DURATION_MS ? startedAt : current;
-        setNow(current);
-        setPreviewStart(started);
-        setPreviewMessage(readFireworkText(message));
-      },
-    });
-    realtimeRef.current = rt;
+    if (!audible) return;
+    const unlock = () => enablePremiumAudio(volume / 100);
+    document.addEventListener("pointerup", unlock, { once: true });
+    document.addEventListener("keydown", unlock, { once: true });
     return () => {
-      rt.close();
-      realtimeRef.current = null;
+      document.removeEventListener("pointerup", unlock);
+      document.removeEventListener("keydown", unlock);
     };
-  }, [locationId, roomCode, clockOffset]);
+  }, [audible, volume]);
+
+  useEffect(() => {
+    setPremiumVolume(sound ? volume / 100 : 0);
+  }, [sound, volume]);
+
+  useEffect(() => {
+    if (audible && startedAt !== null) return schedulePremiumAudio(audioEvents, () => readNewYearClock() - startedAt);
+  }, [audioEvents, audible, startedAt]);
+
+  useEffect(() => {
+    if (startedAt !== null) return beginFireworkShow();
+  }, [startedAt]);
+
+  function updateAudio(enabled: boolean, level: number) {
+    if (enabled && level > 0) enablePremiumAudio(level / 100);
+    else setPremiumVolume(0);
+    setSound(enabled);
+    setVolume(level);
+    try { localStorage.setItem(AUDIO_PREFS, JSON.stringify({ sound: enabled, volume: level })); }
+    catch { /* Audio still works without storage. */ }
+  }
+
+  const textCues = useMemo(() => startedAt !== null && !live && previewMessage ? [{
+    text: previewMessage, color: "#ffafd0", startedAt: startedAt + PREVIEW_MESSAGE_OFFSET_MS, durationMs: MESSAGE_DURATION_MS,
+  }] : [], [startedAt, live, previewMessage]);
+
+  useEffect(() => {
+    if (!initialRoom || initialRoom === "main") return;
+    let active = true;
+    void import("@/lib/client/realtime").then(({ connectSceneRealtime }) => {
+      if (!active) return;
+      legacyPreviewRoom.current = connectSceneRealtime(`countdown:${locationId}:${initialRoom}`, locationId, {
+        onFireworkBurst: ({ startedAt, message }) => {
+          const current = readNewYearClock();
+          if (typeof startedAt !== "number" || !Number.isFinite(startedAt) || startedAt > current + 2000 || current - startedAt >= FIREWORKS_DURATION_MS) return;
+          setPreviewStart(startedAt);
+          setPreviewMessage(readFireworkText(message));
+        },
+      });
+    });
+    return () => {
+      active = false;
+      legacyPreviewRoom.current?.close();
+      legacyPreviewRoom.current = null;
+    };
+  }, [initialRoom, locationId]);
+
+  useEffect(() => {
+    const update = () => setFullscreen(document.fullscreenElement === root.current);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) setClean(false);
+    };
+    document.addEventListener("fullscreenchange", update);
+    window.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("fullscreenchange", update);
+      window.removeEventListener("keydown", escape);
+    };
+  }, []);
+
+  async function toggleFullscreen() {
+    setFullscreenError(false);
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (root.current?.requestFullscreen) await root.current.requestFullscreen();
+      else setClean(true);
+    } catch {
+      setFullscreenError(true);
+      setClean(true);
+    }
+    cleanToggle.current?.focus();
+  }
 
   function startPreview() {
-    const started = Date.now() + clockOffset;
-    const message = readFireworkText(draftMessage);
-    setNow(started);
+    const started = readNewYearClock();
+    if (!started) return;
+    const text = readFireworkText(message);
+    setPreviewMessage(text);
     setPreviewStart(started);
-    setPreviewMessage(message);
-    realtimeRef.current?.sendFireworkBurst(started, message);
+    legacyPreviewRoom.current?.sendFireworkBurst(started, text);
   }
 
-  function openInvite() {
-    const code = roomCode === "main"
-      ? Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, "0")).join("")
-      : roomCode;
-    const href = countdownHref(locationId, {
-      room: code,
-      previewStart: previewing ? previewStart : undefined,
-      message: previewing ? previewMessage : undefined,
-    });
-    if (roomCode === "main") {
-      setRoomCode(code);
-      window.history.replaceState(null, "", href);
-    }
-    setCopied(false);
-    setInviteUrl(new URL(href, window.location.origin).href);
-  }
+  const renderFireworks = useCallback((skyDepth: number) => startedAt !== null && !reduced
+    ? <FireworksStage startedAt={startedAt} overScene sceneShow={{ cues, readClock: readNewYearClock, skyDepth }} textCues={textCues} />
+    : null, [startedAt, reduced, cues, textCues]);
 
-  async function copyInvite() {
-    try {
-      await navigator.clipboard.writeText(inviteUrl);
-      setCopied(true);
-    } catch {
-      inviteInput.current?.focus();
-      inviteInput.current?.select();
-    }
-  }
+  const destination = countdownLocationsHref(locationId, {
+    room: initialRoom,
+    previewStart: !live && previewing ? previewStart : undefined,
+    message: !live && previewing ? previewMessage : undefined,
+  });
+  const units = [
+    [Math.floor(remaining / 86400), "วัน · Days"],
+    [Math.floor(remaining / 3600) % 24, "ชม. · Hours"],
+    [Math.floor(remaining / 60) % 60, "นาที · Minutes"],
+    [remaining % 60, "วินาที · Seconds"],
+  ] as const;
 
-  return (
-    <>
-      <span className="pointer-events-none absolute left-3 top-3 z-[2] rounded-full bg-black/55 px-3 py-1.5 text-sm font-semibold text-white sm:left-5 sm:top-5">
-        {locationName}
-      </span>
-      {localShowStart !== null && !reduced && (
-        <div className="pointer-events-none absolute inset-0 z-[1]" data-countdown-sky>
-          <div aria-hidden="true" data-firework-contrast
-            className="absolute inset-0 transition-opacity duration-500"
-            style={{
-              background: "radial-gradient(ellipse 76% 49% at 50% 28%, #050917c9 0%, #050917a1 51%, transparent 100%)",
-              opacity: textLighting ? 1 : 0,
-            }} />
-          <FireworksStage startedAt={localShowStart} overScene textCues={textCues} />
-        </div>
-      )}
-
-      <div className="relative z-10 mb-2 flex w-full max-w-2xl justify-end">
-        <button type="button" aria-expanded={panelOpen} aria-controls="countdown-panel"
-          aria-label={panelOpen ? "พับแผงเคาท์ดาวน์" : "กางแผงเคาท์ดาวน์"}
-          onClick={() => setPanelOpen((open) => !open)}
-          className="inline-flex size-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--night)]/90 text-[var(--text)] shadow-lg hover:border-[var(--action)]">
-          {panelOpen ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronUp size={18} aria-hidden="true" />}
+  return <div ref={root} className="flex min-h-dvh flex-col bg-[var(--night)] fullscreen:overflow-auto">
+    {!clean && <SiteHeader title={`เคาท์ดาวน์ · ${locationName}`} countdownLocationId={locationId} />}
+    <main className="relative isolate flex min-h-[calc(100svh-3.5rem)] flex-1 flex-col items-center justify-end overflow-hidden px-3 pb-4 pt-[max(13rem,38svh)] sm:px-6 sm:pb-7">
+      <NightScene variants={variants} profiles={profiles} effectStart={reduced ? null : startedAt} cues={cues}>
+        {renderFireworks}
+      </NightScene>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071222e0] via-transparent to-transparent" aria-hidden="true" />
+      <div className="absolute right-3 top-3 z-20 flex flex-wrap justify-end gap-2">
+        <button ref={cleanToggle} type="button" className={control} aria-pressed={clean} onClick={() => setClean(!clean)}>
+          {clean ? "แสดงเมนู · Show controls" : "ซ่อนเมนู · Hide controls"}
+        </button>
+        <button type="button" className={control} aria-pressed={fullscreen} onClick={toggleFullscreen}>
+          {fullscreen ? <Minimize size={16} aria-hidden /> : <Maximize size={16} aria-hidden />}
+          <span className="sr-only">{fullscreen ? "ออกจากเต็มจอ · Exit fullscreen" : "เต็มจอ · Fullscreen"}</span>
         </button>
       </div>
-      <div id="countdown-panel" hidden={!panelOpen}
-        className="relative z-10 w-full max-w-2xl rounded-2xl border border-[var(--border)] bg-[var(--panel)]/90 p-4 shadow-2xl backdrop-blur-sm sm:p-6">
-        {children}
-        <div className="mt-4 flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--night)]/70 px-3 py-2.5 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--success)]">
-              <Users className="h-4 w-4" aria-hidden="true" />
-              อยู่ในห้องเคาท์ดาวน์เดียวกัน: {onlineCount} คน
-            </span>
-            <button type="button" onClick={openInvite}
-              className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--raised)] px-3 text-sm font-semibold">
-              ชวนเพื่อนเคาท์ดาวน์ด้วยกัน
-            </button>
-          </div>
-          {!previewing && now >= NEW_YEAR_2027_MS + FIREWORKS_DURATION_MS && (
-            <p className="text-sm text-[var(--muted)]">โชว์พลุปีใหม่จบแล้ว</p>
-          )}
-          {!live && <label className="grid gap-1 text-xs font-semibold text-[var(--text)]">
-            ข้อความบนฟ้า
-            <textarea rows={3} maxLength={MAX_FIREWORK_TEXT} value={draftMessage} aria-describedby="firework-line-help"
-              onChange={(event) => {
-                const value = event.currentTarget.value;
-                const exceeds = value.split("\n").length > 3;
-                setTooManyLines(exceeds);
-                if (!exceeds) setDraftMessage(value);
-              }} placeholder="พิมพ์ชื่อ แล้วกด Enter เพื่อเขียนคำอวยพร"
-              className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--night)] px-3 py-2 text-sm font-normal" />
-            <span id="firework-line-help" aria-live="polite">{tooManyLines ? "จัดได้สูงสุด 3 บรรทัด" : "กด Enter เพื่อขึ้นบรรทัดใหม่ (สูงสุด 3 บรรทัด)"}</span>
-          </label>}
-          {!live && draftLines.length > 0 && (
-            <div className="rounded-xl bg-[var(--night)] px-3 py-2 text-center" aria-label="ตัวอย่างการจัดบรรทัดพลุ">
-              <p className="mb-1 text-xs text-[var(--muted)]">ตัวอย่างการจัดบรรทัด</p>
-              {draftLines.map((line, index) => (
-                <p key={index} className="break-words text-sm font-bold text-[#ff9dc0]">{line}</p>
-              ))}
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            {!live && <button type="button" onClick={startPreview}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--action)] px-3 text-xs font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)]">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              {draftMessage.trim() ? "จุดพลุข้อความ" : previewing ? "จุดพลุฉลองพร้อมเพื่อน" : "จุดพลุ / ทดสอบโชว์ปีใหม่ 2027 พร้อมกัน"}
-            </button>}
-            {previewing && !live && <button type="button" onClick={() => setPreviewStart(null)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--night)]/90 px-3 text-xs font-bold text-[var(--text)]">
-              <Square className="h-3.5 w-3.5" aria-hidden="true" /> หยุดตัวอย่าง
-            </button>}
-            <Link href={countdownLocationsHref(locationId, { room: roomCode, previewStart: previewing ? previewStart : undefined,
-              message: previewing ? previewMessage : undefined })}
-              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--raised)] px-3.5 text-xs font-semibold hover:border-[var(--action)]">
-              เปลี่ยนสถานที่
-            </Link>
-            <label className="flex min-h-11 items-center gap-2 px-1 text-xs text-[var(--muted)]">
-              <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={(event) => setLessMotion(event.target.checked)} />
-              ลดเอฟเฟกต์พลุ
-            </label>
-          </div>
-        </div>
+
+      <div className="pointer-events-none absolute inset-x-0 top-[17%] px-4 text-center" data-new-year-hero>
+        {startedAt !== null && (live || reduced || age < GREETING_DURATION_MS) &&
+          <p lang="en" className="font-display text-[clamp(2rem,7vw,5.5rem)] leading-none text-[#fff1ce] [text-shadow:0_2px_24px_#12233e,0_0_48px_#ce9a6670]">Happy New Year 2027</p>}
+        {previewing && !live && <p role="status" className="mx-auto mt-3 w-fit rounded-full bg-[var(--night)]/90 px-3 py-1 text-xs text-[var(--action)]">
+          {ended ? "เล่นย้อนหลัง · Replay" : "ตัวอย่างโชว์ · Preview"}
+        </p>}
+        {reduced && textCues.some(cue => now >= cue.startedAt && now < cue.startedAt + MESSAGE_DURATION_MS) &&
+          <p className="mt-2 whitespace-pre-line text-lg text-[#fff1ce]">{previewMessage}</p>}
       </div>
-      {inviteUrl && (
-        <ModalDialog aria-label="ลิงก์ชวนเพื่อนเคาท์ดาวน์" dismissOnBackdrop onDismiss={() => setInviteUrl("")}
-          className="m-auto w-[calc(100%_-_2rem)] max-w-md rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 text-[var(--text)] backdrop:bg-black/60">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">ชวนเพื่อนเคาท์ดาวน์ด้วยกัน</h2>
-            <button type="button" onClick={() => setInviteUrl("")} className="min-h-11 px-2 text-sm">ปิด</button>
-          </div>
-          <p className="my-2 text-sm text-[var(--muted)]">เพื่อนเปิดลิงก์นี้เพื่อเข้าห้องเดียวกันที่{locationName}</p>
-          {/^(https?:\/\/)(localhost|127\.0\.0\.1)([:/])/.test(inviteUrl) &&
-            <p className="mb-2 text-xs text-[var(--muted)]">ลิงก์พรีวิวนี้ใช้บนเครื่องนี้ สำหรับชวนเพื่อนต่างเครื่องให้ใช้ลิงก์จากเว็บที่เปิดให้เข้าถึงได้</p>}
-          <label className="grid gap-1.5 text-sm font-semibold">
-            ลิงก์ชวนเข้าห้อง
-            <input ref={inviteInput} type="url" readOnly value={inviteUrl}
-              onFocus={(event) => event.currentTarget.select()}
-              className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--night)] px-3 py-2 text-sm font-normal" />
-          </label>
+
+      {(!clean || (remaining > 0 && remaining <= 10)) &&
+      <section aria-label="เคาท์ดาวน์ปีใหม่ · New Year countdown" className="relative z-10 w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--night)]/90 p-4 shadow-xl sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 className="font-display text-xl font-bold text-[var(--text)]">{locationName} <span lang="en" className="text-sm text-[var(--muted)]">· {locationEnglish}</span></h2>
+          <p className="text-xs text-[var(--action)]">เวลาไทย · Bangkok (UTC+7)</p>
+        </div>
+        {remaining > 0 ? <dl data-countdown={remaining} className="mt-3 grid grid-cols-4 gap-1.5 text-center sm:gap-2">
+          {units.map(([value, label]) => <div key={label} className="flex flex-col-reverse gap-1 rounded-lg bg-[var(--raised)] p-1.5 sm:p-2">
+            <dt className="text-[.65rem] text-[var(--muted)]">{label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums text-[var(--action)] sm:text-3xl">{String(value).padStart(2, "0")}</dd>
+          </div>)}
+        </dl> : <p role="status" className="mt-2 text-sm text-[var(--action)]">
+          {live ? "โชว์สดกำลังเล่น · Live celebration" : ended ? "โชว์สดจบแล้ว · Live show ended" : "กำลังยืนยันเวลา · Confirming time"}
+        </p>}
+        {remaining > 0 && remaining <= 10 && <p data-final-countdown className="mt-2 text-center text-lg text-[var(--action)]">นับถอยหลังครั้งสุดท้าย · Final countdown</p>}
+        {!confirmed && <p role="status" className="mt-2 text-xs">กำลังยืนยันเวลาเซิร์ฟเวอร์ · Syncing server time</p>}
+        {!clean && <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={copyInvite}
-              className="min-h-11 rounded-lg bg-[var(--action)] px-3 text-sm font-bold text-[var(--action-ink)]">คัดลอกลิงก์</button>
-            <ShareButton label="แชร์ลิงก์" url={inviteUrl} />
-            {copied && <span role="status" className="text-sm text-[var(--success)]">คัดลอกแล้ว</span>}
+            {!live && <button type="button" className={control} disabled={!confirmed} onClick={previewing ? () => setPreviewStart(null) : startPreview}>
+              <Sparkles size={15} aria-hidden />
+              {previewing ? "หยุด · Stop" : ended ? "เล่นย้อนหลัง · Replay" : "ชมตัวอย่าง · Preview"}
+            </button>}
+            <button type="button" className={control} aria-pressed={sound} onClick={() => updateAudio(!sound, volume)}>
+              {sound ? <Volume2 size={15} aria-hidden /> : <VolumeX size={15} aria-hidden />}
+              เสียงพลุ · Fireworks sound
+            </button>
+            <Link className={control} href={destination}>เปลี่ยนสถานที่ · Locations</Link>
+            <Link className={control} href={`/scene/${encodeURIComponent(locationId)}`}>ฉากคริสต์มาส · Christmas scene</Link>
+            <ShareButton label="แชร์ · Share" url={countdownHref(locationId, {})} title="Happy New Year 2027" />
           </div>
-        </ModalDialog>
-      )}
-    </>
-  );
+          <div className="mt-2 flex flex-wrap items-start gap-x-4 text-xs text-[var(--muted)]">
+            <label className="flex min-h-11 items-center gap-2">
+              ระดับเสียงพลุ · Fireworks volume
+              <input type="range" min={0} max={100} value={volume}
+                onChange={event => updateAudio(sound, Number(event.currentTarget.value))}
+                className="w-20 accent-[var(--action)]" />
+            </label>
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={event => setLessMotion(event.currentTarget.checked)} />
+              ลดเอฟเฟกต์ · Reduce effects
+            </label>
+            {!live && <details className="min-w-0 grow">
+              <summary className="flex min-h-11 cursor-pointer items-center">ข้อความตัวอย่าง · Preview message</summary>
+              <textarea className="w-full rounded-lg border border-[var(--border)] bg-[var(--night)] p-2" rows={3}
+                maxLength={MAX_FIREWORK_TEXT} aria-label="ข้อความบนฟ้า · Message in the sky" value={message}
+                onChange={event => setMessage(event.currentTarget.value.split("\n").slice(0, 3).join("\n"))} />
+            </details>}
+          </div>
+        </>}
+      </section>}
+      {fullscreenError && <span role="status" className="sr-only">เปิดเต็มจอไม่ได้ · Fullscreen unavailable</span>}
+    </main>
+  </div>;
 }

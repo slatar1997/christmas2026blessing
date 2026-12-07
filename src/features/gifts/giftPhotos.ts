@@ -17,7 +17,9 @@ export function readGiftPhotoPaths(value: string | null): string[] {
   if (isLegacyPhotoPath(value) || isGiftPhotoPath(value)) return [value];
   try {
     const paths: unknown = JSON.parse(value);
-    return Array.isArray(paths) ? paths.filter(isGiftPhotoPath).slice(0, GIFT_PHOTO_LIMIT) : [];
+    return Array.isArray(paths)
+      ? paths.filter((path) => isGiftPhotoPath(path) || isLegacyPhotoPath(path)).slice(0, GIFT_PHOTO_LIMIT)
+      : [];
   } catch {
     return [];
   }

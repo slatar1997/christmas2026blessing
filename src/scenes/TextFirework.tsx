@@ -57,7 +57,7 @@ function textMask(text: string, display: boolean) {
   };
 }
 
-export function TextFirework({ cues, overScene }: { cues: FireworkTextCue[]; overScene?: boolean }) {
+export function TextFirework({ cues, overScene, readClock = Date.now, skyDepth }: { cues: FireworkTextCue[]; overScene?: boolean; readClock?: () => number; skyDepth?: number }) {
   const geometry = useRef<BufferGeometry>(null);
   const material = useRef<ShaderMaterial>(null);
   const masks = useRef(new Map<string, ReturnType<typeof textMask>>());
@@ -82,7 +82,7 @@ export function TextFirework({ cues, overScene }: { cues: FireworkTextCue[]; ove
   useFrame(({ viewport, gl }) => {
     const mesh = geometry.current;
     if (!mesh) return;
-    const now = Date.now();
+    const now = readClock();
     const cue = cues.find(({ startedAt, durationMs = TEXT_FIREWORK_MS }) => now >= startedAt && now < startedAt + durationMs);
     const mask = cue && masks.current.get(cue.text);
     if (!cue || !mask) {
@@ -92,8 +92,8 @@ export function TextFirework({ cues, overScene }: { cues: FireworkTextCue[]; ove
     const age = (now - cue.startedAt) / (cue.durationMs ?? TEXT_FIREWORK_MS);
     const settle = 1 - (1 - Math.min(age / 0.3, 1)) ** 3;
     const drift = Math.max(0, (age - 0.75) / 0.25);
-    const width = Math.min(viewport.width * 0.83, viewport.height * 0.29 / Math.max(mask.ratio, 0.12));
-    const centerY = viewport.height * (overScene ? 0.22 : 0.04);
+    const width = Math.min(viewport.width * 0.83, viewport.height * (skyDepth ? skyDepth * .62 : .29) / Math.max(mask.ratio, 0.12));
+    const centerY = viewport.height * (skyDepth ? .5 - skyDepth * .49 : overScene ? 0.22 : 0.04);
     const position = mesh.getAttribute("position");
     const alpha = mesh.getAttribute("alpha");
     if (material.current) {

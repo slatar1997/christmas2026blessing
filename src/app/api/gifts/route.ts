@@ -1,3 +1,4 @@
+import { restrictFestivalContent } from "@/lib/server/festivalAccess";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { readGiftAppearance } from "@/features/gifts/giftAppearance";
@@ -15,6 +16,8 @@ const missing = () => reply({ error: "ไม่พบของขวัญ · Gi
 const invalid = (error = "ข้อมูลไม่ถูกต้อง · Invalid gift details") => reply({ error }, 400);
 
 export async function GET(req: NextRequest) {
+  const expired = restrictFestivalContent();
+  if (expired) return expired;
   const owner = letterOwner(req, "gift");
   const token = req.nextUrl.searchParams.get("token");
   if (!owner) return token ? missing() : reply({ gifts: [], more: false });
@@ -43,6 +46,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const expired = restrictFestivalContent("read");
+  if (expired) return expired;
   if (isForeignWrite(req)) return reply({}, 403);
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json") return reply({}, 415);
   let body: Record<string, unknown>;
@@ -51,6 +56,8 @@ export async function POST(req: NextRequest) {
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new TypeError();
   } catch (error) { return bodyError(error); }
   const action = body.action ?? "create";
+  const restricted = restrictFestivalContent(action === "delete" ? "read" : "write");
+  if (restricted) return restricted;
   const { token, idempotencyKey, draftId, revision } = body;
   if (!isLetterRequestKey(idempotencyKey) || (action !== "create" && action !== "edit" && action !== "delete")) return invalid();
   if (action !== "create" && (typeof token !== "string" || !LETTER_TOKEN.test(token))) return missing();

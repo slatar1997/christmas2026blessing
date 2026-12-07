@@ -2,10 +2,12 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { BufferAttribute, Color, type BufferGeometry, type ShaderMaterial } from "three";
+import { BufferAttribute, Color, DynamicDrawUsage, type BufferGeometry, type ShaderMaterial } from "three";
 import { ActivityCanvas } from "@/features/graphics/ActivityCanvas";
 
 import { FIREWORK_ASCENT_MS, FIREWORK_CUE_INTERVAL_MS } from "./fireworkTiming";
+import { PremiumSparks } from "./PremiumSparks";
+import type { NewYearCue } from "./newYearCues";
 import { TextFirework } from "./TextFirework";
 import type { FireworkTextCue } from "./fireworkTextCues";
 
@@ -14,20 +16,29 @@ const PARTICLES = 64;
 const TRAIL = 5;
 const SLOTS = 6;
 const PERIOD = FIREWORK_CUE_INTERVAL_MS / 1000;
+const PARTICLE_COUNTS = [26, 44, PARTICLES];
+const TRAIL_COUNTS = [3, 4, TRAIL];
+const SMOKE_COUNTS = [2, 4, 7];
+const POINT_SIZES = [4.4, 5, 5.6];
 const COLORS = ["#ffd27b", "#ff9bbc", "#fff0c3", "#9ce4cf", "#b7bbff"];
+const SHOW_RENDERER = { antialias: false, powerPreference: "high-performance" } as const;
 
 function noise(seed: number) {
   const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
   return value - Math.floor(value);
 }
 
-function Sparks({ startedAt, accent, overScene }: { startedAt: number; accent?: string; overScene?: boolean }) {
+type SceneShow = { cues: readonly NewYearCue[]; readClock: () => number; skyDepth: number };
+
+function Sparks({ startedAt, accent, overScene }: {
+  startedAt: number; accent?: string; overScene?: boolean;
+}) {
   const buffers = useMemo(() => {
     const count = PARTICLES * TRAIL * SLOTS;
     return {
-      position: new BufferAttribute(new Float32Array(count * 3), 3),
-      color: new BufferAttribute(new Float32Array(count * 3), 3),
-      strength: new BufferAttribute(new Float32Array(count), 1),
+      position: new BufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage),
+      color: new BufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage),
+      strength: new BufferAttribute(new Float32Array(count), 1).setUsage(DynamicDrawUsage),
       palette: [accent ?? COLORS[0], ...COLORS.slice(1)].map((value) => new Color(value)),
     };
   }, [accent]);
@@ -50,9 +61,9 @@ function Sparks({ startedAt, accent, overScene }: { startedAt: number; accent?: 
       q.level = next;
       q.window = 0;
     }
-    const particles = [26, 44, PARTICLES][q.level];
-    const trails = [3, 4, TRAIL][q.level];
-    if (appearance.current) appearance.current.uniforms.pointSize.value = [4.4, 5, 5.6][q.level] * gl.getPixelRatio();
+    const particles = PARTICLE_COUNTS[q.level];
+    const trails = TRAIL_COUNTS[q.level];
+    if (appearance.current) appearance.current.uniforms.pointSize.value = POINT_SIZES[q.level] * gl.getPixelRatio();
     const mist = smoke.current;
     const mistPositions = mist?.getAttribute("position");
     const mistStyles = mist?.getAttribute("style");
@@ -67,12 +78,12 @@ function Sparks({ startedAt, accent, overScene }: { startedAt: number; accent?: 
     let offset = 0;
     for (let i = Math.max(0, latest - SLOTS + 1); i <= latest; i++) {
       const age = elapsed - i * PERIOD;
+      const ring = i % 3 === 1;
       const peak = overScene ? 0.66 + noise(i + 11) * 0.16 : 0.21 + noise(i + 11) * 0.52;
       const center = (noise(i + 5) - 0.5) * viewport.width * 0.71;
-      const ring = i % 3 === 1;
       const smokeAge = age - ASCENT;
       if (mistPositions && mistStyles && smokeAge >= 0 && smokeAge < 2.7) {
-        for (let j = 0; j < [2, 4, 7][q.level]; j++) {
+        for (let j = 0; j < SMOKE_COUNTS[q.level]; j++) {
           const drift = noise(i * 11 + j) - 0.5;
           mistPositions.setXYZ(mistCount, center + drift * smokeAge * 0.46,
             viewport.height * (-0.51 + peak) + smokeAge * 0.16 + drift * 0.16, -0.65);
@@ -85,20 +96,20 @@ function Sparks({ startedAt, accent, overScene }: { startedAt: number; accent?: 
         const heading = j * 2.399963;
         const polar = (j / (particles - 1)) * 2 - 1;
         const planar = ring ? 1 : Math.sqrt(1 - polar * polar);
-        const speed = 0.62 + noise(i * PARTICLES + j) * 0.36;
+        const speed = .62 + noise(i * PARTICLES + j) * .36;
         for (let k = 0; k < trails; k++) {
-          const t = age - k * 0.035;
+          const t = age - k * .035;
           if (t < 0 || (j > 0 && t < ASCENT) || t > 2.65) continue;
           const burstAge = Math.max(0, t - ASCENT);
           const fade = Math.max(0, 1 - burstAge / 2);
-          const distance = viewport.height * (overScene ? 0.24 : 0.34) * (1 - Math.exp(-burstAge * 1.75)) * speed;
+          const distance = viewport.height * (overScene ? .24 : .34) * (1 - Math.exp(-burstAge * 1.75)) * speed;
           const launch = Math.min(1, t / ASCENT);
           const x = center + Math.cos(heading) * planar * distance;
-          const y = viewport.height * (-0.51 + peak * (1 - (1 - launch) ** 2))
-            + Math.sin(heading) * planar * distance * (ring ? 0.48 : 1)
-            - viewport.height * burstAge ** 2 * 0.036;
-          position.setXYZ(offset, x, y, (ring ? Math.sin(heading) * 0.55 : polar) * distance);
-          const glow = fade ** 0.95 * (1 - k / trails) * (t < ASCENT ? 1 : 1.4);
+          const y = viewport.height * (-.51 + peak * (1 - (1 - launch) ** 2))
+            + Math.sin(heading) * planar * distance * (ring ? .48 : 1)
+            - viewport.height * burstAge ** 2 * .036;
+          position.setXYZ(offset, x, y, (ring ? Math.sin(heading) * .55 : polar) * distance);
+          const glow = fade ** .95 * (1 - k / trails) * (t < ASCENT ? 1 : 1.4);
           colors.setXYZ(offset, color.r, color.g, color.b);
           strengths.setX(offset++, Math.min(glow, 1));
         }
@@ -153,20 +164,25 @@ function Sparks({ startedAt, accent, overScene }: { startedAt: number; accent?: 
   );
 }
 
-export default function FireworksStage({ startedAt, accent, overScene, textCues }: {
+export default function FireworksStage({ startedAt, accent, overScene, textCues, sceneShow }: {
   startedAt: number;
   accent?: string;
   overScene?: boolean;
   textCues?: FireworkTextCue[];
+  sceneShow?: SceneShow;
 }) {
   return (
     <ActivityCanvas
       className="pointer-events-none"
       style={{ position: "absolute", inset: 0 }}
       camera={{ position: [0, 0, 6], fov: 44 }}
+      dpr={sceneShow ? .9 : undefined}
+      gl={sceneShow ? SHOW_RENDERER : undefined}
     >
-      <Sparks startedAt={startedAt} accent={accent} overScene={overScene} />
-      {textCues?.length ? <TextFirework cues={textCues} overScene={overScene} /> : null}
+      {sceneShow
+        ? <PremiumSparks startedAt={startedAt} {...sceneShow} />
+        : <Sparks startedAt={startedAt} accent={accent} overScene={overScene} />}
+      {textCues?.length ? <TextFirework cues={textCues} overScene={overScene} readClock={sceneShow?.readClock} skyDepth={sceneShow?.skyDepth} /> : null}
     </ActivityCanvas>
   );
 }

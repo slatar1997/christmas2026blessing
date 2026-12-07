@@ -1,3 +1,5 @@
+import { ExpiredFestival } from "@/components/ui/FestivalRetention";
+import { currentFestivalPhase } from "@/lib/server/festivalAccess";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/ui/SiteHeader";
@@ -14,6 +16,7 @@ export default async function GlobeTokenPage({
 }: {
   params: Promise<{ token: string }>;
 }) {
+  if (currentFestivalPhase() === "expired") return <ExpiredFestival />;
   const { token } = await params;
   if (!LETTER_TOKEN.test(token)) notFound();
   const supabase = getSupabaseAdmin();

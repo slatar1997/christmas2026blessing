@@ -1,3 +1,4 @@
+import { restrictFestivalContent } from "@/lib/server/festivalAccess";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 import { isGiftOpenable } from "@/lib/server/time";
@@ -15,6 +16,8 @@ export async function GET(
 ) {
   const { token } = await context.params;
   if (!LETTER_TOKEN.test(token)) return NextResponse.json({}, { status: 404 });
+  const expired = restrictFestivalContent();
+  if (expired) return expired;
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return NextResponse.json(

@@ -1,3 +1,4 @@
+import { restrictFestivalContent } from "@/lib/server/festivalAccess";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { canPlace, GLOBE_BASES, GLOBE_LIMIT, readGlobeLayout, readSnowColor } from "@/features/globes/globeLayout";
@@ -11,6 +12,8 @@ const missing = () => reply({ error: "ไม่พบลูกแก้ว · Gl
 const unavailable = () => reply({ error: "ระบบลูกแก้วไม่พร้อม · Globe service unavailable" }, 503);
 
 export async function GET(req: NextRequest) {
+  const expired = restrictFestivalContent();
+  if (expired) return expired;
   const owner = letterOwner(req, "globe");
   const token = req.nextUrl.searchParams.get("token");
   if (!owner) return token ? missing() : reply({ globes: [], more: false });
@@ -31,6 +34,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const expired = restrictFestivalContent("read");
+  if (expired) return expired;
   if (isForeignWrite(req)) return reply({}, 403);
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json") return reply({}, 415);
   let body: Record<string, unknown>;
@@ -40,6 +45,8 @@ export async function POST(req: NextRequest) {
   } catch (error) { return bodyError(error); }
   const { idempotencyKey, token } = body;
   const action = body.action ?? "create";
+  const restricted = restrictFestivalContent(action === "delete" ? "read" : "write");
+  if (restricted) return restricted;
   if (!isLetterRequestKey(idempotencyKey) || (action !== "create" && action !== "edit" && action !== "delete")) return reply({}, 400);
   if (action !== "create" && (typeof token !== "string" || !LETTER_TOKEN.test(token))) return missing();
   const owner = letterOwner(req, "globe");

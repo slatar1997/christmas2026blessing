@@ -1,14 +1,19 @@
+import { ExpiredFestival } from "@/components/ui/FestivalRetention";
+import { currentFestivalPhase } from "@/lib/server/festivalAccess";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { getLocation } from "@/config/locations";
 import { CommunityWishes } from "@/features/community/CommunityWishes";
 
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function CommunityPage({
   params,
 }: {
   params: Promise<{ locationId: string }>;
 }) {
+  if (currentFestivalPhase() === "expired") return <ExpiredFestival />;
   const { locationId } = await params;
   const location = getLocation(locationId);
   if (!location) notFound();

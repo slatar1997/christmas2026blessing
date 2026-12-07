@@ -1,3 +1,4 @@
+import { restrictFestivalContent } from "@/lib/server/festivalAccess";
 import { NextRequest, NextResponse } from "next/server";
 import { ATTACHMENTS_BUCKET, getSupabaseAdmin } from "@/lib/server/supabase";
 import { allowsLetterAttachment, LETTER_PRIVATE, LETTER_TOKEN, letterOwner } from "@/lib/server/letterProtection";
@@ -7,6 +8,7 @@ import { isGiftOpenable } from "@/lib/server/time";
 
 async function getPhoto(req: NextRequest, metadataOnly: boolean) {
   const reply = (status: number) => new NextResponse(null, { status, headers: LETTER_PRIVATE });
+  if (restrictFestivalContent()) return reply(410);
   const sb = getSupabaseAdmin();
   if (!sb) return reply(503);
   const q = req.nextUrl.searchParams;
@@ -55,6 +57,7 @@ async function getPhoto(req: NextRequest, metadataOnly: boolean) {
     return reply(error ? 404 : 204);
   }
   const { data, error } = await sb.storage.from(ATTACHMENTS_BUCKET).download(path);
+  if (restrictFestivalContent()) return reply(410);
   if (error || !data || data.size > 5 * 1024 * 1024) return reply(404);
   const type = path.endsWith(".webp") ? "image/webp" : path.endsWith(".png") ? "image/png" : "image/jpeg";
   return new NextResponse(data, {

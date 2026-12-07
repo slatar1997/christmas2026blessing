@@ -4,6 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, MathUtils, Color, type Group, type MeshStandardMaterial } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import type { GraphicsQuality } from "@/features/graphics/GraphicsQuality";
 import { ActivityCanvas } from "@/features/graphics/ActivityCanvas";
 import { GIFT_OPEN_MS, PAPER_PALETTE, RIBBON_PALETTE, type GiftAppearance } from "./giftAppearance";
 
@@ -145,6 +146,7 @@ type SceneProps = GiftAppearance & {
   openedAt: number | null;
   reduced: boolean;
   animating: boolean;
+  quality: GraphicsQuality;
 };
 
 function GiftModel({ shape, paper, ribbon, angle, openedAt, reduced, animating }: SceneProps) {
@@ -253,7 +255,7 @@ function GiftModel({ shape, paper, ribbon, angle, openedAt, reduced, animating }
 
 export default function GiftBoxScene(props: SceneProps) {
   return (
-    <ActivityCanvas className="pointer-events-none" style={{ position: "absolute", inset: 0 }}
+    <ActivityCanvas quality={props.quality} className="pointer-events-none" style={{ position: "absolute", inset: 0 }}
       frameloop={props.animating && !props.reduced ? "always" : "demand"}
       gl={{ antialias: true, alpha: true }} camera={{ position: [0, 2.45, 5.1], fov: 36 }}>
       <ambientLight intensity={0.55} />

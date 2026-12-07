@@ -1,5 +1,7 @@
 "use client";
 
+import { useFestivalPhase } from "@/components/ui/FestivalRetention";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
@@ -22,7 +24,9 @@ export function MyLetters() {
   const [version, setVersion] = useState(0);
   const [selected, setSelected] = useState("");
   const [letter, setLetter] = useState<OwnedLetter | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editRequested, setEditing] = useState(false);
+  const canEdit = useFestivalPhase() === "active";
+  const editing = canEdit && editRequested;
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -132,9 +136,9 @@ export function MyLetters() {
       <p className="text-sm text-[var(--muted)]">{visibilities[letter.visibility]}</p>
       <LetterReader key={letter.token} {...letter} photoUrls={photos} preview live />
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={() => setEditing(true)} className="festival-button festival-button-primary min-h-11">แก้ไข · Edit</button>
+        {canEdit && <button type="button" disabled={busy} onClick={() => setEditing(true)} className="festival-button festival-button-primary min-h-11">แก้ไข · Edit</button>}
         {(letter.visibility === "link" || letter.visibility === "public") && <ShareButton title="จดหมายซานต้า" url={window.location.origin + "/letters/" + letter.token} />}
-        {letter.visibility !== "private" && <Link href="/gifts/new" onClick={() => rememberGiftItem("letters", letter.token, letter.recipientName || letter.message)}
+        {canEdit && letter.visibility !== "private" && <Link href="/gifts/new" onClick={() => rememberGiftItem("letters", letter.token, letter.recipientName || letter.message)}
           className="festival-button festival-button-secondary min-h-11">ใส่ในของขวัญ · Attach to gift</Link>}
         <button type="button" disabled={busy} onClick={() => setConfirm(true)} className="festival-button festival-button-secondary min-h-11">ลบจดหมาย · Delete letter</button>
       </div>

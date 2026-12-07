@@ -1,3 +1,4 @@
+import { currentFestivalPhase } from "@/lib/server/festivalAccess";
 import { unstable_cache } from "next/cache";
 import { Gift, Mail, Snowflake, TreePine } from "lucide-react";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
@@ -49,6 +50,7 @@ export function FestivalCounters({ counts }: { counts?: (number | null)[] }) {
 }
 
 export async function FestivalCountersWithData() {
-  const results = await Promise.allSettled(counters.map(({ table }) => table === "wishes" ? readCount(table) : readCachedCount(table)));
+  if (currentFestivalPhase() === "expired") return null;
+  const results = await Promise.allSettled(counters.map(({ table }) => readCachedCount(table)));
   return <FestivalCounters counts={results.map((result) => result.status === "fulfilled" ? result.value : null)} />;
 }

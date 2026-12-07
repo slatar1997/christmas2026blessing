@@ -1,5 +1,7 @@
 "use client";
 
+import { useFestivalPhase } from "@/components/ui/FestivalRetention";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Feedback } from "@/components/ui/FestivalControls";
@@ -19,7 +21,9 @@ export function MySnowGlobes() {
   const [globe, setGlobe] = useState<Globe | null>(null);
   const [version, setVersion] = useState(0);
   const [page, setPage] = useState(0);
-  const [editing, setEditing] = useState(false);
+  const [editRequested, setEditing] = useState(false);
+  const canEdit = useFestivalPhase() === "active";
+  const editing = canEdit && editRequested;
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [pending, setPending] = useState(false);
@@ -100,13 +104,13 @@ export function MySnowGlobes() {
     </>}
     {globe && <>
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={pending} className="festival-button festival-button-secondary min-h-11"
+        {canEdit && <button type="button" disabled={pending} className="festival-button festival-button-secondary min-h-11"
           onClick={() => {
             if (editing) { setGlobe(null); setVersion(v => v + 1); }
             setEditing(!editing);
-          }}>{editing ? "กลับไปดู · View" : "แก้ไข · Edit"}</button>
+          }}>{editing ? "กลับไปดู · View" : "แก้ไข · Edit"}</button>}
         {!editing && globe.visibility === "link" && <ShareButton url={"/globes/" + globe.share_token} title="ลูกแก้วหิมะ · Snow globe" />}
-        {!editing && globe.visibility !== "private" && <Link href="/gifts/new" className="festival-button festival-button-secondary min-h-11"
+        {canEdit && !editing && globe.visibility !== "private" && <Link href="/gifts/new" className="festival-button festival-button-secondary min-h-11"
           onClick={() => rememberGiftItem("globes", globe.share_token, globe.message || "ลูกแก้วหิมะ · Snow globe")}>ใส่ในของขวัญ · Attach</Link>}
         {!editing && <button type="button" disabled={pending} className="festival-button festival-button-secondary min-h-11"
           onClick={() => setConfirm(true)}>ลบลูกแก้ว · Delete globe</button>}

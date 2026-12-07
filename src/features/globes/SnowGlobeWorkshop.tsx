@@ -1,5 +1,6 @@
 "use client";
 
+import { GraphicsQualitySelect, type GraphicsQuality } from "@/features/graphics/GraphicsQuality";
 import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
 import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
 
@@ -72,6 +73,7 @@ export function SnowGlobeWorkshop({
   const [zoom, setZoom] = useState(1);
   const angleRef = useRef(0);
   const dragged = useRef(false);
+  const [quality, setQuality] = useState<GraphicsQuality>("auto");
   const [inView, setInView] = useState(true);
   const [shaking, setShaking] = useState(false);
   const saveLock = useRef(false);
@@ -107,7 +109,9 @@ export function SnowGlobeWorkshop({
       markDraftSaved(draft);
       clearSavedDraft();
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "เชื่อมต่อไม่ได้ · Connection failed");
+      setError(problem instanceof Error && !(problem instanceof TypeError)
+        ? problem.message
+        : "เชื่อมต่อไม่ได้ กรุณาลองอีกครั้ง · Connection failed. Try again.");
     } finally {
       saveLock.current = false;
       setSaving(false);
@@ -284,7 +288,7 @@ export function SnowGlobeWorkshop({
               <span className={styles.fallbackSnow} />
             </div>
             <p className={styles.fallbackLabel}>แสดงตัวอย่าง 3D เมื่อ WebGL พร้อม · 3D preview requires WebGL</p>
-            <SnowGlobeScene inView={inView} objects={objects} base={baseStyle.id} engraving={message.trim()} angleRef={angleRef}
+            <SnowGlobeScene quality={quality} inView={inView} objects={objects} base={baseStyle.id} engraving={message.trim()} angleRef={angleRef}
               dragAngle={dragAngle} spinning={spinning && !reduced} pitch={pitch} zoom={zoom} shake={shake}
               reduced={reduced} snowColor={snowColor} selectedKey={readOnly ? null : selectedId} />
           </div>
@@ -309,6 +313,7 @@ export function SnowGlobeWorkshop({
             ลดเอฟเฟกต์ · Reduce motion
           </label>
         </div>
+        <div className="text-center"><GraphicsQualitySelect quality={quality} onChange={setQuality} /></div>
         <p id={id + "-interaction"} className={styles.hint}>
           {moveMode ? "ลากเพื่อย้าย · Drag to move" : spinning ? "แตะเพื่อหยุด · Tap to stop" : "ลากเพื่อหมุน กางสองนิ้วเพื่อซูม · Drag to orbit, pinch to zoom"}
         </p>

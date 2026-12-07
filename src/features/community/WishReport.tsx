@@ -1,5 +1,7 @@
 "use client";
 
+import { useFestivalPhase } from "@/components/ui/FestivalRetention";
+
 import { useState } from "react";
 
 const reportReasons = [
@@ -15,6 +17,8 @@ export function WishReport({ wishId }: { wishId: string }) {
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState("");
   const [done, setDone] = useState(false);
+  const canReport = useFestivalPhase() === "active";
+  if (!canReport) return null;
 
   async function sendReport(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

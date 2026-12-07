@@ -1,5 +1,6 @@
 "use client";
 
+import { wakeFireworkAudio } from "@/scenes/fireworkAudio";
 import { Feedback } from "@/components/ui/FestivalControls";
 import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
 import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
@@ -148,6 +149,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
       const form = new FormData();
       form.append("file", compressed);
       form.append("purpose", "gift");
+      form.append("uploadKey", crypto.randomUUID());
       form.append("draft",getDraftId());
       const response = await giftRequest("/api/upload", { method: "POST", body: form });
       const result = await response.json();
@@ -237,6 +239,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
   }
 
   function handleOpenGift() {
+    wakeFireworkAudio();
     if (isLocked || openedAt !== null) return;
     setOpenedAt(Date.now());
     openingTimer.current = window.setTimeout(() => {
@@ -479,7 +482,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
                 </label>
                 <button
                     type="button"
-                    onClick={() => setFireworks(true)}
+                    onClick={() => { wakeFireworkAudio(); setFireworks(true); }}
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--action)]/70 bg-[var(--raised)] text-xs font-bold text-[var(--action)]"
                   >
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -559,7 +562,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
                 {opening ? "กำลังเปิดกล่อง… · Opening…" : "เปิดของขวัญ · Open gift"}
               </button>
             ) : !fireworks && (
-              <div className="flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--night)] p-4">
+              <div className="flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--night)] p-4 [overflow-wrap:anywhere]">
                 {skyName.trim() && (
                   <p className="text-lg font-bold text-[var(--firework-name)]">{skyName}</p>
                 )}
@@ -570,7 +573,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
                 <SongAttachment source={song?.value} />
                   <button
                     type="button"
-                    onClick={() => setFireworks(true)}
+                    onClick={() => { wakeFireworkAudio(); setFireworks(true); }}
                     className="mt-1 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-3 text-xs font-bold text-[var(--action)]"
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
