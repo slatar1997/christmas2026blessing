@@ -1,8 +1,36 @@
 # PROJECT STATUS — Christmas & Happy New Year 2027
 
-## รุ่นปัจจุบัน — TASK 03.3
+## รุ่นปัจจุบัน — TASK 06
 
-**COMPLETED · 7 ธ.ค. 2026** · [Vercel Production](https://christmas2026blessing.vercel.app/) · ซอร์สรุ่นที่ปล่อยอยู่ใน commit `251c0a2` บน `main` · ใช้ Supabase โปรเจกต์ `christmasblessing` เดิม
+**COMPLETED · 7 ธ.ค. 2026 (เวลาไทย)** เปิดใช้งานบน [Vercel Production](https://christmas2026blessing.vercel.app/) · [ซอร์ส `1bb2faf` บน GitHub](https://github.com/slatar1997/christmas2026blessing/commit/1bb2fafb861c5d5340ba07110d6702edf1730b7d) · [Vercel deployment `dpl_Ckidp3hewjQw1eM9zujrPZzT9idB`](https://vercel.com/sorrowcat/christmas2026blessing/Ckidp3hewjQw1eM9zujrPZzT9idB) · Supabase `christmasblessing` โปรเจกต์เดิม
+
+| งาน | ขอบเขตที่ปล่อย | สถานะ |
+| --- | --- | --- |
+| TASK 01–03.3 | 96 ฉาก แผนที่และ Smart Cover ต้นไม้ 6 ระดับ สูงสุด 32 ตำแหน่ง คำอวยพร พรีวิวตามกิ่ง ประกาย Photo Mode และ Realtime | COMPLETED |
+| TASK 04 | จดหมายซานต้าแบบหลายหน้า กระดาษและซอง สติกเกอร์และแสตมป์ รูปแนบสองรูป เพลง การเปิดซอง ส่งออก PNG และจัดการจดหมายของฉัน | COMPLETED |
+| TASK 05 | ลูกแก้ว 3D หมุน เงย–ก้มและซูมได้ หิมะฟุ้งเมื่อเขย่าหรือหมุน ตุ๊กตาคริสต์มาสชายและหญิง จัดวางวัตถุ บันทึก แชร์ และแนบในกล่อง | COMPLETED |
+| TASK 06 | กล่อง 3D สองทรง กระดาษและริบบิ้นอย่างละเก้าสี รูปโพลารอยด์สองรูป จดหมาย ลูกแก้ว เพลง แบบร่าง และของขวัญของฉัน รองรับเปิดทันทีหรือนับถอยหลังถึงเที่ยงคืนเวลาไทยของวันที่เลือก | COMPLETED |
+
+### ฐานข้อมูลและการเผยแพร่
+
+สำรอง schema, ข้อมูล, database roles, Auth, ประวัติ migrations และข้อมูลกำกับ Storage ไว้ในเครื่องแบบเข้ารหัส พร้อมไฟล์ Storage 13 ไฟล์ ทดสอบกู้คืนฐานข้อมูลใน PostgreSQL แยกบนเครื่องและตรวจ SHA-256 ของทุกไฟล์ Storage ก่อนซ้อมและลง migrations ต่อไปนี้ตามลำดับ
+
+1. [`20261207120000_letter_draft_protection.sql`](supabase/migrations/20261207120000_letter_draft_protection.sql)
+2. [`20261207123000_letter_stationery.sql`](supabase/migrations/20261207123000_letter_stationery.sql)
+3. [`20261207130000_letter_management.sql`](supabase/migrations/20261207130000_letter_management.sql)
+4. [`20261207133000_snow_globe_ownership.sql`](supabase/migrations/20261207133000_snow_globe_ownership.sql)
+5. [`20261207140000_gift_ownership_and_uploads.sql`](supabase/migrations/20261207140000_gift_ownership_and_uploads.sql)
+
+ตรวจ dry run และประวัติหลังลงครบ 5 รายการ ยืนยัน RLS บนตารางที่ตรวจ 5 ตาราง RPC สำหรับเซิร์ฟเวอร์ 4 ฟังก์ชัน Storage แบบ private และ Realtime ของคำอวยพร ตั้ง `CRON_SECRET` ใน Vercel Production และตรวจว่า endpoint ล้างไฟล์ชั่วคราวปฏิเสธคำขอที่ไม่ยืนยันสิทธิ์
+
+### ผลตรวจรับ
+
+- **Production** เปิดหน้าแรก จดหมาย ลูกแก้ว และกล่องของขวัญได้ ทดสอบลิงก์จากเซสชันมือถือจำลอง Pixel 5 โดยไม่ล็อกอิน เปิดกล่อง อ่านจดหมาย และดูโมเดลลูกแก้ว 3D ได้ ยืนยันว่า YouTube เดินเวลาและถอดรหัสเสียงทั้งในจดหมายและบนหน้ากล่อง
+- **ข้อมูลทดสอบ** ลบจดหมาย ลูกแก้ว และของขวัญที่สร้างเพื่อทดสอบผ่านระบบ ตรวจว่าลิงก์กล่องทดสอบเปิดไม่ได้หลังลบ
+- **ในเครื่อง** ผ่าน lint, TypeScript และ production build รวมถึงทดสอบปลดล็อกข้ามเที่ยงคืนเวลาไทย การกู้คืนแบบร่าง คำขอซ้ำ สิทธิ์รูปแนบ และการลองโหลดรูปใหม่ ตรวจ Smart Cover ครบ 96 ฉาก × 13 ขนาดจอและ 39,936 การตรวจจุดกด
+- **PENDING** การฟังผ่านลำโพงมือถือจริงและการตรวจข้ามเบราว์เซอร์บนอุปกรณ์จริง
+
+### หลักฐานก่อนหน้า — TASK 03.3
 
 - **ฉากและต้นไม้** · มี 96 ฉาก ผลตรวจ Smart Cover ครอบคลุม 13 ขนาดจอต่อฉากและ 39,936 การตรวจจุดกด คงระดับต้นไม้ 6 ระดับและสูงสุด 32 กิ่ง
 - **TASK 03.3** · เพิ่มประกายตามกิ่งที่มีคำอวยพรสาธารณะ พรีวิวด้วยเมาส์หรือคีย์บอร์ดบนคอม และแตะเพื่ออ่านบนมือถือ ตัวแทนของประดับบนกิ่งเปลี่ยนเฉพาะผู้ชมคนนั้น มีแจ้งเตือนและประกายชั่วคราวเมื่อมีคำอวยพรใหม่
@@ -11,7 +39,7 @@
 - **ตรวจในเครื่อง** · TASK 03.3 ผ่าน 64 รายการ รวม lint, TypeScript และ production build การวัดซ้ำบนเดสก์ท็อปที่ 32 ของประดับได้ frame-time p95 8.4–8.5 ms เทียบกับ 8.4 ms ใน TASK 03.2.6
 - **ฐานข้อมูล** · ลง Wish Management, Ornament Catalog และ Tree Progression ก่อนปล่อย TASK 03 แล้ว TASK 03.3 ใช้ schema เดิม ทดสอบกู้คืนสำเนาฐานข้อมูลและ Storage ที่สำรองไว้ก่อนลง migration แล้ว
 
-หัวข้อด้านล่างเป็นบันทึกตามช่วงพัฒนา สถานะและตัวเลขในแต่ละช่วงใช้ตามเวลาที่บันทึก
+หัวข้อประวัติด้านล่างใช้สถานะและตัวเลขตามเวลาที่บันทึก สถานะปัจจุบันอ้างอิงตาราง TASK 01–06 ด้านบน
 
 ## ต่อขอบภาพฉากเพื่อรองรับหลายสัดส่วน
 
@@ -48,7 +76,7 @@
 - **อ้างอิง Impeccable และ UI UX Pro Max** เพิ่มสัดส่วนพื้นที่พรีวิว ให้ฉากอยู่ก่อนตัวเลือกบนมือถือ วางปุ่มเขย่าติดพรีวิว คงปุ่มช่วยย้ายวัตถุ โฟกัสที่มองเห็นได้ และเป้าสัมผัสหลัก 44 px
 - ตรวจ lint, TypeScript, production build และบันทึกวิดีโอหน้าสร้างก่อน–หลังจาก Chromium ที่ 1280 และ 390 พิกเซล ตรวจคณิตศาสตร์ของการฟุ้งถึงยอดและการเขย่าซ้ำแยกจากคลิป การเปิดลิงก์ผู้รับผ่าน Supabase จริงยังไม่ได้ทดสอบในสำเนาเครื่องนี้
 
-Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. [workflow.md](workflow.md) defines acceptance criteria. The local and production apps include all **85/85** scene and preview images (`public/assets/scenes/*.webp`) and connect to the live Christmas Supabase project. **Workflows 15, 16, and 17** are **COMPLETED** — live on Vercel at `https://christmas2026blessing.vercel.app/`.
+Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. [workflow.md](workflow.md) defines acceptance criteria. ช่วงเผยแพร่รุ่นแรก แอปมีภาพฉากและตัวอย่างครบ **85/85** สถานที่ ทำงานทั้งในเครื่องและ Production (`public/assets/scenes/*.webp`) and connect to the live Christmas Supabase project. **Workflows 15, 16, and 17** are **COMPLETED** — live on Vercel at `https://christmas2026blessing.vercel.app/`.
 
 ## รวมงานเข้าสาขา main · 4 ธ.ค. 2026 (เวลาไทย)
 
@@ -159,7 +187,7 @@ Status values are **PENDING**, **IN PROGRESS**, **COMPLETED**, and **BLOCKED**. 
 - [ ] **เอฟเฟกต์ · Workflows 13–14 (Threejs Procedural VFX, ai-dev-kit perf-audit)** พลุมีคิวและหางประกาย แต่ยังขาดชั้นควันด้านหลัง และยังใช้เพดาน DPR คงที่ร่วมกับโหมดลดเอฟเฟกต์ ยังขาดระดับกราฟิกที่ปรับอนุภาคและแสงตามความลื่นของเครื่อง
 - [ ] **หลักฐานตรวจรับ · Workflows 5–6, 15–16 (Hallmark, improve-react, perf-audit)** มีหลักฐานเปิดหน้าฉากและตรวจกรอบจุดแขวนแล้ว ยังต้องเทียบกิ่งจริงและแลนด์มาร์กทีละแห่ง เก็บ Profiler/หน่วยความจำบนอุปกรณ์จริง และตรวจลิงก์ข้ามเครื่องกับ Supabase จริง
 
-## Implementation checklist
+## Historical implementation checklist
 
 | Workflow | Work and acceptance evidence | Status |
 | --- | --- | --- |
@@ -236,7 +264,7 @@ This checkpoint records the mockups that extended base commit `1ebc7e1`. See the
 - Exported a 720 × 451 WebP (60,642 bytes) from the updated landscape master. The Bangkok pin and list entry share this preview. It loads the first time Bangkok is selected, before the user confirms entry into the full scene.
 - Verified the image loading, absence of the Bangkok image on other locations, and map-to-scene navigation at 360 and 1440 px. Database work was deferred at the user's request. This checkpoint covers the mockup assets for Bangkok. Production tests and expansion remain pending.
 
-## Dependencies and decisions
+## Historical dependencies and decisions
 
 | Dependency | Workflow | Status |
 | --- | --- | --- |
@@ -253,7 +281,7 @@ This checkpoint records the mockups that extended base commit `1ebc7e1`. See the
 | Integrated Bangkok pilot acceptance | 5–6 | PENDING |
 | Vercel public deploy authorization | 17 | PENDING |
 
-## Test checklist
+## Historical test checklist
 
 | Check | Status |
 | --- | --- |
@@ -368,13 +396,11 @@ The catalog contains scene and preview images for 77 Thai provinces and eight co
 | ออสเตรเลีย · Sydney Opera House | PENDING | COMPLETED | COMPLETED | PENDING |
 | สิงคโปร์ · Merlion | PENDING | COMPLETED | COMPLETED | PENDING |
 
-## Handoff and remaining work
+## งานตรวจต่อหลังเผยแพร่
 
-1. **Finish scene acceptance (Workflows 5–6 and 15).** The shared floating sidebar and responsive framing are implemented and verified locally on Bangkok, Australia and Mae Hong Son. The next asset milestone is to obtain full-resolution Bangkok masters, pass the visual quality gate and recheck all 12 anchors on the replacement images while preserving their saved indices. The current images remain in use, and the other 84 asset reviews resume after Bangkok passes. For each location, audit landmark references, asset licenses, responsive crops, search, thumbnails and direct routes. Check branch positions after resize, rotation and zoom, and confirm that opening or closing the panel keeps the image and anchors fixed. Verify saved wishes on another device, location isolation and capacity rotation.
-2. **Verify creator-to-recipient journeys (Workflows 3 and 7–11).** Run letters, globes and gifts through creation, sharing and recipient opening on another browser or device. Check token scope, private attachments and signed URLs, upload rules and limits, duplicate or rapid submission, gift date locks and personalized fireworks replay. Review Storage access and RLS for all exposed data. Replace the Supabase secret supplied during setup before release and update the local configuration through a secure channel.
-3. **Verify time, sound and performance (Workflows 10 and 12–16).** Test both countdown dates in Asia/Bangkok, time-zone differences, mid-show entry, tab restore and the 119/120-second boundary. Check sound and mute, reduced motion, keyboard/touch navigation, WebGL fallback, desktop/mobile performance and memory. Run the bundle analysis and production smoke tests, and collect full-scope desktop/mobile screenshots. The latest check and build already passed, and should be rerun after code changes.
-4. **Resolve product decisions.** Confirm the exact gift opening hour, supported music sources and YouTube behavior, attachment retention, and anonymous reporting, editing or removal. See [README.md](README.md#เรื่องที่ยังต้องตัดสินใจ).
-5. **Keep release work on hold (Workflow 17).** Work in the local copy and wait for explicit approval before updating GitHub or publishing to Vercel. The working preview, when the local dev server is running, is `http://127.0.0.1:3197/`.
+- ทบทวนการเปิดกล่อง อ่านจดหมาย เปิดลูกแก้ว และฟัง YouTube บนมือถือจริงหลายรุ่น ผลล่าสุดยืนยันการถอดรหัสเสียงผ่านเบราว์เซอร์จำลองมือถือแล้ว
+- ตรวจการเข้ากลางโชว์ การกลับเข้าแท็บ และเสียงช่วงโชว์ปีใหม่ตามเวลาไทย พร้อมติดตามประสิทธิภาพบนอุปกรณ์จริง
+- ทบทวนองค์ประกอบภาพและสิทธิ์ของสินทรัพย์เมื่ออัปเดตฉากหรือเพลง อ้างอิงบัญชีพื้นที่และเกณฑ์ใน [workflow.md](workflow.md)
 
 ## Historical evidence and decisions
 
