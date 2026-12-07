@@ -19,14 +19,19 @@ export function layoutFireworkText(text: string, context: CanvasRenderingContext
     return index > 0 && !afterThaiPrefix && !/^[ๆฯ]/u.test(text.slice(index))
       && !/[\p{Ps}\p{Pi}]\s*$/u.test(text.slice(0, index));
   });
-  const breaks = [0, ...boundaries.map(({ index }) => index), text.length];
+  const comfortableWidth = MASK_LINE_WIDTH * BASE_FONT_SIZE / MIN_COMFORTABLE_FONT_SIZE;
+  const fullWidth = context.measureText(text).width;
+  // Long unbroken words need emergency wrapping. Keep combining marks with
+  // their letters and leave short one-word messages on one line.
+  const cuts = boundaries.length === 0 && fullWidth > comfortableWidth && typeof Intl.Segmenter === "function"
+    ? Array.from(new Intl.Segmenter("th", { granularity: "grapheme" }).segment(text), ({ index }) => index).slice(1)
+    : boundaries.map(({ index }) => index);
+  const breaks = [0, ...cuts, text.length];
   const last = breaks.length - 1;
   const widths = breaks.map((start, index) => breaks.slice(index + 1).map(
     (end) => context.measureText(text.slice(start, end).trim()).width,
   ));
-  const fullWidth = widths[0][last - 1];
   let result = { lines: [text], width: fullWidth };
-  const comfortableWidth = MASK_LINE_WIDTH * BASE_FONT_SIZE / MIN_COMFORTABLE_FONT_SIZE;
 
   for (let count = 2; count <= Math.min(3, last) && result.width > comfortableWidth; count++) {
     const target = fullWidth / count;

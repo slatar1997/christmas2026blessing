@@ -1,5 +1,7 @@
 "use client";
 
+import { RetentionNotice } from "@/components/ui/FestivalRetention";
+
 import { wakeFireworkAudio } from "@/scenes/fireworkAudio";
 import { Feedback } from "@/components/ui/FestivalControls";
 import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
@@ -489,6 +491,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
                     ดูตัวอย่างพลุ · Preview fireworks
                   </button>
 
+                <RetentionNotice className="basis-full" />
                 <button
                   type="button"
                   disabled={creatingLink || photos.some((photo) => photo.busy)}

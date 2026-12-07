@@ -11,6 +11,8 @@ import type { NewYearCue } from "./newYearCues";
 import { TextFirework } from "./TextFirework";
 import type { FireworkTextCue } from "./fireworkTextCues";
 
+import { FIREWORK_OVERSCAN, fireworkProjection, type FireworkSceneSpace } from "./fireworkSceneSpace";
+
 const ASCENT = FIREWORK_ASCENT_MS / 1000;
 const PARTICLES = 64;
 const TRAIL = 5;
@@ -28,7 +30,7 @@ function noise(seed: number) {
   return value - Math.floor(value);
 }
 
-type SceneShow = { cues: readonly NewYearCue[]; readClock: () => number; skyDepth: number };
+type SceneShow = { cues: readonly NewYearCue[]; readClock: () => number; space: FireworkSceneSpace };
 
 function Sparks({ startedAt, accent, overScene }: {
   startedAt: number; accent?: string; overScene?: boolean;
@@ -50,7 +52,11 @@ function Sparks({ startedAt, accent, overScene }: {
   const appearance = useRef<ShaderMaterial>(null);
   const uniforms = useMemo(() => ({ pointSize: { value: 3 } }), []);
   const quality = useRef({ level: 1, average: 0.016, window: 0, cooldown: 0 });
-  useFrame(({ viewport, gl }, dt) => {
+  useFrame(({ viewport, size, gl }, dt) => {
+    if (!size.width || !size.height) return;
+    const { scale, visibleWidth, visibleHeight } = fireworkProjection(viewport, size);
+    const width = visibleWidth * scale;
+    const height = visibleHeight * scale;
     const q = quality.current;
     q.average += (Math.min(dt, 0.1) - q.average) * 0.05;
     q.window += dt;
@@ -80,13 +86,13 @@ function Sparks({ startedAt, accent, overScene }: {
       const age = elapsed - i * PERIOD;
       const ring = i % 3 === 1;
       const peak = overScene ? 0.66 + noise(i + 11) * 0.16 : 0.21 + noise(i + 11) * 0.52;
-      const center = (noise(i + 5) - 0.5) * viewport.width * 0.71;
+      const center = (noise(i + 5) - 0.5) * width * 0.71;
       const smokeAge = age - ASCENT;
       if (mistPositions && mistStyles && smokeAge >= 0 && smokeAge < 2.7) {
         for (let j = 0; j < SMOKE_COUNTS[q.level]; j++) {
           const drift = noise(i * 11 + j) - 0.5;
           mistPositions.setXYZ(mistCount, center + drift * smokeAge * 0.46,
-            viewport.height * (-0.51 + peak) + smokeAge * 0.16 + drift * 0.16, -0.65);
+            height * (-0.51 + peak) + smokeAge * 0.16 + drift * 0.16, -0.65);
           mistStyles.setXY(mistCount++, gl.getPixelRatio() * (14 + smokeAge * 23 + j * 3),
             (1 - Math.exp(-smokeAge * 8)) * (1 - smokeAge / 2.7) ** 2 * 0.12);
         }
@@ -101,13 +107,13 @@ function Sparks({ startedAt, accent, overScene }: {
           const t = age - k * .035;
           if (t < 0 || (j > 0 && t < ASCENT) || t > 2.65) continue;
           const burstAge = Math.max(0, t - ASCENT);
-          const fade = Math.max(0, 1 - burstAge / 2);
-          const distance = viewport.height * (overScene ? .24 : .34) * (1 - Math.exp(-burstAge * 1.75)) * speed;
+          const fade = Math.max(0, 1 - burstAge / 2) * Math.min(1, (2.65 - t) / .18);
+          const distance = height * (overScene ? .24 : .34) * (1 - Math.exp(-burstAge * 1.75)) * speed;
           const launch = Math.min(1, t / ASCENT);
           const x = center + Math.cos(heading) * planar * distance;
-          const y = viewport.height * (-.51 + peak * (1 - (1 - launch) ** 2))
+          const y = height * (-.51 + peak * (1 - (1 - launch) ** 2))
             + Math.sin(heading) * planar * distance * (ring ? .48 : 1)
-            - viewport.height * burstAge ** 2 * .036;
+            - height * burstAge ** 2 * .036;
           position.setXYZ(offset, x, y, (ring ? Math.sin(heading) * .55 : polar) * distance);
           const glow = fade ** .95 * (1 - k / trails) * (t < ASCENT ? 1 : 1.4);
           colors.setXYZ(offset, color.r, color.g, color.b);
@@ -164,25 +170,31 @@ function Sparks({ startedAt, accent, overScene }: {
   );
 }
 
-export default function FireworksStage({ startedAt, accent, overScene, textCues, sceneShow }: {
+export default function FireworksStage({ startedAt, accent, overScene, textCues, sceneShow, stableText }: {
   startedAt: number;
   accent?: string;
   overScene?: boolean;
   textCues?: FireworkTextCue[];
   sceneShow?: SceneShow;
+  stableText?: boolean;
 }) {
   return (
-    <ActivityCanvas
-      className="pointer-events-none"
-      style={{ position: "absolute", inset: 0 }}
-      camera={{ position: [0, 0, 6], fov: 44 }}
-      dpr={sceneShow ? .9 : undefined}
-      gl={sceneShow ? SHOW_RENDERER : undefined}
-    >
-      {sceneShow
-        ? <PremiumSparks startedAt={startedAt} {...sceneShow} />
-        : <Sparks startedAt={startedAt} accent={accent} overScene={overScene} />}
-      {textCues?.length ? <TextFirework cues={textCues} overScene={overScene} readClock={sceneShow?.readClock} skyDepth={sceneShow?.skyDepth} /> : null}
-    </ActivityCanvas>
+    <div data-fireworks-surface className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <ActivityCanvas
+        className="pointer-events-none"
+        style={{
+          position: "absolute", inset: -FIREWORK_OVERSCAN,
+          width: "auto", height: "auto",
+        }}
+        camera={{ position: [0, 0, 6], fov: 44 }}
+        dpr={sceneShow ? .9 : undefined}
+        gl={sceneShow ? SHOW_RENDERER : undefined}
+      >
+        {!stableText && (sceneShow
+          ? <PremiumSparks startedAt={startedAt} {...sceneShow} />
+          : <Sparks startedAt={startedAt} accent={accent} overScene={overScene} />)}
+        {textCues?.length ? <TextFirework cues={textCues} overScene={overScene} readClock={sceneShow?.readClock} space={sceneShow?.space} still={stableText} /> : null}
+      </ActivityCanvas>
+    </div>
   );
 }

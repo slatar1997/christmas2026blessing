@@ -1,5 +1,7 @@
 "use client";
 
+import { RetentionNotice } from "@/components/ui/FestivalRetention";
+
 import { GraphicsQualitySelect, type GraphicsQuality } from "@/features/graphics/GraphicsQuality";
 import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
 import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
@@ -387,6 +389,7 @@ export function SnowGlobeWorkshop({
               <option value="private">ส่วนตัว · Private</option>
             </select>
           </label>
+          <RetentionNotice className="basis-full" />
           <button type="button" className="festival-button festival-button-primary min-h-12 w-full" onClick={() => void handleCreateLink()}>
             {saving && <LoadingSpinner />}{saving ? "กำลังบันทึก · Saving…" : initialToken ? "บันทึกการแก้ไข · Save changes" : "บันทึกลูกแก้ว · Save globe"}
           </button>

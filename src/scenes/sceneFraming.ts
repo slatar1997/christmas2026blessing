@@ -73,7 +73,7 @@ export function frameSmartCover(variants: Variant[], viewport: Viewport) {
 
 
 
-export const ANCHOR_TARGET_SIZE = 44;
+export const ANCHOR_TARGET_SIZE = 48;
 
 type Viewport = { width: number; height: number };
 
