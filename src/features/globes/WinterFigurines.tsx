@@ -136,31 +136,6 @@ function Eyes({ height, depth, gap = 0.037 }: { height: number; depth: number; g
   ));
 }
 
-export function Doll({ girl }: { girl: boolean }) {
-  const coat = girl ? "#a35479" : "#315b7a";
-  const hair = girl ? "#653522" : "#483026";
-  return (
-    <group rotation-y={girl ? 0.24 : -0.16} scale={0.86}>
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <Oval point={[side * 0.049, 0.041, 0.024]} scale={[0.043, 0.041, 0.067]} color="#3e2830" />
-          <Oval point={[side * 0.049, 0.135, 0]} scale={[0.037, 0.096, 0.039]} color={girl ? "#76506f" : "#414862"} />
-          <Taper from={[side * 0.085, 0.346, 0]} to={[side * 0.134, 0.23, 0.022]} start={0.037} end={0.026} color={coat} />
-          <Oval point={[side * 0.134, 0.225, 0.023]} scale={[0.028, 0.028, 0.027]} color={SKIN} />
-          {girl && <Oval point={[side * 0.084, 0.423, -0.019]} scale={[0.036, 0.094, 0.032]} color={hair} />}
-        </group>
-      ))}
-      <Taper from={[0, 0.177, 0]} to={[0, 0.373, 0]} start={girl ? 0.128 : 0.087} end={0.068} color={coat} />
-      <Oval point={[0, 0.457, 0]} scale={[0.102, 0.105, 0.091]} color={SKIN} />
-      <Oval point={[girl ? -0.021 : 0.003, 0.518, -0.018]} scale={[0.104, 0.062, 0.091]} tilt={girl ? -0.27 : 0.19} color={hair} />
-      <Eyes height={0.46} depth={0.086} />
-      <Oval point={[0, 0.428, 0.084]} scale={[0.021, 0.006, 0.009]} color="#b15554" />
-      <Oval point={[0, 0.371, 0.008]} scale={[0.078, 0.03, 0.073]} color={girl ? "#d3a66d" : "#b13b4d"} />
-      {[0.285, 0.32].map((y) => <Oval key={y} point={[0, y, 0.079]} scale={[0.011, 0.011, 0.009]} color="#eacc91" />)}
-    </group>
-  );
-}
-
 export function HolidayFigure({ santa }: { santa: boolean }) {
   const coat = santa ? "#b82f36" : "#467666";
   const hat = santa ? coat : "#ae455d";

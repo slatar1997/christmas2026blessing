@@ -6,6 +6,7 @@ export type GiftDraftAttachmentsData = {
     recipientName: string | null;
     message: string;
     photoUrls: string[];
+    customization?: unknown;
     sticker: string | null;
     songUrl: string | null;
   } | null;
@@ -32,5 +33,5 @@ export function readGiftAttachmentToken(value: string, kind: "letters" | "globes
   } catch {
     // Invalid URLs use the same message as links to a different website.
   }
-  throw new Error("ใช้ลิงก์จดหมายหรือลูกแก้วจากเว็บไซต์นี้");
+  throw new Error("ใช้ลิงก์จดหมายหรือลูกแก้วจากเว็บไซต์นี้ · Use a letter or globe link from this site");
 }

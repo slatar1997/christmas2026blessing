@@ -2,11 +2,12 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
-import { AdditiveBlending, DoubleSide, PerspectiveCamera, Shape, type Group } from "three";
+import { AdditiveBlending, type CanvasTexture, DoubleSide, PerspectiveCamera, Shape, SRGBColorSpace, type Group } from "three";
 import { ActivityCanvas } from "@/features/graphics/ActivityCanvas";
 import { SnowParticles } from "./SnowParticles";
 import { createEvergreenGeometry } from "./evergreenGeometry";
-import { Doll, Gingerbread, Heart, HolidayFigure, Reindeer, Snowman } from "./WinterFigurines";
+import { ChristmasDoll } from "./ChristmasDoll";
+import { Gingerbread, Heart, HolidayFigure, Reindeer, Snowman } from "./WinterFigurines";
 import { BASE_PROFILE, GLASS_FRAGMENT, GLASS_UNIFORMS, GLASS_VERTEX, SHADOW_FRAGMENT, SHADOW_VERTEX, WINDOW_GLOW_FRAGMENT, applyWoodGrain } from "./globeMaterials";
 import type { GlobeObject, GlobeObjectId } from "./globeLayout";
 
@@ -160,8 +161,8 @@ function Figurine({ id }: { id: GlobeObjectId }) {
     case "reindeer": return <Reindeer />;
     case "snowman": return <Snowman />;
     case "heart": return <Heart />;
-    case "boy": return <Doll girl={false} />;
-    case "girl": return <Doll girl />;
+    case "boy": return <ChristmasDoll girl={false} />;
+    case "girl": return <ChristmasDoll girl />;
     case "gnome": return <HolidayFigure santa={false} />;
     case "santa": return <HolidayFigure santa />;
     case "gingerbread": return <Gingerbread />;
@@ -198,7 +199,58 @@ function GlobeCamera({ pitch, zoom }: { pitch: number; zoom: number }) {
   return null;
 }
 
-export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spinning, pitch, zoom, shake, reduced, snowColor }: {
+function EngravedPlate({ text }: { text: string }) {
+  const texture = useRef<CanvasTexture>(null);
+  const canvas = useMemo(() => {
+    const element = document.createElement("canvas");
+    element.width = 768;
+    element.height = 156;
+    return element;
+  }, []);
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => {
+    let active = true;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const draw = () => {
+      if (!active) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const gold = ctx.createLinearGradient(0, 0, 0, 156);
+      gold.addColorStop(0, "#fff0c4"); gold.addColorStop(.48, "#d5ae72"); gold.addColorStop(1, "#a77743");
+      ctx.fillStyle = gold;
+      ctx.beginPath(); ctx.roundRect(3, 3, 762, 150, 21); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = "#795235"; ctx.strokeRect(17, 17, 734, 122);
+      for (const x of [35, 733]) {
+        ctx.fillStyle = "#6d4a30"; ctx.beginPath(); ctx.arc(x, 78, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#3b271b";
+      ctx.font = '600 52px "Noto Sans Thai", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (ctx.measureText(text).width <= 656) ctx.fillText(text, 384, 82);
+      else {
+        const glyphs = Array.from(new Intl.Segmenter("th", { granularity: "grapheme" }).segment(text), item => item.segment);
+        const middle = Math.ceil(glyphs.length / 2);
+        ctx.font = '600 43px "Noto Sans Thai", sans-serif';
+        ctx.fillText(glyphs.slice(0, middle).join("").trim(), 384, 59, 656);
+        ctx.fillText(glyphs.slice(middle).join("").trim(), 384, 104, 656);
+      }
+      if (texture.current) texture.current.needsUpdate = true;
+      invalidate();
+    };
+    draw();
+    void document.fonts.load('600 52px "Noto Sans Thai"', text).then(draw).catch(() => {});
+    return () => { active = false; };
+  }, [canvas, invalidate, text]);
+  return <mesh position={[0, -.9, 0]}>
+    <cylinderGeometry args={[.93, .965, .154, 24, 1, true, -.4, .8]} />
+    <meshBasicMaterial transparent depthWrite={false} toneMapped={false}>
+      <canvasTexture ref={texture} attach="map" args={[canvas]} colorSpace={SRGBColorSpace} />
+    </meshBasicMaterial>
+  </mesh>;
+}
+
+export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spinning, pitch, zoom, shake, reduced, snowColor, selectedKey, engraving, inView }: {
   objects: GlobeObject[];
   base: keyof typeof BASE_COLORS;
   angleRef: RefObject<number>;
@@ -209,6 +261,9 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
   shake: number;
   reduced: boolean;
   snowColor: string;
+  selectedKey: string | null;
+  engraving: string;
+  inView: boolean;
 }) {
   return (
     <ActivityCanvas
@@ -216,7 +271,7 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
       style={{ position: "absolute", inset: 0 }}
       camera={{ position: [0, 0.48, 4.42], fov: 35 }}
       gl={{ alpha: true, antialias: true }}
-      frameloop={reduced && !spinning ? "demand" : "always"}
+      frameloop={!inView || (reduced && !spinning) ? "demand" : "always"}
     >
       <GlobeCamera pitch={pitch} zoom={zoom} />
       <hemisphereLight args={["#cfe7ff", "#3c2829", 1.75]} />
@@ -232,13 +287,21 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
             <sphereGeometry args={[1, 48, 18]} />
             <meshStandardMaterial color="#edf1f3" roughness={0.87} />
           </mesh>
-          {objects.map(({ id, x, z }) => (
-            <group key={id} position={[x, -0.622, z]}>
+          {([-1, 1] as const).map(side => <mesh key={side} position={[side * .49, -.605, -.38]} scale={[.32, .078, .22]}>
+            <sphereGeometry args={[1, 18, 10]} />
+            <meshStandardMaterial color="#edf5fc" roughness={.86} />
+          </mesh>)}
+          {objects.map(({ id, key, x, z, yaw, scale }) => (
+            <group key={key} position={[x, -0.622, z]}>
+              {selectedKey === key && <mesh position={[0, .06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <ringGeometry args={[.14 * scale, .15 * scale, 32]} />
+                <meshBasicMaterial color="#c09251" transparent opacity={.62} depthWrite={false} />
+              </mesh>}
               <mesh position={[0, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                 <circleGeometry args={[0.24, 24]} />
                 <shaderMaterial transparent depthWrite={false} vertexShader={SHADOW_VERTEX} fragmentShader={SHADOW_FRAGMENT} />
               </mesh>
-              <group position={[0, 0.035, 0]} scale={Math.hypot(x, z) > 0.45 ? 0.76 : 0.88}>
+              <group position={[0, 0.035, 0]} rotation-y={yaw * Math.PI / 180} scale={scale * .83}>
                 <Figurine id={id} />
               </group>
             </group>
@@ -258,7 +321,7 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
         <mesh>
           <latheGeometry args={[BASE_PROFILE, 64]} />
           <meshStandardMaterial color={BASE_COLORS[base]} metalness={base === "gold" ? 0.62 : 0.12}
-            roughness={base === "gold" ? 0.28 : 0.49} onBeforeCompile={base === "gold" ? undefined : applyWoodGrain} />
+            roughness={base === "gold" ? 0.25 : 0.45} onBeforeCompile={base === "wood" ? applyWoodGrain : undefined} />
         </mesh>
         {([[-1.083, 0.989, 0.021], [-1.032, 0.946, 0.009], [-0.792, 0.874, 0.012], [-0.713, 0.87, 0.018]] as const).map(([y, radius, thickness]) => (
           <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -266,6 +329,7 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
             <meshStandardMaterial color="#dabe89" metalness={0.69} roughness={0.31} />
           </mesh>
         ))}
+        {engraving && <EngravedPlate text={engraving} />}
         </group>
       </group>
     </ActivityCanvas>

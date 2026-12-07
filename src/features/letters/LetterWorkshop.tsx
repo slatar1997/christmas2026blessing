@@ -6,40 +6,83 @@ import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
 import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
 import { ShareButton } from "@/components/ui/ShareButton";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { Paperclip, Send, X } from "lucide-react";
 import { compressImageForUpload } from "@/lib/client/compressImage";
-import { rememberGiftItem } from "@/features/gifts/giftLibrary";
+import { forgetGiftItem, rememberGiftItem } from "@/features/gifts/giftLibrary";
 
+import type { OwnedLetter } from "./letterOwned";
+import { LetterSendSequence } from "./LetterSendSequence";
+import { LetterDecorations } from "./LetterDecorations";
+import { DEFAULT_LETTER_CUSTOMIZATION, readLetterCustomization } from "./letterCustomization";
 import { LetterReader } from "./LetterReader";
-import { ENVELOPE_STYLES, LETTER_PHOTO_BYTES, LETTER_STICKERS, PAPER_STYLES } from "./letterAppearance";
+import { ENVELOPE_STYLES, LETTER_PHOTO_BYTES, LETTER_STICKERS, PAPER_STYLES, stickerArtwork } from "./letterAppearance";
 
 import { readSongAttachment } from "@/lib/songAttachment";
 
+function startingPhotos(initial?: OwnedLetter): Photo[] {
+  if (!initial) return [{}, {}];
+  return [initial.photoPath, initial.secondPhotoPath].map((path, index) => path ? {
+    path, url: "/api/letters/photo?" + new URLSearchParams({ owner: initial.token, slot: String(index + 1) }),
+  } : {});
+}
+const desktopQuery = "(min-width: 1024px)";
+const desktopSnapshot = () => matchMedia(desktopQuery).matches;
+const subscribeDesktop = (update: () => void) => {
+  const media = matchMedia(desktopQuery);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+};
+let sessionRequest = Promise.resolve();
+function letterRequest(url: string, init: RequestInit) {
+  const send = async () => {
+    const response = await fetch(url, init);
+    return response.status === 428 ? fetch(url, init) : response;
+  };
+  const request = async () => navigator.locks ? await navigator.locks.request("christmas-letter-session", send) : await send();
+  const result = sessionRequest.then(request);
+  sessionRequest = result.then(() => {}, () => {});
+  return result;
+}
+
 type Photo = { url?: string; path?: string; error?: string; busy?: boolean };
 
-export function LetterWorkshop() {
+export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; onSaved?: () => void }) {
+  const draftKey = initial ? "letter-edit." + initial.token : "letter";
+  const initialAppearance = initial?.customization ? JSON.stringify(initial.customization) : "";
+  const storedSong = readSongAttachment(initial?.songUrl);
+  const initialSong = storedSong?.type === "youtube" ? "https://www.youtube.com/watch?v=" + storedSong.value : storedSong?.value ?? "";
   const [mobileView, setMobileView] = useState<"write" | "preview">("write");
-  const [paper, setPaper] = useState<(typeof PAPER_STYLES)[number]["id"]>("cream");
-  const [envelope, setEnvelope] = useState<(typeof ENVELOPE_STYLES)[number]["id"]>("cranberry");
-  const [sender, setSender] = useDraftField("letter", "sender", "");
-  const [recipient, setRecipient] = useDraftField("letter", "recipient", "");
-  const [message, setMessage] = useDraftField("letter", "message", "ขอให้คริสต์มาสปีนี้อบอุ่น และขอให้ปี 2027 มีเรื่องดี ๆ ให้ยิ้มได้ทุกวันนะ");
-  const [visibility, setVisibility] = useState<"link" | "public" | "gift_only">("link");
+  const desktop = useSyncExternalStore(subscribeDesktop, desktopSnapshot, () => false);
+  const [paper, setPaper] = useDraftField(draftKey, "paper", initial?.paperStyle ?? "cream");
+  const [envelope, setEnvelope] = useDraftField(draftKey, "envelope", initial?.envelopeStyle ?? "cranberry");
+  const [sender, setSender] = useDraftField(draftKey, "sender", initial?.senderName ?? "");
+  const [recipient, setRecipient] = useDraftField(draftKey, "recipient", initial?.recipientName ?? "");
+  const [message, setMessage] = useDraftField(draftKey, "message", initial?.message ?? "");
+  const [visibility, setVisibility] = useDraftField(draftKey, "visibility", initial?.visibility ?? "link");
   const [photos, setPhotos] = useState<Photo[]>([{}, {}]);
-  const [sticker, setSticker] = useState<string | null>(null);
-  const [songUrl, setSongUrl] = useDraftField("letter", "songUrl", "");
+  const [sticker, setSticker] = useDraftField(draftKey, "sticker", initial?.sticker ?? "");
+  const [appearance, setAppearance] = useDraftField(draftKey, "customization", initialAppearance);
+  let customization = DEFAULT_LETTER_CUSTOMIZATION;
+  try { customization = readLetterCustomization(JSON.parse(appearance)) ?? customization; } catch { /* Start with defaults. */ }
+  const [firstPath, setFirstPath] = useDraftField(draftKey, "photo1", initial?.photoPath ?? "");
+  const [secondPath, setSecondPath] = useDraftField(draftKey, "photo2", initial?.secondPhotoPath ?? "");
+  const [submission, setSubmission] = useDraftField(draftKey, "submission", "");
+  const [songUrl, setSongUrl] = useDraftField(draftKey, "songUrl", initialSong);
   const objectUrls = useRef(new Map<number, string>());
 
+  const draftPaths = [firstPath, secondPath];
   const saveLock = useRef(false);
   const [saving, setSaving] = useState(false);
-  const [shareUrl, setShareUrl] = useState("");
+  const [savedLetter, setSavedLetter] = useState<{ token: string; url: string; envelope: string; appearance: typeof customization } | null>(null);
   const [savedNotice, setSavedNotice] = useState("");
 
-  const draft = JSON.stringify([paper, envelope, sender, recipient, message, visibility, photos.map(({path, busy}) => [path, busy]), sticker, songUrl]);
+  const draft = JSON.stringify([paper, envelope, sender, recipient, message, visibility, draftPaths, sticker, songUrl, appearance]);
   const markDraftSaved = useUnsavedDraft(draft);
 
-  const uploading = photos.some((photo) => photo.busy);
+  const uploading = photos.some((photo, index) => photo.busy || Boolean(draftPaths[index] && !photo.url && !photo.error));
   const hasPhotoError = photos.some((photo) => photo.error);
   const song = readSongAttachment(songUrl);
 
@@ -51,6 +94,25 @@ export function LetterWorkshop() {
     };
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    for (const [index, path] of [firstPath, secondPath].entries()) {
+      if (!path) continue;
+      const originalPath = index === 0 ? initial?.photoPath : initial?.secondPhotoPath;
+      const query: Record<string, string> = initial && path === originalPath ? { owner: initial.token, slot: String(index + 1) } : { draft: path };
+      const url = "/api/letters/photo?" + new URLSearchParams(query);
+      void fetch(url, { method: "HEAD", signal: controller.signal }).then(response => {
+        if (controller.signal.aborted) return;
+        setPhotos(current => current.map((photo, slot) => slot === index && !photo.busy && !photo.url
+          ? response.ok ? { url, path } : { path, error: "รูปเดิมเปิดไม่ได้ กรุณาเลือกใหม่ · Replace unavailable photo" } : photo));
+      }).catch(() => {
+        if (!controller.signal.aborted) setPhotos(current => current.map((photo, slot) => slot === index && !photo.url && !photo.busy
+          ? { path, error: "ตรวจรูปแนบไม่ได้ · Could not check photo" } : photo));
+      });
+    }
+    return () => controller.abort();
+  }, [firstPath, secondPath, initial]);
+
   function setPhoto(index: number, value: Photo) {
     setPhotos((current) => current.map((photo, slot) => slot === index ? value : photo));
   }
@@ -59,6 +121,7 @@ export function LetterWorkshop() {
     const previous = objectUrls.current.get(index);
     if (previous) URL.revokeObjectURL(previous);
     objectUrls.current.delete(index);
+    (index === 0 ? setFirstPath : setSecondPath)("");
     setPhoto(index, {});
   }
 
@@ -75,29 +138,50 @@ export function LetterWorkshop() {
       const form = new FormData();
       form.append("file", compressed);
       form.append("purpose", "letter");
-      const response = await fetch("/api/upload", { method: "POST", body: form });
+      const response = await letterRequest("/api/upload", { method: "POST", body: form });
       const result = await response.json();
       if (!response.ok || !result.path) throw new Error(result.error || "อัปโหลดรูปไม่สำเร็จ");
       const url = URL.createObjectURL(compressed);
       objectUrls.current.set(index, url);
+      (index === 0 ? setFirstPath : setSecondPath)(result.path);
       setPhoto(index, { url, path: result.path });
     } catch (error) {
       setPhoto(index, { error: error instanceof Error ? error.message : "อัปโหลดรูปไม่สำเร็จ" });
     }
   }
 
+  function resetFields() {
+    removePhoto(0);
+    removePhoto(1);
+    setPaper(initial?.paperStyle ?? "cream");
+    setEnvelope(initial?.envelopeStyle ?? "cranberry");
+    setSender(initial?.senderName ?? "");
+    setRecipient(initial?.recipientName ?? "");
+    setMessage(initial?.message ?? "");
+    setVisibility(initial?.visibility ?? "link");
+    setSticker(initial?.sticker ?? "");
+    setSongUrl(initialSong);
+    setAppearance(initialAppearance);
+    setFirstPath(initial?.photoPath ?? "");
+    setSecondPath(initial?.secondPhotoPath ?? "");
+    setPhotos(startingPhotos(initial));
+    setSubmission("");
+    markDraftSaved(JSON.stringify([
+      initial?.paperStyle ?? "cream", initial?.envelopeStyle ?? "cranberry", initial?.senderName ?? "",
+      initial?.recipientName ?? "", initial?.message ?? "", initial?.visibility ?? "link",
+      [initial?.photoPath ?? "", initial?.secondPhotoPath ?? ""], initial?.sticker ?? "", initialSong, initialAppearance,
+    ]));
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!message.trim() || saveLock.current || uploading || hasPhotoError || (songUrl.trim() && !song)) return;
     saveLock.current = true;
-    const clearSavedDraft = captureWorkshopDraft("letter");
     setSaving(true);
     setSavedNotice("");
+    setSavedLetter(null);
     try {
-      const res = await fetch("/api/letters", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const payload = {
           paperStyle: paper,
           envelopeStyle: envelope,
           senderName: sender,
@@ -106,23 +190,40 @@ export function LetterWorkshop() {
           photoPath: photos[0].path,
           secondPhotoPath: photos[1].path,
           sticker,
+          customization: initial && !appearance ? undefined : customization,
           songUrl: song?.value,
           visibility,
-        }),
+      };
+      const serialized = JSON.stringify(payload);
+      let previous: { payload?: string; key?: string } = {};
+      try { previous = JSON.parse(submission || "{}"); } catch { /* Start a new submission. */ }
+      const idempotencyKey = previous.payload === serialized && previous.key ? previous.key : crypto.randomUUID();
+      setSubmission(JSON.stringify({ payload: serialized, key: idempotencyKey }));
+      const clearSavedDraft = captureWorkshopDraft(draftKey);
+      const res = await letterRequest(initial ? "/api/letters/owned" : "/api/letters", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, idempotencyKey, ...(initial && { token: initial.token, action: "edit" }) }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.token) {
-        rememberGiftItem("letters", data.token, recipient.trim() ? `ถึง ${recipient.trim()}` : message);
+        if (visibility === "private") forgetGiftItem("letters", data.token);
+        else rememberGiftItem("letters", data.token, recipient.trim() ? `ถึง ${recipient.trim()}` : message);
+        if (initial) {
+          markDraftSaved(draft);
+          clearSavedDraft();
+          onSaved?.();
+          return;
+        }
         const url = `${window.location.origin}/letters/${data.token}`;
-        setShareUrl(url);
-        markDraftSaved(draft);
+        setSavedLetter({ token: data.token, url: visibility === "gift_only" || visibility === "private" ? "" : url, envelope, appearance: customization });
         clearSavedDraft();
-        setSavedNotice("สร้างลิงก์จดหมายซานต้าเรียบร้อย! ส่งให้เพื่อนเปิดอ่านได้เลย");
+        resetFields();
+        setSavedNotice(visibility === "private" ? "บันทึกจดหมายส่วนตัวแล้ว · Private letter saved" : visibility === "gift_only" ? "สร้างลิงก์จดหมายสำหรับแนบของขวัญแล้ว · Ready to attach" : "สร้างลิงก์จดหมายแล้ว · Letter link created");
       } else {
         setSavedNotice(data.error || "บันทึกจดหมายไม่สำเร็จ");
       }
     } catch {
-      setSavedNotice("ออฟไลน์อยู่ — สามารถดูตัวอย่างจดหมายบนเครื่องได้");
+      setSavedNotice("เชื่อมต่อไม่ได้ กรุณาลองอีกครั้ง · Connection failed");
     } finally {
       saveLock.current = false;
       setSaving(false);
@@ -130,30 +231,36 @@ export function LetterWorkshop() {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)] lg:px-8">
+    <div className="mx-auto grid w-full max-w-7xl flex-1 items-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)] lg:px-8">
       {/* Live Envelope & Paper Stage */}
       <div role="group" aria-label="มุมมองจดหมาย" className="flex gap-2 lg:hidden">
-        <button type="button" aria-pressed={mobileView === "write"} onClick={() => setMobileView("write")} className="festival-tab px-4">เขียน</button>
-        <button type="button" aria-pressed={mobileView === "preview"} onClick={() => setMobileView("preview")} className="festival-tab px-4">ดูตัวอย่าง</button>
+        <button type="button" aria-pressed={mobileView === "write"} onClick={() => setMobileView("write")} className="festival-tab px-4">เขียน · Write</button>
+        <button type="button" aria-pressed={mobileView === "preview"} onClick={() => setMobileView("preview")} className="festival-tab px-4">ดูตัวอย่าง · Preview</button>
       </div>
-      <section className={`${mobileView === "preview" ? "flex" : "hidden lg:flex"} min-w-0 flex-col items-center justify-center gap-6 rounded-2xl border border-[var(--border)] bg-[radial-gradient(ellipse_at_top,#1f3f31,#10251f_75%)] p-6 shadow-2xl`}>
-        <LetterReader preview paperStyle={paper} envelopeStyle={envelope}
+      {(desktop || mobileView === "preview") && <section className={`${mobileView === "preview" ? "flex" : "hidden lg:flex"} min-w-0 flex-col items-center justify-center gap-6 rounded-2xl border border-[var(--action)]/30 bg-[var(--night)] p-4 shadow-2xl sm:p-7 lg:sticky lg:top-6`}>
+        <LetterReader preview live paperStyle={paper} envelopeStyle={envelope}
           senderName={sender.trim()} recipientName={recipient.trim()}
-          message={message.trim() || "เขียนข้อความอวยพรของคุณที่นี่…"}
+          message={message}
           photoUrls={photos.flatMap((photo) => photo.url ? [photo.url] : [])}
-          sticker={sticker} songUrl={song?.value} />
-      </section>
+          customization={initial && !appearance ? null : customization} sticker={sticker} songUrl={song?.value} />
+      </section>}
 
       {/* Form Workshop */}
       <form
         onSubmit={handleSave}
         className={`${mobileView === "write" ? "flex" : "hidden lg:flex"} min-w-0 flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-xl`}
       >
-        <h2 className="text-xl font-bold text-[var(--text)]">เขียนจดหมายซานต้า</h2>
+        <fieldset disabled={saving} className="min-w-0 space-y-4">
+        <div>
+          <h2 className="font-display text-3xl font-bold text-[var(--action)]">{initial ? "แก้ไขจดหมาย · Edit letter" : "เขียนจดหมายซานต้า"}</h2>
+          {!initial && <Link href="/letters/mine" className="inline-flex min-h-11 items-center font-semibold text-[var(--action)]">จดหมายของฉัน · My Letters</Link>}
+          <p lang="en" className="mt-1 text-sm text-[var(--muted)]">Santa’s letter workshop</p>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">เขียนจดหมายสมมติและแชร์ให้คนที่คุณรัก · Write a fictional letter and share it with someone you love.</p>
+        </div>
 
         <fieldset>
-          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">กระดาษจดหมาย</legend>
-          <div className="grid grid-cols-3 gap-2">
+          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">กระดาษจดหมาย · Paper</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {PAPER_STYLES.map((p) => (
               <button
                 key={p.id}
@@ -162,10 +269,12 @@ export function LetterWorkshop() {
                 aria-pressed={paper === p.id}
                 className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
                   paper === p.id
-                    ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
+                    ? "border-[var(--action)] bg-[var(--raised)] text-[var(--action)]"
                     : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
                 }`}
               >
+                <span aria-hidden="true" className="mx-auto mb-1 block h-2 w-8 rounded-sm border"
+                  style={{ background: p.paper, borderColor: p.frame }} />
                 {p.label}
               </button>
             ))}
@@ -173,8 +282,8 @@ export function LetterWorkshop() {
         </fieldset>
 
         <fieldset>
-          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สีซองจดหมาย</legend>
-          <div className="grid grid-cols-3 gap-2">
+          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สีซองจดหมาย · Envelope</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {ENVELOPE_STYLES.map((env) => (
               <button
                 key={env.id}
@@ -183,7 +292,7 @@ export function LetterWorkshop() {
                 aria-pressed={envelope === env.id}
                 className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
                   envelope === env.id
-                    ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
+                    ? "border-[var(--action)] bg-[var(--raised)] text-[var(--action)]"
                     : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
                 }`}
               >
@@ -195,21 +304,23 @@ export function LetterWorkshop() {
         </fieldset>
 
         <fieldset>
-          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สติกเกอร์บนซอง</legend>
+          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สติกเกอร์บนซอง · Envelope sticker</legend>
           <div className="flex flex-wrap gap-2">
-            {LETTER_STICKERS.map((item) => (
+            {LETTER_STICKERS.slice(0, 6).map((item) => (
               <button key={item.id} type="button" aria-label={"สติกเกอร์" + item.label} aria-pressed={sticker === item.id}
-                onClick={() => setSticker((current) => current === item.id ? null : item.id)}
+                onClick={() => setSticker(sticker === item.id ? "" : item.id)}
                 className="min-h-11 min-w-11 rounded-lg border border-[var(--border)] bg-[var(--night)] px-2 text-xl aria-pressed:border-[var(--action)]">
-                {item.glyph}
+                <Image src={stickerArtwork(item.id)} width={30} height={30} draggable={false} alt="" />
               </button>
             ))}
           </div>
         </fieldset>
 
+        <LetterDecorations value={customization} onChange={next => setAppearance(JSON.stringify(next))} />
+
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs font-bold">
-            <span>ถึง (ผู้รับ)</span>
+            <span>ถึง · To</span>
             <input
               type="text"
               maxLength={40}
@@ -220,7 +331,7 @@ export function LetterWorkshop() {
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-bold">
-            <span>จาก (ผู้ส่ง)</span>
+            <span>จาก · From</span>
             <input
               type="text"
               maxLength={40}
@@ -234,12 +345,13 @@ export function LetterWorkshop() {
 
         <label className="flex flex-col gap-1 text-xs font-bold">
           <span className="flex justify-between">
-            <span>ข้อความจดหมาย</span>
+            <span>ข้อความจดหมาย · Message</span>
             <span className="font-normal text-[var(--muted)]">{message.length}/1200</span>
           </span>
           <textarea
             rows={4}
             maxLength={1200}
+            placeholder="พิมพ์คำอวยพรของคุณ · Write your message"
             required
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -255,7 +367,7 @@ export function LetterWorkshop() {
             {photos.map((photo, index) => (
               <div key={index} className="min-w-0 rounded-lg border border-[var(--border)] p-2">
                 <label className="flex flex-col gap-1 text-xs font-bold">
-                  รูปที่ {index + 1}
+                  รูปที่ {index + 1} · Photo {index + 1}
                   <input type="file" accept="image/jpeg,image/png,image/webp" disabled={saving || photo.busy}
                     onChange={(event) => {
                       const file = event.currentTarget.files?.[0];
@@ -264,7 +376,7 @@ export function LetterWorkshop() {
                     }}
                     className="min-h-11 min-w-0 text-xs text-[var(--muted)]" />
                 </label>
-                {photo.busy && <p role="status" className="text-xs">กำลังอัปโหลดรูป…</p>}
+                {photo.busy && <p role="status" className="text-xs">กำลังอัปโหลดรูป… · Uploading…</p>}
                 {photo.error && <p role="alert" className="text-xs text-[var(--error)]">{photo.error}</p>}
                 {(photo.url || photo.error) && <button type="button" onClick={() => removePhoto(index)} disabled={saving}
                   className="inline-flex min-h-11 items-center gap-1 text-xs"><X className="size-4" aria-hidden="true" /> เอารูปที่ {index + 1} ออก</button>}
@@ -274,7 +386,7 @@ export function LetterWorkshop() {
         </fieldset>
 
         <label className="flex flex-col gap-1 text-xs font-bold">
-          ลิงก์เพลง (ไม่บังคับ)
+          ลิงก์เพลง (ไม่บังคับ) · Music link (optional)
           <input type="url" value={songUrl} onChange={(event) => setSongUrl(event.currentTarget.value)} maxLength={2048}
             placeholder="https://www.youtube.com/watch?v=…"
             className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal" />
@@ -283,21 +395,22 @@ export function LetterWorkshop() {
         </label>
 
         <fieldset>
-          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">การเผยแพร่</legend>
-          <div className="grid grid-cols-3 gap-2">
+          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">การเผยแพร่ · Visibility</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {[
-              { id: "link", label: "แชร์ผ่านลิงก์" },
-              { id: "public", label: "เผยแพร่สาธารณะ" },
-              { id: "gift_only", label: "ใส่ในของขวัญ" },
+              { id: "link", label: "แชร์ผ่านลิงก์ · Link" },
+              { id: "private", label: "ส่วนตัว · Private" },
+              ...(initial?.visibility === "public" ? [{ id: "public", label: "สาธารณะ · Public" }] : []),
+              { id: "gift_only", label: "ใส่ในของขวัญ · Gift only" },
             ].map((opt) => (
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => setVisibility(opt.id as typeof visibility)}
+                onClick={() => setVisibility(opt.id)}
                 aria-pressed={visibility === opt.id}
                 className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
                   visibility === opt.id
-                    ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
+                    ? "border-[var(--action)] bg-[var(--raised)] text-[var(--action)]"
                     : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
                 }`}
               >
@@ -306,11 +419,11 @@ export function LetterWorkshop() {
             ))}
           </div>
           <p className="mt-1.5 text-[11px] text-[var(--muted)]">
-            {visibility === "public"
-              ? "ทุกคนที่เข้าหน้าชุมชนสามารถเปิดอ่านจดหมายนี้ได้"
+            {visibility === "private" ? "เปิดได้จากเบราว์เซอร์ที่สร้างเท่านั้น · Only this browser can open it" : visibility === "public"
+              ? "จดหมายสาธารณะเปิดอ่านได้ด้วยลิงก์ · Public link"
               : visibility === "gift_only"
-                ? "จดหมายจะเปิดได้เมื่อผู้รับเปิดกล่องของขวัญเท่านั้น"
-                : "เปิดอ่านได้เฉพาะผู้ที่มีลิงก์นี้เท่านั้น"}
+                ? "คุณพรีวิวได้จากเครื่องนี้ ผู้รับอ่านผ่านกล่องที่เปิดได้ · Gift only"
+                : "ทุกคนที่มีลิงก์สามารถอ่านได้ · Anyone with the link"}
           </p>
         </fieldset>
 
@@ -321,12 +434,19 @@ export function LetterWorkshop() {
         >
           <Send className="h-4 w-4" aria-hidden="true" />
           {saving && <LoadingSpinner />}
-          <span>{saving ? "กำลังบันทึก…" : "บันทึกและสร้างลิงก์จดหมาย"}</span>
+          <span>{saving ? "กำลังบันทึก… · Saving…" : initial ? "บันทึกการแก้ไข · Save changes" : "บันทึกจดหมาย · Save letter"}</span>
         </button>
 
-        {shareUrl && <ShareButton title="จดหมายซานต้า" url={shareUrl} />}
+        <button type="button" className="festival-button festival-button-secondary min-h-11 w-full" disabled={uploading}
+          onClick={() => { resetFields(); setSavedLetter(null); setSavedNotice(""); }}>ล้างแบบร่าง · Reset draft</button>
+        </fieldset>
+        {savedLetter && <LetterSendSequence key={savedLetter.token} envelope={savedLetter.envelope} appearance={savedLetter.appearance}>
+          <Feedback tone="success">{savedNotice}</Feedback>
+          <Link href="/letters/mine" className="inline-flex min-h-11 items-center text-[var(--action)]">จดหมายของฉัน · My Letters</Link>
+          {savedLetter.url && <ShareButton title="จดหมายซานต้า" url={savedLetter.url} />}
+        </LetterSendSequence>}
 
-        {savedNotice && (
+        {savedNotice && !savedLetter && (
           <Feedback tone={savedNotice.startsWith("สร้างลิงก์จดหมาย") ? "success" : "error"}>{savedNotice}</Feedback>
         )}
       </form>

@@ -38,7 +38,7 @@
     radial-gradient(circle at 84% 57%, #dcb88372 0, transparent 8px),
     radial-gradient(circle at 88% 33%, #c4d9e675 0, transparent 4px),
     radial-gradient(circle at 76% 73%, #c7a5715e 0, transparent 6px),
-    radial-gradient(ellipse at 51% 43%, #335768, #1a3243 57%, #0d1b29);
+    radial-gradient(ellipse at 51% 43%, #2f4b64, #172c45 57%, #091424);
 }
 
 .fallback {
@@ -97,13 +97,13 @@
 
 .panel {
   display: grid;
-  gap: 1.25rem;
+  gap: 1rem;
   min-width: 0;
   align-content: start;
   padding: clamp(1rem, 2.4vw, 1.5rem);
   border: 1px solid var(--border);
   border-radius: 1.35rem;
-  background: var(--panel);
+  background: color-mix(in srgb, var(--night) 84%, #a48354);
 }
 
 .panel legend { margin-bottom: 0.55rem; font-size: 0.84rem; }
@@ -111,4 +111,70 @@
 
 @media (min-width: 900px) {
   .layout:not(.reader) { grid-template-columns: minmax(0, 1.65fr) minmax(20rem, 1fr); }
+}
+
+.stage { border: 1px solid #bf9a603f; border-radius: 1.35rem; }
+.engraving {
+  margin: .6rem 0 .2rem;
+  color: #f3d9a5;
+  font-size: .85rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.controls { margin-top: .6rem; }
+.fallbackSnow {
+  position: absolute;
+  inset: auto 8% 7%;
+  height: 20%;
+  border-radius: 50%;
+  background: #dceaf4;
+  box-shadow: 0 12px 0 -2px #846341;
+}
+.panelHeader { display: flex; gap: .5rem; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.panelHeader h2 { font-weight: 700; font-size: 1.25rem; color: #f6d9a0; }
+.editor { display: grid; min-width: 0; gap: 1rem; }
+.editor fieldset { min-width: 0; }
+.editor legend { font-weight: 650; color: #f7e4c2; }
+.editor legend span { color: var(--muted); font-weight: 400; }
+.catalog { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; }
+.option, .secondary {
+  min-height: 44px;
+  padding: .42rem .5rem;
+  border: 1px solid #bc986153;
+  border-radius: .66rem;
+  color: #f7e9d1;
+  background: #14253b;
+  overflow-wrap: anywhere;
+  font-size: .78rem;
+}
+.option { display: grid; justify-items: center; align-content: center; text-align: center; }
+.option small { color: #c6d0de; }
+.option:hover, .secondary:hover, .option[aria-pressed="true"], .secondary[aria-pressed="true"] { border-color: var(--action); }
+.option:disabled, .secondary:disabled { opacity: .48; }
+.secondary { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; margin-top: .35rem; }
+.swatch { width: 1.1rem; aspect-ratio: 1; border-radius: 50%; border: 1px solid #ffe4ac; }
+.label { display: grid; gap: .3rem; margin-top: .5rem; color: #decfb5; font-size: .78rem; min-width: 0; }
+.label :is(input,select) {
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #bf9a6066;
+  border-radius: .6rem;
+  padding: .45rem;
+  color: #f8ecd9;
+  background: #0d1d31;
+}
+.label input[type="range"] { accent-color: #e9c27b; }
+@media (min-width: 900px) { .layout:not(.reader) .preview { position: sticky; top: 4.75rem; } }
+
+.fallbackLabel { position: absolute; inset: auto .75rem .75rem; text-align: center; font-size: .75rem; color: #cfdae8; }
+.stage:has(canvas) .fallbackLabel { display: none; }
+.preview:has(canvas) .engraving {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }

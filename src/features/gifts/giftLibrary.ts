@@ -35,3 +35,13 @@ export function rememberGiftItem(kind: GiftItemKind, token: string, title: strin
     // Sharing still works when browser storage is unavailable.
   }
 }
+
+export function forgetGiftItem(kind: GiftItemKind, token: string) {
+  try {
+    const items = readGiftLibrary(giftLibrarySnapshot(kind)).filter(item => item.token !== token);
+    window.localStorage.setItem(storageKey(kind), JSON.stringify(items));
+    window.dispatchEvent(new Event(GIFT_LIBRARY_CHANGED));
+  } catch {
+    // The server still validates every attachment.
+  }
+}

@@ -3,10 +3,10 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useId, useRef, useState, type ReactNode } from "react";
-import { Gift, Mail, PackageOpen, TreePine, X } from "lucide-react";
+import { Mail, TreePine, X } from "lucide-react";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { useReducedMotion } from "@/features/graphics/useReducedMotion";
-import { PAPER_PALETTE, RIBBON_PALETTE, type GiftAppearance } from "./giftAppearance";
+import { type GiftAppearance } from "./giftAppearance";
 
 import styles from "./gift-reveal.module.css";
 
@@ -21,6 +21,9 @@ export function GiftBoxPreview({ appearance, openedAt, animating = false, photoU
   globe?: ReactNode;
 }) {
   const titleId = useId();
+  const orbitId = useId();
+  const [photoRetries, setPhotoRetries] = useState<Record<string, number>>({});
+  const [photoErrors, setPhotoErrors] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState<"letter" | "globe" | null>(null);
   const activeAttachment = selected === "letter" ? letter : selected === "globe" ? globe : null;
   const [angle, setAngle] = useState(-0.48);
@@ -32,9 +35,9 @@ export function GiftBoxPreview({ appearance, openedAt, animating = false, photoU
   return (
     <div className="min-w-0">
       <div className="relative">
-      <button type="button" aria-label="หมุนดูโมเดลกล่องของขวัญ 3D" aria-describedby="gift-orbit"
+      <button type="button" aria-label="หมุนดูโมเดลกล่อง 3D · Rotate gift box" aria-describedby={orbitId}
         data-gift-stage
-        className="relative mx-auto block h-[clamp(285px,50vw,500px)] w-full cursor-grab touch-pan-y select-none rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--action)] active:cursor-grabbing"
+        className="relative mx-auto block h-[clamp(220px,64vw,470px)] w-full cursor-grab touch-pan-y select-none rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--action)] active:cursor-grabbing"
         onClick={(event) => {
           if (event.detail === 0 || !moved.current) setAngle((current) => current + Math.PI / 8);
         }}
@@ -61,11 +64,9 @@ export function GiftBoxPreview({ appearance, openedAt, animating = false, photoU
         }}
         onLostPointerCapture={() => { drag.current = null; }}
       >
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center [[data-gift-stage]:has(canvas)_&]:invisible"
-          style={{ color: RIBBON_PALETTE[appearance.ribbon].dot }}>
-          <span className="grid h-36 w-36 place-items-center rounded-2xl" style={{ backgroundColor: PAPER_PALETTE[appearance.paper].dot }}>
-            {openedAt === null ? <Gift size={74} strokeWidth={1.25} /> : <PackageOpen size={74} strokeWidth={1.25} />}
-          </span>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center [[data-gift-stage]:has(canvas)_&]:invisible">
+          <Image src={`/assets/gifts/render-v1/${appearance.shape}-${openedAt === null ? "closed" : "open"}.webp`}
+            alt="" width={512} height={448} className="h-full max-w-full object-contain" />
         </span>
         <GiftBoxScene {...appearance} angle={angle} openedAt={openedAt} reduced={reduced} animating={animating} />
       </button>
@@ -74,7 +75,16 @@ export function GiftBoxPreview({ appearance, openedAt, animating = false, photoU
           {photoUrls.map((url, index) => (
             <figure className={styles.polaroid} key={url + index}>
               <div className={styles.photo}>
-                <Image src={url} alt={`รูปที่ ${index + 1} ในกล่องของขวัญ`} fill unoptimized className="object-contain" />
+                {photoErrors[url] ? <div className="absolute inset-0 grid place-content-center bg-[var(--night)] p-2 text-center text-[var(--text)]">
+                  <p className="text-xs">รูปยังเปิดไม่ได้ · Photo unavailable</p>
+                  <button type="button" className="pointer-events-auto min-h-11 px-2 text-xs text-[var(--action)]" onClick={() => {
+                    setPhotoErrors(previous => ({ ...previous, [url]: false }));
+                    setPhotoRetries(previous => ({ ...previous, [url]: (previous[url] ?? 0) + 1 }));
+                  }}>โหลดใหม่ · Retry</button>
+                </div> : <Image src={photoRetries[url] && url.startsWith("/api/gifts/photo?")
+                    ? url + "&retry=" + photoRetries[url] : url}
+                  alt={`รูปที่ ${index + 1} ในกล่องของขวัญ · Gift photo ${index + 1}`} fill unoptimized className="object-contain"
+                  onError={() => setPhotoErrors(previous => ({ ...previous, [url]: true }))} />}
               </div>
             </figure>
           ))}
@@ -84,22 +94,22 @@ export function GiftBoxPreview({ appearance, openedAt, animating = false, photoU
         <div className={styles.keepsakes} data-gift-keepsakes data-after-photos={photoUrls.length > 0}>
           {letter && <button type="button" aria-haspopup="dialog" onClick={() => setSelected("letter")} className={styles.keepsake} data-item="letter">
             <span className={styles.envelopeMark} aria-hidden="true"><Mail size={22} /></span>
-            <span>เปิดจดหมาย</span>
+            <span>เปิดจดหมาย · Open letter</span>
           </button>}
           {globe && <button type="button" aria-haspopup="dialog" onClick={() => setSelected("globe")} className={styles.keepsake} data-item="globe">
             <span className={styles.globeMark} aria-hidden="true"><TreePine size={19} /></span>
-            <span>ดูลูกแก้ว</span>
+            <span>ดูลูกแก้ว · View snow globe</span>
           </button>}
         </div>
       )}
       </div>
-      <p id="gift-orbit" className="mt-2 text-center text-sm text-[var(--muted)]">ลากซ้าย–ขวาเพื่อหมุนกล่อง</p>
+      <p id={orbitId} className="mt-2 text-center text-sm text-[var(--muted)]">ลากหรือใช้ลูกศรเพื่อหมุนกล่อง · Drag or use arrow keys</p>
       {reveal && activeAttachment && (
         <ModalDialog aria-labelledby={titleId} onDismiss={() => setSelected(null)} dismissOnBackdrop
           className={styles.attachmentDialog} data-gift-attachment-dialog={selected}>
           <div className={styles.attachmentHeader}>
-            <h2 id={titleId} className="font-bold">{selected === "letter" ? "จดหมายในกล่อง" : "ลูกแก้วหิมะในกล่อง"}</h2>
-            <button type="button" onClick={() => setSelected(null)} aria-label="ปิดของแนบ"
+            <h2 id={titleId} className="font-bold">{selected === "letter" ? "จดหมายในกล่อง · Gift letter" : "ลูกแก้วหิมะในกล่อง · Gift snow globe"}</h2>
+            <button type="button" onClick={() => setSelected(null)} aria-label="ปิดของแนบ · Close attachment"
               className="grid size-11 shrink-0 place-items-center rounded-lg border border-[var(--border)] hover:border-[var(--action)]">
               <X size={19} aria-hidden="true" />
             </button>

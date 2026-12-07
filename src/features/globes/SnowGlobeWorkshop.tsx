@@ -5,42 +5,30 @@ import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
 
 import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
 import { ShareButton } from "@/components/ui/ShareButton";
-import { rememberGiftItem } from "@/features/gifts/giftLibrary";
+import Link from "next/link";
+import { forgetGiftItem, rememberGiftItem } from "@/features/gifts/giftLibrary";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Minus, Plus, RotateCcw, Shuffle, Sparkles } from "lucide-react";
 import styles from "./snow-globe.module.css";
 
-const BASES = [
-  { id: "bronze", label: "สำริดลายไทย", color: "#6b4f32" },
-  { id: "wood", label: "ไม้สักอุ่น", color: "#7a4b2a" },
-  { id: "gold", label: "ทองแชมเปญ", color: "#d4a553" },
-] as const;
-
 import { useReducedMotion } from "@/features/graphics/useReducedMotion";
-import { DEFAULT_SNOW_COLOR, GLOBE_OBJECTS, positionInGlobe, type GlobeObject, type GlobeObjectId } from "./globeLayout";
+import {
+  canPlace, DEFAULT_SNOW_COLOR, GLOBE_BASES, GLOBE_LIMIT, GLOBE_OBJECTS, nextPlacement,
+  readGlobeLayout, type GlobeBase, type GlobeObject, type GlobeObjectId, type GlobeVisibility,
+} from "./globeLayout";
+import { globeWrite } from "./globeRequest";
 
 const SnowGlobeScene = dynamic(() => import("./SnowGlobeScene"), { ssr: false });
-
-const START_POSITIONS: Record<GlobeObjectId, { x: number; z: number }> = {
-  tree: { x: -0.33, z: 0.07 },
-  cabin: { x: 0.34, z: 0.16 },
-  reindeer: { x: -0.43, z: 0.40 },
-  snowman: { x: 0.38, z: 0.46 },
-  heart: { x: 0.06, z: 0.57 },
-  boy: { x: -0.59, z: -0.12 },
-  girl: { x: -0.33, z: -0.41 },
-  gnome: { x: 0.05, z: -0.55 },
-  santa: { x: 0.38, z: -0.40 },
-  gingerbread: { x: 0.60, z: -0.12 },
-};
 const MIN_ZOOM = 0.76;
 const MAX_ZOOM = 1.65;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 interface SnowGlobeWorkshopProps {
-  initialBase?: (typeof BASES)[number]["id"];
+  initialBase?: GlobeBase;
+  initialToken?: string;
+  initialVisibility?: GlobeVisibility;
   initialObjects?: GlobeObject[];
   initialMessage?: string;
   initialSnowColor?: string;
@@ -50,64 +38,76 @@ interface SnowGlobeWorkshopProps {
 export function SnowGlobeWorkshop({
   initialBase = "bronze",
   initialObjects = [],
-  initialMessage = "Merry Christmas 2026",
+  initialMessage = "",
+  initialToken,
+  initialVisibility = "link",
   initialSnowColor = DEFAULT_SNOW_COLOR,
   readOnly = false,
 }: SnowGlobeWorkshopProps) {
-  const [base, setBase] = useState<(typeof BASES)[number]["id"]>(initialBase);
-  const [objects, setObjects] = useState(initialObjects);
-  const [selectedId, setSelectedId] = useState<GlobeObjectId | null>(initialObjects[0]?.id ?? null);
+  const id = useId();
+  const draftKey = initialToken ? "globe-edit-" + initialToken : "globe";
+  const options = { enabled: !readOnly };
+  const [base, setBase] = useDraftField(draftKey, "base", initialBase, options);
+  const [serializedObjects, setSerializedObjects] = useDraftField(draftKey, "objects", JSON.stringify(initialObjects), options);
+  const objects = useMemo(() => {
+    try { return readGlobeLayout(JSON.parse(serializedObjects)); } catch { return []; }
+  }, [serializedObjects]);
+  const [selectedId, setSelectedId] = useState<string | null>(initialObjects[0]?.key ?? null);
+  const selected = objects.find(object => object.key === selectedId);
   const [moving, setMoving] = useState(false);
   const [shake, setShake] = useState(0);
   const [error, setError] = useState("");
   const systemReduced = useReducedMotion();
   const [lessMotion, setLessMotion] = useState(false);
   const reduced = systemReduced || lessMotion;
-  const [message, setMessage] = useDraftField("globe", "message", initialMessage, { enabled: !readOnly });
-  const [snowColor, setSnowColor] = useState(initialSnowColor);
+  const [message, setMessage] = useDraftField(draftKey, "message", initialMessage, options);
+  const [snowColor, setSnowColor] = useDraftField(draftKey, "snow", initialSnowColor, options);
+  const [visibility, setVisibility] = useDraftField(draftKey, "visibility", initialVisibility, options);
+  const [submission, setSubmission] = useDraftField(draftKey, "submission", "", options);
+  const [notice, setNotice] = useState("");
+  const [placement, setPlacement] = useState("");
   const [spinning, setSpinning] = useState(false);
   const [dragAngle, setDragAngle] = useState<number | null>(null);
   const [pitch, setPitch] = useState(6);
   const [zoom, setZoom] = useState(1);
   const angleRef = useRef(0);
   const dragged = useRef(false);
+  const [inView, setInView] = useState(true);
   const [shaking, setShaking] = useState(false);
   const saveLock = useRef(false);
   const [saving, setSaving] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
 
-  const draft = JSON.stringify([base, objects, message, snowColor]);
+  const draft = JSON.stringify({ baseStyle: base, objects, message, snowColor, visibility });
   const markDraftSaved = useUnsavedDraft(draft, !readOnly);
 
   async function handleCreateLink() {
     if (saveLock.current) return;
     saveLock.current = true;
-    const clearSavedDraft = captureWorkshopDraft("globe");
     setSaving(true);
     setError("");
+    setNotice("");
+    setShareUrl("");
     try {
-      const res = await fetch("/api/globes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          baseStyle: base,
-          objects,
-          snowColor,
-          message,
-          visibility: "link",
-        }),
+      let previous: { draft?: string; key?: string } = {};
+      try { previous = JSON.parse(submission || "{}"); } catch { /* New request. */ }
+      const key = previous.draft === draft && previous.key ? previous.key : crypto.randomUUID();
+      setSubmission(JSON.stringify({ draft, key }));
+      const clearSavedDraft = captureWorkshopDraft(draftKey);
+      const res = await globeWrite({
+        ...JSON.parse(draft), idempotencyKey: key,
+        ...(initialToken ? { action: "edit", token: initialToken } : {}),
       });
       const data = await res.json();
-      if (res.ok && data.token) {
-        rememberGiftItem("globes", data.token, message);
-        setShareUrl(`${window.location.origin}/globes/${data.token}`);
-        markDraftSaved(draft);
-        clearSavedDraft();
-      } else {
-        setError(data.error ?? "สร้างลิงก์ไม่สำเร็จ ลองอีกครั้ง");
-      }
-    } catch {
-      setError("เชื่อมต่อไม่สำเร็จ ลองอีกครั้ง");
+      if (!res.ok || !data.token) throw new Error(data.error || "บันทึกไม่ได้ · Could not save");
+      if (visibility === "private") forgetGiftItem("globes", data.token);
+      else rememberGiftItem("globes", data.token, message || "ลูกแก้วหิมะ · Snow globe");
+      if (visibility === "link") setShareUrl(window.location.origin + "/globes/" + data.token);
+      setNotice("บันทึกลูกแก้วแล้ว · Snow globe saved");
+      markDraftSaved(draft);
+      clearSavedDraft();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "เชื่อมต่อไม่ได้ · Connection failed");
     } finally {
       saveLock.current = false;
       setSaving(false);
@@ -123,12 +123,18 @@ export function SnowGlobeWorkshop({
     const target = surface.current;
     if (!target) return;
     const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && document.activeElement !== target) return;
       event.preventDefault();
       const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 120 : 1);
       setZoom((current) => clamp(current * Math.exp(-delta * 0.0018), MIN_ZOOM, MAX_ZOOM));
     };
     target.addEventListener("wheel", wheel, { passive: false });
-    return () => target.removeEventListener("wheel", wheel);
+    const visibility = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    visibility.observe(target);
+    return () => {
+      visibility.disconnect();
+      target.removeEventListener("wheel", wheel);
+    };
   }, []);
 
   function triggerShake() {
@@ -138,29 +144,42 @@ export function SnowGlobeWorkshop({
     shakeTimer.current = window.setTimeout(() => setShaking(false), 600);
   }
 
+  function editObject(patch: Partial<GlobeObject>) {
+    if (!selected || saving) return;
+    const next = { ...selected, ...patch };
+    if (!canPlace(next, objects)) {
+      setPlacement("พื้นที่ไม่พอ ลองขยับหรือย่อชิ้นงาน · Make room or reduce the size");
+      return;
+    }
+    setPlacement("");
+    setSerializedObjects(JSON.stringify(objects.map(object => object.key === next.key ? next : object)));
+  }
+
   function moveSelected(dx: number, dz: number) {
-    setObjects((current) => current.map((object) => object.id === selectedId
-      ? { ...object, ...positionInGlobe(object.x + dx, object.z + dz) }
-      : object));
+    if (selected) editObject({ x: selected.x + dx, z: selected.z + dz });
   }
 
-  function selectOrAdd(id: GlobeObjectId) {
-    setObjects((current) => current.some((object) => object.id === id)
-      ? current
-      : [...current, { id, ...START_POSITIONS[id] }]);
-    setSelectedId(id);
+  function addObject(objectId: GlobeObjectId) {
+    const next = nextPlacement(objectId, crypto.randomUUID(), objects);
+    if (!next) {
+      setPlacement("พื้นที่ไม่พอ · No room for another piece");
+      return;
+    }
+    setPlacement("");
+    setSerializedObjects(JSON.stringify([...objects, next]));
+    setSelectedId(next.key);
   }
 
-  const moveMode = moving && !readOnly;
-  const availableObjects = GLOBE_OBJECTS.filter(({ id }) => !objects.some((object) => object.id === id));
+  const moveMode = moving && !!selected && !readOnly && !saving;
+  const availableObjects = GLOBE_OBJECTS.filter(({ id }) => nextPlacement(id, "candidate", objects));
 
   function addRandomObject() {
     const choice = availableObjects[Math.floor(Math.random() * availableObjects.length)];
-    if (choice) selectOrAdd(choice.id);
+    if (choice) addObject(choice.id);
   }
 
   function toggleSpin() {
-    if (moveMode) return;
+    if (moveMode || reduced) return;
     setDragAngle(null);
     setSpinning((value) => !value);
   }
@@ -184,7 +203,7 @@ export function SnowGlobeWorkshop({
     setZoom(1);
   }
 
-  const baseStyle = BASES.find((b) => b.id === base) ?? BASES[0];
+  const baseStyle = GLOBE_BASES.find((b) => b.id === base) ?? GLOBE_BASES[0];
 
   return (
     <div className={`${styles.layout} ${readOnly ? styles.reader : ""}`}>
@@ -193,9 +212,9 @@ export function SnowGlobeWorkshop({
           ref={surface}
           role={moveMode ? "group" : "button"}
           tabIndex={moveMode ? undefined : 0}
-          aria-label={moveMode ? "ลูกแก้วหิมะ ลากเพื่อย้ายวัตถุที่เลือก" : "หมุนลูกแก้วหิมะ"}
+          aria-label={moveMode ? "ลากเพื่อย้าย · Drag selected piece" : "หมุนลูกแก้วหิมะ · Orbit globe"}
           aria-pressed={moveMode ? undefined : spinning}
-          aria-describedby="globe-interaction"
+          aria-describedby={id + "-interaction"}
           data-view-angle={dragAngle ?? 0}
           data-view-pitch={pitch}
           data-view-zoom={zoom}
@@ -262,25 +281,20 @@ export function SnowGlobeWorkshop({
         >
           <div className={styles.stage} data-globe-stage>
             <div aria-hidden="true" className={styles.fallback}>
-              {objects.map((object) => (
-                <span key={object.id}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 text-3xl"
-                  style={{ left: `${50 + object.x * 32}%`, top: `${58 + object.z * 22}%` }}>
-                  {GLOBE_OBJECTS.find((item) => item.id === object.id)?.symbol}
-                </span>
-              ))}
+              <span className={styles.fallbackSnow} />
             </div>
-            <SnowGlobeScene objects={objects} base={base} angleRef={angleRef} dragAngle={dragAngle} spinning={spinning}
-              pitch={pitch} zoom={zoom} shake={shake} reduced={reduced} snowColor={snowColor} />
+            <p className={styles.fallbackLabel}>แสดงตัวอย่าง 3D เมื่อ WebGL พร้อม · 3D preview requires WebGL</p>
+            <SnowGlobeScene inView={inView} objects={objects} base={baseStyle.id} engraving={message.trim()} angleRef={angleRef}
+              dragAngle={dragAngle} spinning={spinning && !reduced} pitch={pitch} zoom={zoom} shake={shake}
+              reduced={reduced} snowColor={snowColor} selectedKey={readOnly ? null : selectedId} />
           </div>
         </div>
-
-        <p className={styles.inscription} style={{ borderColor: baseStyle.color }}>{message.trim() || "Christmas 2026"}</p>
+        {message.trim() && <p className={styles.engraving} dir="auto"><span className="sr-only">ข้อความสลัก · Engraving </span>{message.trim()}</p>}
         <div className={styles.controls}>
           <div role="group" aria-label="ซูมลูกแก้ว" className={styles.zoomControls}>
-            <button type="button" aria-label="ซูมออก" onClick={() => changeZoom(1 / 1.18)} disabled={zoom <= MIN_ZOOM}><Minus size={17} /></button>
-            <button type="button" aria-label="ซูมเข้า" onClick={() => changeZoom(1.18)} disabled={zoom >= MAX_ZOOM}><Plus size={17} /></button>
-            <button type="button" aria-label="คืนมุมมองเดิม" onClick={resetView}><RotateCcw size={16} /></button>
+            <button type="button" aria-label="ซูมออก · Zoom out" onClick={() => changeZoom(1 / 1.18)} disabled={zoom <= MIN_ZOOM}><Minus size={17} /></button>
+            <button type="button" aria-label="ซูมเข้า · Zoom in" onClick={() => changeZoom(1.18)} disabled={zoom >= MAX_ZOOM}><Plus size={17} /></button>
+            <button type="button" aria-label="คืนมุมมองเดิม · Reset view" onClick={resetView}><RotateCcw size={16} /></button>
           </div>
           <button
           type="button"
@@ -288,126 +302,95 @@ export function SnowGlobeWorkshop({
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--action)] px-5 text-sm font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)]"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          เขย่าลูกแก้ว
+          เขย่าลูกแก้ว · Shake
           </button>
           <label className="flex min-h-11 items-center gap-2 text-xs text-[var(--muted)]">
             <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={(event) => setLessMotion(event.target.checked)} />
-            ลดเอฟเฟกต์
+            ลดเอฟเฟกต์ · Reduce motion
           </label>
         </div>
-        <p id="globe-interaction" className={styles.hint}>
-          {moveMode ? "ลากเพื่อย้ายวัตถุที่เลือก" : spinning ? "แตะลูกแก้วอีกครั้งเพื่อหยุดหมุน" : "ลากเพื่อหมุน · เลื่อนล้อเมาส์หรือกางสองนิ้วเพื่อซูม"}
+        <p id={id + "-interaction"} className={styles.hint}>
+          {moveMode ? "ลากเพื่อย้าย · Drag to move" : spinning ? "แตะเพื่อหยุด · Tap to stop" : "ลากเพื่อหมุน กางสองนิ้วเพื่อซูม · Drag to orbit, pinch to zoom"}
         </p>
       </section>
 
-      {!readOnly && (
-        <section className={styles.panel}>
-          <h2 className="text-xl font-bold text-[var(--text)]">แต่งลูกแก้วหิมะ</h2>
-
+      {!readOnly && <section className={styles.panel} aria-label="แต่งลูกแก้วหิมะ · Snow globe workshop">
+        <div className={styles.panelHeader}>
+          <h2>แต่งลูกแก้วหิมะ</h2>
+          <Link href="/globes/mine" className="inline-flex min-h-11 items-center text-sm text-[var(--action)]">ลูกแก้วของฉัน · My globes</Link>
+        </div>
+        <fieldset disabled={saving} className={styles.editor}>
           <fieldset>
-            <legend className="mb-2 text-xs font-bold text-[var(--muted)]">วัตถุในลูกแก้ว</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {GLOBE_OBJECTS.map((obj) => (
-                <button
-                  key={obj.id}
-                  type="button"
-                  onClick={() => selectOrAdd(obj.id)}
-                  aria-pressed={selectedId === obj.id}
-                  className={`min-h-11 rounded-xl border px-3 text-xs font-semibold transition ${
-                    selectedId === obj.id
-                      ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
-                      : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
-                  }`}
-                >
-                  {objects.some((object) => object.id === obj.id) ? obj.label : `เพิ่ม${obj.label}`}
-                </button>
-              ))}
+            <legend>ของตกแต่ง · Decorations <span> {objects.length}/{GLOBE_LIMIT}</span></legend>
+            <div className={styles.catalog}>
+              {GLOBE_OBJECTS.map(object => <button key={object.id} type="button"
+                className={styles.option}
+                onClick={() => addObject(object.id)} disabled={objects.length >= GLOBE_LIMIT}>
+                <span>{object.label}</span><small lang="en">{object.english}</small>
+              </button>)}
             </div>
-            <button
-              type="button"
-              onClick={addRandomObject}
-              disabled={availableObjects.length === 0}
-              className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-3 text-sm font-semibold enabled:hover:border-[var(--action)] disabled:opacity-55"
-            >
-              <Shuffle className="h-4 w-4" aria-hidden="true" />
-              {availableObjects.length ? "สุ่มเพิ่มของ" : "เพิ่มของครบแล้ว"}
+            <button type="button" className={styles.secondary} disabled={!availableObjects.length} onClick={addRandomObject}>
+              <Shuffle size={16} aria-hidden="true" /> สุ่มเพิ่ม · Random
             </button>
-            {selectedId && (
-              <div className={styles.objectControls} role="group" aria-label="ควบคุมวัตถุที่เลือก">
-                <button type="button" aria-pressed={moving} onClick={() => {
-                  setSpinning(false);
-                  setMoving((value) => !value);
-                }} className="min-h-11 rounded-lg border border-[var(--border)] px-3 text-xs">
-                  {moving ? "กลับไปหมุนลูกแก้ว" : "ลากเพื่อย้ายวัตถุ"}
+          </fieldset>
+          {objects.length > 0 && <fieldset>
+            <legend>จัดวาง · Arrange</legend>
+            <label className={styles.label}>ชิ้นที่เลือก · Selected piece
+              <select value={selectedId ?? ""} onChange={event => { setSelectedId(event.target.value || null); setPlacement(""); }}>
+                <option value="">เลือกชิ้นงาน · Select a piece</option>
+                {objects.map((object, index) => <option key={object.key} value={object.key}>{index + 1}. {GLOBE_OBJECTS.find(item => item.id === object.id)?.label}</option>)}
+              </select>
+            </label>
+            {selected && <>
+              <div className={styles.objectControls}>
+                <button type="button" aria-pressed={moving} className={styles.secondary} onClick={() => { setSpinning(false); setMoving(!moving); }}>
+                  {moving ? "กลับไปหมุน · Orbit" : "ลากเพื่อย้าย · Drag to move"}
                 </button>
-                <button type="button" onClick={() => {
-                  setObjects(objects.filter((object) => object.id !== selectedId));
-                  setSelectedId(null);
-                  setMoving(false);
-                }} className="min-h-11 rounded-lg border border-[var(--border)] px-3 text-xs">
-                  ลบชิ้นที่เลือก
-                </button>
-                {([["ซ้าย", -0.15, 0], ["ขวา", 0.15, 0], ["หน้า", 0, 0.15], ["หลัง", 0, -0.15]] as const).map(([label, x, z]) => (
-                  <button type="button" key={label} onClick={() => moveSelected(x, z)} className="min-h-11 rounded-lg border border-[var(--border)] px-3 text-xs">ย้าย{label}</button>
-                ))}
+                <button type="button" className={styles.secondary} onClick={() => {
+                  setSerializedObjects(JSON.stringify(objects.filter(object => object.key !== selectedId)));
+                  setSelectedId(null); setMoving(false); setPlacement("");
+                }}>ลบ · Remove</button>
               </div>
-            )}
-          </fieldset>
-
+              <div className={styles.objectControls}>
+                {([["ซ้าย · Left", -.06, 0], ["ขวา · Right", .06, 0], ["หน้า · Forward", 0, .06], ["หลัง · Back", 0, -.06]] as const)
+                  .map(([label, x, z]) => <button type="button" key={label} className={styles.secondary} onClick={() => moveSelected(x,z)}>{label}</button>)}
+              </div>
+              <label className={styles.label}>หมุน · Rotation <input type="range" min="-180" max="180" step="5" value={selected.yaw}
+                onChange={event => editObject({ yaw: Number(event.target.value) })} /></label>
+              <label className={styles.label}>ขนาด · Size <input type="range" min=".55" max="1.2" step=".05" value={selected.scale}
+                onChange={event => editObject({ scale: Number(event.target.value) })} /></label>
+            </>}
+          </fieldset>}
+          {placement && <p role="status" className={styles.hint}>{placement}</p>}
           <fieldset>
-            <legend className="mb-2 text-xs font-bold text-[var(--muted)]">ฐานลูกแก้ว</legend>
-            <div className="grid grid-cols-3 gap-2">
-              {BASES.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => setBase(b.id)}
-                  aria-pressed={base === b.id}
-                  className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
-                    base === b.id
-                      ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
-                      : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
-                  }`}
-                >
-                  {b.label}
-                </button>
-              ))}
+            <legend>ฐานและหิมะ · Base & snow</legend>
+            <div className={styles.catalog}>
+              {GLOBE_BASES.map(item => <button key={item.id} type="button" className={styles.option}
+                aria-pressed={base === item.id} onClick={() => setBase(item.id)}>
+                <span className={styles.swatch} style={{ backgroundColor: item.color }} />{item.label}
+              </button>)}
             </div>
+            <label className={styles.label}>ข้อความสลักบนฐาน · Base engraving
+              <input maxLength={40} value={message} onChange={event => setMessage(event.target.value)} placeholder="ไม่บังคับ · Optional" />
+            </label>
+            <label className={styles.label}>สีหิมะ · Snow color<input type="color" value={snowColor} onChange={event => setSnowColor(event.target.value)} /></label>
           </fieldset>
-
-          <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold">
-            สีเกล็ดหิมะ
-            <input type="color" value={snowColor} onChange={(event) => setSnowColor(event.target.value)}
-              className="h-11 w-16 cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--night)] p-1" />
+          <label className={styles.label}>การมองเห็น · Visibility
+            <select value={visibility} onChange={event => setVisibility(event.target.value)}>
+              <option value="link">ทุกคนที่มีลิงก์ · Anyone with link</option>
+              <option value="gift_only">เฉพาะในของขวัญ · Gift only</option>
+              <option value="private">ส่วนตัว · Private</option>
+            </select>
           </label>
-
-          <label className="flex flex-col gap-1 text-xs font-bold">
-            <span>ข้อความบนฐานลูกแก้ว</span>
-            <input
-              type="text"
-              maxLength={40}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="เช่น สุขสันต์วันคริสต์มาส 2026"
-              className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal text-[var(--text)]"
-            />
-          </label>
-
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleCreateLink}
-            className="festival-button festival-button-primary mt-1 min-h-12 w-full gap-2 text-sm"
-          >
-            {saving && <LoadingSpinner />}
-            {saving ? "กำลังสร้างลิงก์…" : "สร้างลิงก์ส่งลูกแก้วให้เพื่อน"}
+          <button type="button" className="festival-button festival-button-primary min-h-12 w-full" onClick={() => void handleCreateLink()}>
+            {saving && <LoadingSpinner />}{saving ? "กำลังบันทึก · Saving…" : initialToken ? "บันทึกการแก้ไข · Save changes" : "บันทึกลูกแก้ว · Save globe"}
           </button>
-
-          {error && <Feedback tone="error">{error}</Feedback>}
-
-          {shareUrl && <><Feedback tone="success">สร้างลิงก์ลูกแก้วหิมะแล้ว</Feedback><ShareButton title="ลูกแก้วหิมะ" url={shareUrl} /></>}
-        </section>
-      )}
+        </fieldset>
+        {error && <Feedback tone="error">{error}</Feedback>}
+        {notice && <Feedback tone="success">{notice}</Feedback>}
+        {shareUrl && <ShareButton url={shareUrl} title="ลูกแก้วหิมะ · Snow globe" />}
+        {notice && visibility !== "private" && <Link href="/gifts/new" className={styles.secondary}>ใส่ในของขวัญ · Attach to gift</Link>}
+      </section>}
     </div>
   );
 }

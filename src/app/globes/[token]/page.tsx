@@ -2,10 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { SnowGlobeWorkshop } from "@/features/globes/SnowGlobeWorkshop";
-import { readGlobeAppearance } from "@/features/globes/globeLayout";
+import { LETTER_TOKEN } from "@/lib/server/letterProtection";
+import { readGlobeAppearance, readGlobeBase } from "@/features/globes/globeLayout";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 
 export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false, follow: false } };
 
 export default async function GlobeTokenPage({
   params,
@@ -13,6 +15,7 @@ export default async function GlobeTokenPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
+  if (!LETTER_TOKEN.test(token)) notFound();
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return (
@@ -29,7 +32,8 @@ export default async function GlobeTokenPage({
     .from("globes")
     .select("base_style, objects_json, message")
     .eq("share_token", token)
-    .neq("visibility", "gift_only")
+    .eq("visibility", "link")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (!globe) notFound();
@@ -39,9 +43,9 @@ export default async function GlobeTokenPage({
       <SiteHeader title="ลูกแก้วหิมะถึงคุณ" />
       <main className="flex flex-1 flex-col">
         <SnowGlobeWorkshop
-          initialBase={globe.base_style as "bronze" | "wood" | "gold"}
+          initialBase={readGlobeBase(globe.base_style)}
           {...readGlobeAppearance(globe.objects_json)}
-          initialMessage={globe.message ?? "Merry Christmas 2026"}
+          initialMessage={globe.message ?? ""}
           readOnly
         />
         <div className="pb-8 text-center">
@@ -49,7 +53,7 @@ export default async function GlobeTokenPage({
             href="/globes/new"
             className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--raised)] px-5 text-sm font-semibold text-[var(--text)] hover:border-[var(--action)]"
           >
-            สร้างลูกแก้วหิมะของคุณเอง
+            สร้างลูกแก้วหิมะ · Create a globe
           </Link>
         </div>
       </main>

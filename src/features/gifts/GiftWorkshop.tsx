@@ -4,9 +4,12 @@ import { Feedback } from "@/components/ui/FestivalControls";
 import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
 import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
 
+import Link from "next/link";
+import { giftRequest } from "./giftRequest";
+import type { GiftOwned } from "./giftOwned";
 import { ShareButton } from "@/components/ui/ShareButton";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Gift, Lock, ImagePlus, Sparkles } from "lucide-react";
 import { readSongAttachment } from "@/lib/songAttachment";
 import { SongAttachment } from "@/components/ui/SongAttachment";
@@ -16,7 +19,7 @@ import { GiftBoxPreview } from "./GiftBoxPreview";
 import { GiftDraftAttachments } from "./GiftDraftAttachments";
 import { readGiftAttachmentToken } from "./giftDraftData";
 import { GiftFireworks } from "./GiftFireworks";
-import { GIFT_OPEN_MS, PAPER_PALETTE, RIBBON_PALETTE, type BoxShape, type PaperColor, type RibbonColor } from "./giftAppearance";
+import { GIFT_OPEN_MS, PAPER_PALETTE, RIBBON_PALETTE, readGiftAppearance } from "./giftAppearance";
 
 import { GiftItemPicker } from "./GiftItemPicker";
 import { GIFT_PHOTO_BYTES, isGiftPhotoPath } from "./giftPhotos";
@@ -24,23 +27,58 @@ import { GIFT_PHOTO_BYTES, isGiftPhotoPath } from "./giftPhotos";
 type GiftPhoto = { path: string; previewUrl: string; name: string; busy: boolean; error: string };
 const emptyPhoto: GiftPhoto = { path: "", previewUrl: "", name: "", busy: false, error: "" };
 
-export function GiftWorkshop() {
-  const [step, setStep] = useState<0 | 1 | 2>(0);
+export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSaved?: () => void }) {
+  const draftKey = initial ? "gift-edit-" + initial.share_token : "gift";
+  const appearance = readGiftAppearance(initial?.box_shape,initial?.paper_color,initial?.ribbon_color);
+  const [stepValue, setStepValue] = useDraftField(draftKey,"step","0");
+  const step = (stepValue === "1" ? 1 : stepValue === "2" ? 2 : 0);
+  const panelHeading = useRef<HTMLHeadingElement>(null);
+  const setStep = (next: number) => {
+    setStepValue(String(next));
+    window.requestAnimationFrame(() => {
+      panelHeading.current?.focus({preventScroll:true});
+      if (window.matchMedia("(max-width: 1023px)").matches) panelHeading.current?.scrollIntoView({block:"start"});
+    });
+  };
   const [mode, setMode] = useState<"create" | "receive">("create");
-  const [shape, setShape] = useState<BoxShape>("square");
-  const [paper, setPaper] = useState<PaperColor>("cranberry");
-  const [ribbon, setRibbon] = useState<RibbonColor>("gold");
-  const [skyName, setSkyName] = useDraftField("gift", "skyName", "");
-  const [wish, setWish] = useDraftField("gift", "wish", "");
-  const [songUrl, setSongUrl] = useDraftField("gift", "songUrl", "");
+  const [shape, setShape] = useDraftField(draftKey,"shape",appearance.shape);
+  const [paper, setPaper] = useDraftField(draftKey,"paper",appearance.paper);
+  const [ribbon, setRibbon] = useDraftField(draftKey,"ribbon",appearance.ribbon);
+  const [senderName, setSenderName] = useDraftField(draftKey,"sender",initial?.sender_name ?? "");
+  const [skyName, setSkyName] = useDraftField(draftKey,"skyName",initial?.sky_name ?? "");
+  const [wish, setWish] = useDraftField(draftKey,"wish",initial?.wish_text ?? "");
+  const [songUrl, setSongUrl] = useDraftField(draftKey,"songUrl",initial?.song_url ?? "");
   const song = readSongAttachment(songUrl);
-  const [photos, setPhotos] = useState([emptyPhoto, emptyPhoto]);
+  const [photoDraft,setPhotoDraft] = useDraftField(draftKey,"photos",JSON.stringify((initial?.photos ?? []).map(path => ({path,name:""}))));
+  const draftPhotos = useMemo(() => {
+    try {
+      const data = JSON.parse(photoDraft) as { path: string; name: string }[];
+      return Array.isArray(data) ? data : [];
+    } catch { return []; }
+  },[photoDraft]);
+  const photoDraftRef = useRef(draftPhotos);
+  useEffect(() => { photoDraftRef.current = draftPhotos; },[draftPhotos]);
+  const [photoUi,setPhotoUi] = useState([emptyPhoto, emptyPhoto]);
+  const [draftId,setDraftId] = useDraftField(draftKey,"draftId","");
+  const draftIdRef = useRef("");
+  const [submission,setSubmission] = useDraftField(draftKey,"request","");
+  const photos = photoUi.map((state,index) => {
+    const saved = draftPhotos[index];
+    if (!saved?.path) return state;
+    const previousIndex = initial?.photos.indexOf(saved.path) ?? -1;
+    const query = previousIndex >= 0 && initial
+      ? new URLSearchParams({owner:initial.share_token,slot:String(previousIndex+1)})
+      : new URLSearchParams({draft:draftId,path:saved.path});
+    return { ...state,...saved, previewUrl: state.previewUrl || "/api/gifts/photo?" + query };
+  });
   const [creatingLink, setCreatingLink] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
-  const [openDay, setOpenDay] = useState("");
-  const [release, setRelease] = useState<"instant" | "scheduled">("instant");
-  const [letterLink, setLetterLink] = useDraftField("gift", "letterLink", "");
-  const [globeLink, setGlobeLink] = useDraftField("gift", "globeLink", "");
+  const [openDay, setOpenDay] = useDraftField(draftKey,"openDay",initial?.open_day ?? "");
+  const [release, setRelease] = useDraftField(draftKey,"release",initial?.open_day ? "scheduled" : "instant");
+  const [visibility,setVisibility] = useDraftField(draftKey,"visibility",initial?.visibility ?? "link");
+  const [letterLink, setLetterLink] = useDraftField(draftKey,"letterLink",initial?.letterToken ?? "");
+  const [globeLink, setGlobeLink] = useDraftField(draftKey,"globeLink",initial?.globeToken ?? "");
+  const [saved, setSaved] = useState(false);
   const [linkError, setLinkError] = useState("");
   const savingLink = useRef(false);
 
@@ -73,13 +111,28 @@ export function GiftWorkshop() {
   }
 
   function updatePhoto(index: number, patch: Partial<GiftPhoto>) {
-    setPhotos((current) => current.map((photo, position) => position === index ? { ...photo, ...patch } : photo));
+    setPhotoUi((current) => current.map((photo, position) => position === index ? { ...photo, ...patch } : photo));
   }
 
   function clearPhotoPreview(index: number) {
     const previous = photoPreviews.current.get(index);
     if (previous) URL.revokeObjectURL(previous);
     photoPreviews.current.delete(index);
+  }
+
+  function getDraftId() {
+    if (draftId) return draftId;
+    const id = draftIdRef.current || crypto.randomUUID();
+    draftIdRef.current = id;
+    setDraftId(id);
+    return id;
+  }
+
+  function storePhoto(index: number, path: string, name: string) {
+    const latest = photoDraftRef.current;
+    const next = [0,1].map(slot => slot === index ? {path,name} : latest[slot] ?? {path:"",name:""});
+    photoDraftRef.current = next;
+    setPhotoDraft(JSON.stringify(next));
   }
 
   async function handlePhotoUpload(index: number, input: HTMLInputElement) {
@@ -89,72 +142,98 @@ export function GiftWorkshop() {
 
     updatePhoto(index, { busy: true, error: "" });
     try {
-      if (!file.type.startsWith("image/")) throw new Error("กรุณาเลือกไฟล์รูปภาพ");
+      if (!file.type.startsWith("image/")) throw new Error("กรุณาเลือกไฟล์รูปภาพ · Select an image file");
       const { file: compressed } = await compressImageForUpload(file);
-      if (compressed.size > GIFT_PHOTO_BYTES) throw new Error("หลังย่อแล้วรูปนี้ยังเกิน 1 MB");
+      if (compressed.size > GIFT_PHOTO_BYTES) throw new Error("หลังย่อแล้วรูปนี้ยังเกิน 1 MB · Photo still exceeds 1 MB");
       const form = new FormData();
       form.append("file", compressed);
       form.append("purpose", "gift");
-      const response = await fetch("/api/upload", { method: "POST", body: form });
+      form.append("draft",getDraftId());
+      const response = await giftRequest("/api/upload", { method: "POST", body: form });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "อัปโหลดรูปไม่สำเร็จ");
-      if (!isGiftPhotoPath(result.path)) throw new Error("อัปโหลดรูปไม่สำเร็จ");
+      if (!response.ok) throw new Error(result.error ?? "อัปโหลดรูปไม่สำเร็จ · Upload failed");
+      if (!isGiftPhotoPath(result.path)) throw new Error("อัปโหลดรูปไม่สำเร็จ · Upload failed");
       clearPhotoPreview(index);
       const previewUrl = URL.createObjectURL(compressed);
       photoPreviews.current.set(index, previewUrl);
-      updatePhoto(index, { path: result.path, previewUrl, name: file.name });
+      storePhoto(index,result.path,file.name);
+      updatePhoto(index, { previewUrl, error: "" });
     } catch (error) {
-      updatePhoto(index, { error: error instanceof Error ? error.message : "อัปโหลดรูปไม่สำเร็จ" });
+      updatePhoto(index, { error: error instanceof Error ? error.message : "อัปโหลดรูปไม่สำเร็จ · Upload failed" });
     } finally {
       updatePhoto(index, { busy: false });
     }
   }
 
-  const draft = JSON.stringify([shape, paper, ribbon, skyName, wish, songUrl, photos.map(({path, busy}) => [path, busy]), openDay, release, letterLink, globeLink]);
+  const draft = JSON.stringify([shape,paper,ribbon,senderName,skyName,wish,songUrl,photoDraft,openDay,release,letterLink,globeLink,visibility]);
   const markDraftSaved = useUnsavedDraft(draft);
 
   async function handleCreateShareLink() {
     if (savingLink.current || photos.some((photo) => photo.busy)) return;
     if (songUrl.trim() && !song) {
-      setLinkError("ใช้ลิงก์วิดีโอ YouTube หรือลิงก์ไฟล์เสียง HTTPS");
+      setLinkError("ใช้ลิงก์ YouTube หรือไฟล์เสียง HTTPS · Use YouTube or HTTPS audio");
       return;
     }
     savingLink.current = true;
-    const clearSavedDraft = captureWorkshopDraft("gift");
     setLinkError("");
+    setSaved(false);
+    setShareUrl("");
     setCreatingLink(true);
     try {
-      const res = await fetch("/api/gifts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          locationId: "bangkok",
-          shape,
-          paper,
-          ribbon,
-          skyName,
-          wishText: wish,
-          songUrl: song?.value,
-          photoPaths: photos.map((photo) => photo.path).filter(Boolean),
-          letterToken: readGiftAttachmentToken(letterLink, "letters", window.location.origin),
-          globeToken: readGiftAttachmentToken(globeLink, "globes", window.location.origin),
-          openDay: release === "scheduled" ? openDay || "2027-01-01" : null,
-        }),
+      const payload = {
+        shape, paper, ribbon, skyName, senderName, wishText: wish, visibility,
+        songUrl: song?.value,
+        photoPaths: photos.map(photo => photo.path).filter(Boolean),
+        letterToken: initial && !initial.letterToken && !letterLink.trim() ? undefined : readGiftAttachmentToken(letterLink,"letters",window.location.origin),
+        globeToken: initial && !initial.globeToken && !globeLink.trim() ? undefined : readGiftAttachmentToken(globeLink,"globes",window.location.origin),
+        openDay: release === "scheduled" ? openDay || "2027-01-01" : null,
+        draftId: getDraftId(),
+        ...(initial && {action:"edit",token:initial.share_token,revision:initial.revision}),
+      };
+      const serialized = JSON.stringify(payload);
+      let previous: { payload?: string; key?: string } = {};
+      try { previous = JSON.parse(submission || "{}"); } catch { /* New request. */ }
+      const key = previous.payload === serialized && previous.key ? previous.key : crypto.randomUUID();
+      setSubmission(JSON.stringify({payload:serialized,key}));
+      const clearSavedDraft = captureWorkshopDraft(draftKey);
+      const res = await giftRequest("/api/gifts",{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,idempotencyKey:key}),
       });
       const data = await res.json().catch(() => null);
       if (res.ok && typeof data?.token === "string") {
-        setShareUrl(`${window.location.origin}/gifts/${data.token}`);
+        setSaved(true);
+        setShareUrl(visibility === "link" ? window.location.origin + "/gifts/" + data.token : "");
         markDraftSaved(draft);
         clearSavedDraft();
+        onSaved?.();
       } else {
-        setLinkError(res.status === 503 ? "ระบบสร้างลิงก์ยังไม่พร้อม กรุณาลองใหม่" : data?.error || (res.status === 429 ? "ส่งคำขอถี่เกินไป กรุณาลองใหม่ภายหลัง" : `สร้างลิงก์ไม่สำเร็จ (${res.status}) กรุณาลองใหม่`));
+        setLinkError(res.status === 503 ? "ระบบสร้างลิงก์ยังไม่พร้อม กรุณาลองใหม่ · Service unavailable. Try again." : data?.error || (res.status === 429 ? "ส่งคำขอถี่เกินไป กรุณาลองใหม่ภายหลัง · Too many requests. Try again later." : `สร้างลิงก์ไม่สำเร็จ (${res.status}) กรุณาลองใหม่`));
       }
     } catch (error) {
-      setLinkError(error instanceof Error && !(error instanceof TypeError) ? error.message : "สร้างลิงก์ไม่สำเร็จ กรุณาลองใหม่");
+      setLinkError(error instanceof Error && !(error instanceof TypeError) ? error.message : "สร้างลิงก์ไม่สำเร็จ กรุณาลองใหม่ · Saving failed. Try again.");
     } finally {
       savingLink.current = false;
       setCreatingLink(false);
     }
+  }
+
+  function resetDraft() {
+    if (!window.confirm("ล้างแบบร่างของขวัญ? · Reset gift draft?")) return;
+    const startingPhotos = JSON.stringify((initial?.photos ?? []).map(path => ({path,name:""})));
+    const startingRelease = initial?.open_day ? "scheduled" : "instant";
+    setStep(0);
+    setShape(appearance.shape); setPaper(appearance.paper); setRibbon(appearance.ribbon);
+    setSenderName(initial?.sender_name ?? ""); setSkyName(initial?.sky_name ?? "");
+    setWish(initial?.wish_text ?? ""); setSongUrl(initial?.song_url ?? "");
+    setOpenDay(initial?.open_day ?? ""); setRelease(startingRelease); setVisibility(initial?.visibility ?? "link");
+    setLetterLink(initial?.letterToken ?? ""); setGlobeLink(initial?.globeToken ?? "");
+    setPhotoDraft(startingPhotos); setPhotoUi([emptyPhoto,emptyPhoto]);
+    clearPhotoPreview(0); clearPhotoPreview(1);
+    setDraftId(""); draftIdRef.current = "";
+    setSubmission(""); setSaved(false); setLinkError(""); setShareUrl("");
+    markDraftSaved(JSON.stringify([appearance.shape,appearance.paper,appearance.ribbon,initial?.sender_name ?? "",
+      initial?.sky_name ?? "",initial?.wish_text ?? "",initial?.song_url ?? "",startingPhotos,initial?.open_day ?? "",
+      startingRelease,initial?.letterToken ?? "",initial?.globeToken ?? "",initial?.visibility ?? "link"]));
   }
 
   function handleOpenGift() {
@@ -167,38 +246,32 @@ export function GiftWorkshop() {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)] lg:px-8">
-      <section aria-label="ภาพตัวอย่างกล่องของขวัญ" className="self-start">
-        <GiftBoxPreview appearance={{ shape, paper, ribbon }} openedAt={openedAt} animating={opening}
+    <div className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-4 px-3 py-4 sm:gap-6 sm:px-4 sm:py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)] lg:px-8">
+      <section aria-label="ภาพตัวอย่างกล่องของขวัญ · Gift preview" className="self-start lg:sticky lg:top-20">
+        <GiftBoxPreview appearance={readGiftAppearance(shape,paper,ribbon)} openedAt={openedAt} animating={opening}
           photoUrls={opened && !fireworks ? photos.flatMap((photo) => photo.previewUrl ? [photo.previewUrl] : []) : []}
           letter={opened && !fireworks && letterLink.trim() && <GiftDraftAttachments letter={letterLink} globe="" />}
           globe={opened && !fireworks && globeLink.trim() && <GiftDraftAttachments letter="" globe={globeLink} />} />
       </section>
 
       {/* Creator / Receiver Panel */}
-      <section className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-xl">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xl font-bold text-[var(--text)]">
-            {mode === "create" ? "สร้างกล่องของขวัญ" : "ของขวัญถึงคุณแล้ว"}
+      <section className="min-w-0 flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-4 shadow-xl sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 ref={panelHeading} tabIndex={-1} className="scroll-mt-20 text-xl font-bold text-[var(--action)]">
+            {mode === "create" ? initial ? "แก้ไขของขวัญ · Edit gift" : "สร้างกล่องของขวัญ · Create a gift" : "พรีวิวฝั่งผู้รับ · Recipient preview"}
           </h2>
-          <button
-            type="button"
-            onClick={() => {
-              setMode(mode === "create" ? "receive" : "create");
-              resetOpening();
-            }}
-            className="festival-button festival-button-secondary px-3 py-1.5 text-xs text-[var(--action)]"
-          >
-            {mode === "create" ? "ดูฝั่งผู้รับ" : "กลับหน้าสร้าง"}
-          </button>
+          {mode === "receive" ? <button type="button" onClick={() => { setMode("create"); resetOpening(); }}
+            className="festival-button festival-button-secondary min-h-11 text-xs">กลับหน้าสร้าง · Back to editor</button>
+            : !initial && <Link className="inline-flex min-h-11 items-center text-sm text-[var(--action)]" href="/gifts/mine">ของขวัญของฉัน · My Gifts</Link>}
         </div>
 
         {mode === "create" ? (
           <>
             <ol className="grid grid-cols-3 border-b border-[var(--border)] text-center text-xs font-bold">
-              {["1. แต่งกล่อง", "2. ของข้างใน", "3. ตั้งวันเปิด"].map((label, idx) => (
+              {["แต่งกล่อง · Box", "ของข้างใน · Contents", "ตั้งวันเปิด · Delivery"].map((label, idx) => (
                 <li
                   key={label}
+                  aria-current={step === idx ? "step" : undefined}
                   className={`border-b-2 pb-2.5 ${
                     step === idx
                       ? "border-[var(--action)] text-[var(--action)]"
@@ -213,20 +286,20 @@ export function GiftWorkshop() {
             {step === 0 && (
               <div className="flex flex-col gap-4">
                 <fieldset>
-                  <legend className="mb-2 text-xs font-bold text-[var(--muted)]">ทรงกล่อง</legend>
+                  <legend className="mb-2 text-xs font-bold text-[var(--muted)]">ทรงกล่อง · Shape</legend>
                   <div className="grid grid-cols-2 gap-2">
                     {[
-                      { id: "square", label: "ทรงสูง" },
-                      { id: "wide", label: "ทรงกว้าง" },
+                      { id: "square", label: "ทรงสูง · Tall" },
+                      { id: "wide", label: "ทรงกว้าง · Wide" },
                     ].map((opt) => (
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => setShape(opt.id as BoxShape)}
+                        onClick={() => setShape(opt.id)}
                         aria-pressed={shape === opt.id}
                         className={`min-h-11 rounded-xl border text-xs font-semibold ${
                           shape === opt.id
-                            ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
+                            ? "border-[var(--action)] bg-[#29384e] text-[var(--action)]"
                             : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
                         }`}
                       >
@@ -237,9 +310,9 @@ export function GiftWorkshop() {
                 </fieldset>
 
                 <fieldset>
-                  <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สีกระดาษห่อ</legend>
+                  <legend className="mb-2 text-xs font-bold text-[var(--muted)]">กระดาษห่อ · Wrapping</legend>
                   <div className="grid grid-cols-3 gap-2">
-                    {(Object.keys(PAPER_PALETTE) as PaperColor[]).map((key) => (
+                    {(Object.keys(PAPER_PALETTE) as (keyof typeof PAPER_PALETTE)[]).map((key) => (
                       <button
                         key={key}
                         type="button"
@@ -247,7 +320,7 @@ export function GiftWorkshop() {
                         aria-pressed={paper === key}
                         className={`inline-flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-1.5 text-center text-xs font-semibold ${
                           paper === key
-                            ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
+                            ? "border-[var(--action)] bg-[#29384e] text-[var(--action)]"
                             : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
                         }`}
                       >
@@ -262,9 +335,9 @@ export function GiftWorkshop() {
                 </fieldset>
 
                 <fieldset>
-                  <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สีริบบิ้น</legend>
+                  <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สีริบบิ้น · Ribbon</legend>
                   <div className="grid grid-cols-3 gap-2">
-                    {(Object.keys(RIBBON_PALETTE) as RibbonColor[]).map((key) => (
+                    {(Object.keys(RIBBON_PALETTE) as (keyof typeof RIBBON_PALETTE)[]).map((key) => (
                       <button
                         key={key}
                         type="button"
@@ -272,7 +345,7 @@ export function GiftWorkshop() {
                         aria-pressed={ribbon === key}
                         className={`inline-flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-1.5 text-center text-xs font-semibold ${
                           ribbon === key
-                            ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
+                            ? "border-[var(--action)] bg-[#29384e] text-[var(--action)]"
                             : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
                         }`}
                       >
@@ -290,54 +363,58 @@ export function GiftWorkshop() {
 
             {step === 1 && (
               <div className="flex flex-col gap-3">
+                <label className="flex flex-col gap-1 text-xs font-bold">ชื่อผู้ส่ง · From
+                  <input maxLength={40} value={senderName} onChange={event => setSenderName(event.target.value)}
+                    className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm" />
+                </label>
                 <label className="flex flex-col gap-1 text-xs font-bold">
-                  <span>ชื่อผู้รับ (ไม่บังคับ)</span>
+                  <span>ชื่อผู้รับ · To</span>
                   <input
                     type="text"
                     maxLength={40}
                     value={skyName}
                     onChange={(e) => setSkyName(e.target.value)}
-                    placeholder="ชื่อคนที่อยากส่งของขวัญให้"
+                    placeholder="ชื่อผู้รับ · Recipient name"
                     className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal text-[var(--text)]"
                   />
                 </label>
 
                 <label className="flex flex-col gap-1 text-xs font-bold">
-                  <span>คำอวยพรในกล่อง (ไม่บังคับ)</span>
+                  <span>คำอวยพร · Message</span>
                   <textarea
                     rows={3}
                     maxLength={200}
                     value={wish}
                     onChange={(e) => setWish(e.target.value)}
-                    placeholder="เขียนสิ่งที่อยากบอก"
+                    placeholder="เขียนสิ่งที่อยากบอก · Write a message"
                     className="rounded-xl border border-[var(--border)] bg-[var(--night)] p-3 text-sm font-normal text-[var(--text)]"
                   />
                 </label>
 
                 <label className="flex flex-col gap-1 text-xs font-bold">
-                  ลิงก์เพลง (ไม่บังคับ)
+                  ลิงก์เพลง · Music link
                   <input type="url" value={songUrl} onChange={(event) => setSongUrl(event.currentTarget.value)}
                     maxLength={2048} placeholder="https://www.youtube.com/watch?v=…"
                     className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal" />
-                  <span className="font-normal text-[var(--muted)]">วางลิงก์ YouTube หรือลิงก์ไฟล์เสียง HTTPS</span>
-                  {songUrl.trim() && !song && <span className="text-[var(--error)]">ลิงก์นี้ยังใช้แนบเพลงไม่ได้</span>}
+                  <span className="font-normal text-[var(--muted)]">วางลิงก์ YouTube หรือไฟล์เสียง HTTPS · Paste a YouTube or HTTPS audio link</span>
+                  {songUrl.trim() && !song && <span className="text-[var(--error)]">ลิงก์นี้ยังใช้แนบเพลงไม่ได้ · Unsupported audio link</span>}
                 </label>
                 <fieldset className="space-y-2">
-                  <legend className="text-sm font-bold">แนบรูปภาพ</legend>
-                  <p className="text-xs text-[var(--muted)]">เพิ่มได้ 2 รูป รูปละไม่เกิน 1 MB หลังย่อขนาด</p>
+                  <legend className="text-sm font-bold">แนบรูปภาพ · Photos</legend>
+                  <p className="text-xs text-[var(--muted)]">เพิ่มได้ 2 รูป รูปละไม่เกิน 1 MB · Up to 2 photos, 1 MB each</p>
                   <div className="grid grid-cols-2 gap-2">
                     {photos.map((photo, index) => (
                       <div key={index} className="min-w-0 rounded-xl border border-[var(--border)] p-2">
                         <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border)] px-2 text-center text-xs font-semibold focus-within:outline-2 focus-within:outline-[var(--action)]">
                           <ImagePlus size={16} aria-hidden="true" />
-                          {photo.busy ? "กำลังอัปโหลด…" : photo.path ? "เปลี่ยนรูป " + (index + 1) : "เลือกรูป " + (index + 1)}
-                          <input aria-label={"เลือกรูป " + (index + 1)} type="file" accept="image/*" disabled={photo.busy}
+                          {photo.busy ? "กำลังอัปโหลด… · Uploading…" : photo.path ? `เปลี่ยนรูป ${index + 1} · Replace` : `เลือกรูป ${index + 1} · Select`}
+                          <input aria-label={`เลือกรูป ${index + 1} · Select photo ${index + 1}`} type="file" accept="image/*" disabled={photo.busy}
                             onChange={(event) => void handlePhotoUpload(index, event.currentTarget)} className="sr-only" />
                         </label>
                         {photo.path && <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
-                          <span className="min-w-0 truncate text-xs" title={photo.name}>{photo.name}</span>
-                          <button type="button" disabled={photo.busy} onClick={() => { clearPhotoPreview(index); updatePhoto(index, emptyPhoto); }}
-                            className="min-h-9 text-xs text-[var(--muted)] hover:underline">ลบรูป {index + 1}</button>
+                          <span className="min-w-0 truncate text-xs" title={photo.name}>{photo.name || "รูปแนบ · Photo"}</span>
+                          <button type="button" disabled={photo.busy} onClick={() => { clearPhotoPreview(index); storePhoto(index,"",""); updatePhoto(index, emptyPhoto); }}
+                            className="min-h-9 text-xs text-[var(--muted)] hover:underline">ลบรูป {index + 1} · Remove</button>
                         </div>}
                         {photo.error && <p role="alert" className="mt-1 text-xs text-[var(--error)]">{photo.error}</p>}
                       </div>
@@ -353,21 +430,22 @@ export function GiftWorkshop() {
               <div className="flex flex-col gap-3">
                 <fieldset>
                   <legend className="mb-2 text-xs font-bold text-[var(--muted)]">
-                    ตั้งวันเปิดตามเวลาไทย (ได้ถึง 1 ม.ค. 2027)
+                    ตั้งวันเปิดตามเวลาไทย (ถึง 1 ม.ค. 2027) · Opening date (Bangkok time)
                   </legend>
                   <div className="grid grid-cols-2 gap-2">
                     {[
-                      { id: "instant", label: "เปิดได้ทันที" },
-                      { id: "scheduled", label: "เลือกวันที่เปิด" },
+                      { id: "instant", label: "เปิดได้ทันที · Open anytime" },
+                      { id: "scheduled", label: "เลือกวันที่เปิด · Schedule" },
                     ].map((opt) => (
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => setRelease(opt.id as typeof release)}
+                        disabled={!!initial}
+                        onClick={() => setRelease(opt.id)}
                         aria-pressed={release === opt.id}
                         className={`min-h-11 rounded-xl border text-xs font-semibold ${
                           release === opt.id
-                            ? "border-[var(--action)] bg-[#2a4a3b] text-[var(--action)]"
+                            ? "border-[var(--action)] bg-[#29384e] text-[var(--action)]"
                             : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
                         }`}
                       >
@@ -379,9 +457,10 @@ export function GiftWorkshop() {
 
                 {release === "scheduled" && (
                   <label className="flex flex-col gap-1 text-xs font-bold">
-                    <span>วันที่เปิด (Asia/Bangkok)</span>
+                    <span>วันที่เปิด · Opening date (Asia/Bangkok)</span>
                     <input
                       type="date"
+                      disabled={!!initial}
                       max="2027-01-01"
                       value={openDay || "2027-01-01"}
                       onChange={(e) => setOpenDay(e.target.value)}
@@ -390,13 +469,21 @@ export function GiftWorkshop() {
                   </label>
                 )}
 
+                {initial && <p className="text-xs text-[var(--muted)]">คงวันเปิดของลิงก์เดิม · The original opening date is kept.</p>}
+                <label className="grid gap-1 text-xs font-bold">การมองเห็น · Visibility
+                  <select className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3" value={visibility}
+                    onChange={event => setVisibility(event.target.value)}>
+                    <option value="link">ทุกคนที่มีลิงก์ · Anyone with the link</option>
+                    <option value="private">ส่วนตัว · Private</option>
+                  </select>
+                </label>
                 <button
                     type="button"
                     onClick={() => setFireworks(true)}
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--action)]/70 bg-[var(--raised)] text-xs font-bold text-[var(--action)]"
                   >
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
-                    ดูตัวอย่างพลุ Happy New Year
+                    ดูตัวอย่างพลุ · Preview fireworks
                   </button>
 
                 <button
@@ -405,28 +492,31 @@ export function GiftWorkshop() {
                   onClick={handleCreateShareLink}
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--raised)] text-xs font-bold text-[var(--text)] hover:border-[var(--action)]"
                 >
-                  {creatingLink ? "กำลังสร้างลิงก์…" : "สร้างลิงก์ส่งให้เพื่อน"}
+                  {creatingLink ? "กำลังบันทึก… · Saving…" : initial ? "บันทึกการแก้ไข · Save changes" : "สร้างลิงก์ส่งให้เพื่อน · Save and share"}
                 </button>
 
                 {linkError && <Feedback tone="error">{linkError}</Feedback>}
-                {shareUrl && <ShareButton title="กล่องของขวัญ" url={shareUrl} />}
+                {saved && <Feedback tone="success">บันทึกแล้ว · Gift saved</Feedback>}
+                {shareUrl && <ShareButton title="กล่องของขวัญ · Christmas gift" label="แชร์ลิงก์ · Share" url={shareUrl} />}
               </div>
             )}
 
+            <button type="button" disabled={creatingLink || photos.some(photo => photo.busy)}
+              className="min-h-11 self-start text-xs text-[var(--muted)] disabled:opacity-50" onClick={resetDraft}>ล้างแบบร่าง · Reset draft</button>
             <div className="mt-auto flex gap-2 pt-3">
               {step > 0 && (
                 <button
                   type="button"
-                  onClick={() => setStep((s) => (s - 1) as 0 | 1 | 2)}
+                  onClick={() => setStep(step - 1)}
                   className="min-h-12 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-4 text-sm font-bold text-[var(--text)]"
                 >
-                  ย้อนกลับ
+                  ย้อนกลับ · Back
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => {
-                  if (step < 2) setStep((s) => (s + 1) as 0 | 1 | 2);
+                  if (step < 2) setStep(step + 1);
                   else {
                     setSimulatedReady(false);
                     resetOpening();
@@ -435,7 +525,7 @@ export function GiftWorkshop() {
                 }}
                 className="min-h-12 flex-1 rounded-xl bg-[var(--action)] px-4 text-sm font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)]"
               >
-                {step === 0 ? "เลือกของข้างใน" : step === 1 ? "ตั้งวันเปิดและดูตัวอย่าง" : "ทดลองเปิดฝั่งผู้รับ"}
+                {step === 0 ? "เลือกของข้างใน · Contents" : step === 1 ? "ตั้งวันเปิด · Delivery" : "ทดลองเปิด · Preview opening"}
               </button>
             </div>
           </>
@@ -445,17 +535,17 @@ export function GiftWorkshop() {
               <div className="flex flex-col items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--night)] p-4">
                 <p className="inline-flex items-center gap-2 text-sm font-bold text-[var(--action)]">
                   <Lock className="h-4 w-4" aria-hidden="true" />
-                  ยังไม่ถึงวันเปิด ({openDay || "2027-01-01"} ตามเวลาไทย)
+                  ยังไม่ถึงวันเปิด ({openDay || "2027-01-01"} ตามเวลาไทย) · Gift is locked
                 </p>
                 <p className="text-xs text-[var(--muted)]">
-                  ของข้างในและพลุปีใหม่จะปลดล็อกเมื่อเซิร์ฟเวอร์ยืนยันว่าถึงกำหนดเวลาแล้ว
+                  ของข้างในจะเปิดเมื่อถึงเวลา · Contents unlock at the scheduled time
                 </p>
                 <button
                   type="button"
                   onClick={() => setSimulatedReady(true)}
                   className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-3.5 text-xs font-bold text-[var(--text)] hover:border-[var(--action)]"
                 >
-                  จำลองว่าถึงวันเปิดแล้ว
+                  จำลองว่าถึงวันเปิดแล้ว · Preview unlocked
                 </button>
               </div>
             ) : !opened ? (
@@ -466,7 +556,7 @@ export function GiftWorkshop() {
                 className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--action)] text-base font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)]"
               >
                 <Gift className="h-5 w-5" aria-hidden="true" />
-                {opening ? "กำลังเปิดกล่อง…" : "เปิดของขวัญ"}
+                {opening ? "กำลังเปิดกล่อง… · Opening…" : "เปิดของขวัญ · Open gift"}
               </button>
             ) : !fireworks && (
               <div className="flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--night)] p-4">
@@ -476,9 +566,7 @@ export function GiftWorkshop() {
                 {wish.trim() && (
                   <p className="text-sm leading-relaxed text-[var(--firework-wish)]">{wish}</p>
                 )}
-                {!skyName.trim() && !wish.trim() && (
-                  <p className="text-sm text-[var(--text)]">สุขสันต์วันคริสต์มาสและปีใหม่ 2027!</p>
-                )}
+                {senderName.trim() && <p className="text-sm text-[var(--muted)]">{senderName.trim()}</p>}
                 <SongAttachment source={song?.value} />
                   <button
                     type="button"
@@ -486,7 +574,7 @@ export function GiftWorkshop() {
                     className="mt-1 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-3 text-xs font-bold text-[var(--action)]"
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    เล่นพลุ Happy New Year ซ้ำ
+                    เล่นพลุปีใหม่ซ้ำ · Replay fireworks
                   </button>
               </div>
             )}

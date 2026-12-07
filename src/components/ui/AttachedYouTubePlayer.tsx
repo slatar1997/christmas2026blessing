@@ -1,7 +1,7 @@
 "use client";
 
 import { setAttachmentPlayback } from "@/lib/client/attachmentPlayback";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type YouTubePlayer = { destroy(): void; pauseVideo(): void };
 type YouTubeApi = {
@@ -33,6 +33,7 @@ function loadYouTube() {
 }
 
 export function AttachedYouTubePlayer({ videoId }: { videoId: string }) {
+  const [failedVideo, setFailedVideo] = useState<string | null>(null);
   const container = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -64,11 +65,11 @@ export function AttachedYouTubePlayer({ videoId }: { videoId: string }) {
           onStateChange: ({ data }) => {
             if (!disposed && data !== 3) setPlaying(data === 1);
           },
-          onError: () => { if (!disposed) setPlaying(false); },
+          onError: () => { if (!disposed) { setPlaying(false); setFailedVideo(videoId); } },
         },
       });
     }).catch(() => {
-      // The visible embed remains usable if its JavaScript API is unavailable.
+      if (!disposed) setFailedVideo(videoId);
     });
 
     return () => {
@@ -79,5 +80,6 @@ export function AttachedYouTubePlayer({ videoId }: { videoId: string }) {
     };
   }, [videoId]);
 
-  return <div ref={container} />;
+  return <><div ref={container} />{failedVideo === videoId &&
+    <p role="status" className="text-sm">วิดีโออาจเล่นไม่ได้ ลองเปิดใน YouTube · Try opening in YouTube</p>}</>;
 }

@@ -28,7 +28,7 @@ export function GiftFireworks({ onClose }: { onClose: () => void }) {
       <p className={reduced ? "relative font-display text-4xl font-bold text-[var(--action)] sm:text-6xl" : "sr-only"}>{greeting}</p>
       <button type="button" onClick={onClose}
         className={`${reduced ? "relative mt-8" : "absolute bottom-8"} min-h-11 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-5 text-xs font-bold text-[var(--text)]`}>
-        ข้ามไปดูของข้างใน
+        ข้ามไปดูของข้างใน · Skip to contents
       </button>
     </ModalDialog>
   );

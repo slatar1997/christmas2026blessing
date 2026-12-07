@@ -4,9 +4,11 @@ import { LetterReader } from "@/features/letters/LetterReader";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 
 import { LETTER_COLUMNS } from "@/features/letters/letterAppearance";
-import { signLetterPhotos } from "@/lib/server/signLetterPhotos";
+import { LETTER_TOKEN } from "@/lib/server/letterProtection";
+import { letterPhotoLinks } from "@/lib/server/signLetterPhotos";
 
 export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false, follow: false } };
 
 export default async function LetterTokenPage({
   params,
@@ -14,28 +16,31 @@ export default async function LetterTokenPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
+  if (!LETTER_TOKEN.test(token)) notFound();
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return (
       <div className="flex min-h-dvh flex-col bg-[var(--night)]">
         <SiteHeader title="จดหมายซานต้า" />
         <main className="flex flex-1 items-center justify-center p-6">
-          <p className="text-sm text-[var(--muted)]">ยังไม่ได้เชื่อมต่อ Supabase</p>
+          <p className="text-sm text-[var(--muted)]">เปิดจดหมายชั่วคราวไม่ได้ · Letter temporarily unavailable</p>
         </main>
       </div>
     );
   }
 
-  const { data: letter } = await supabase
+  const { data: letter, error } = await supabase
     .from("letters")
     .select(LETTER_COLUMNS)
     .eq("share_token", token)
-    .neq("visibility", "gift_only")
+    .in("visibility", ["link", "public"])
+    .is("deleted_at", null)
     .maybeSingle();
 
+  if (error) return <main className="p-6 text-center" role="alert">เปิดจดหมายชั่วคราวไม่ได้ ลองโหลดหน้าอีกครั้ง · Letter temporarily unavailable</main>;
   if (!letter) notFound();
 
-  const photoUrls = await signLetterPhotos(supabase, letter.photo_path, letter.second_photo_path);
+  const photoUrls = letterPhotoLinks("letter", token, letter.photo_path, letter.second_photo_path);
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--night)]">
@@ -48,6 +53,7 @@ export default async function LetterTokenPage({
           recipientName={letter.recipient_name}
           message={letter.message}
           photoUrls={photoUrls}
+          customization={letter.customization}
           sticker={letter.sticker}
           songUrl={letter.song_url}
         />
