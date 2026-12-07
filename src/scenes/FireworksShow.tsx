@@ -7,9 +7,8 @@ import { Maximize, Minimize, Sparkles } from "lucide-react";
 import { ShareButton } from "@/components/ui/ShareButton";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { useReducedMotion } from "@/features/graphics/useReducedMotion";
-import type { SceneRealtimeConnection } from "@/lib/client/realtime";
 import { FIREWORKS_DURATION_MS, NEW_YEAR_2027_MS } from "@/lib/server/time";
-import { countdownHref, countdownLocationsHref } from "./countdownNavigation";
+import { countdownLocationsHref } from "./countdownNavigation";
 import { useFireworkAudioPreferences } from "@/lib/client/fireworkAudioPreferences";
 import { beginFireworkShow } from "./fireworkAudio";
 import { createSoundEvents, enablePremiumAudio, schedulePremiumAudio, setPremiumVolume } from "./premiumFireworkAudio";
@@ -20,8 +19,17 @@ import { NightScene, type NightProfile, type NightVariants } from "./NightScene"
 import type { FireworkSceneSpace } from "./fireworkSceneSpace";
 import { readNewYearClock, useNewYearClock } from "./useNewYearClock";
 
+import { MESSAGE_START_MS } from "./countdownRoomEvents";
+import { useCountdownRoom } from "./useCountdownRoom";
+
 const FireworksStage = dynamic(() => import("./FireworksStage"), { ssr: false });
-const MESSAGE_START_MS = 400;
+const connectionLabels = {
+  connecting: "กำลังเชื่อมต่อ · Connecting",
+  connected: "เชื่อมต่อแล้ว · Connected",
+  offline: "ออฟไลน์ · Disconnected",
+  reconnecting: "กำลังเชื่อมต่อใหม่ · Reconnecting",
+  unavailable: "ห้องยังใช้งานไม่ได้ · Realtime unavailable",
+};
 const control = "festival-button festival-button-secondary min-h-11 gap-2 px-3 text-xs";
 
 export function FireworksShow({ locationId, locationName, locationEnglish, initialNowMs, initialRoom, initialPreview, initialMessage, variants, profiles }: {
@@ -35,7 +43,6 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   variants: NightVariants;
   profiles: Record<string, NightProfile>;
 }) {
-  const { now, confirmed } = useNewYearClock(initialNowMs);
   const [previewStart, setPreviewStart] = useState(initialPreview);
   const [message, setMessage] = useState(initialMessage);
   const [previewMessage, setPreviewMessage] = useState(initialMessage);
@@ -44,19 +51,30 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   const [fullscreenError, setFullscreenError] = useState(false);
   const { sound, volume } = useFireworkAudioPreferences();
   const [messageOnly, setMessageOnly] = useState(false);
+  const receiveStandardPreview = useCallback((startedAt: number) => {
+    setPreviewStart(startedAt);
+    setPreviewMessage("");
+    setMessageOnly(false);
+  }, []);
+  const multiplayer = useCountdownRoom(locationId, initialRoom, receiveStandardPreview);
+  const { now, confirmed } = useNewYearClock(initialNowMs, multiplayer.queue.length > 0);
   const [lessMotion, setLessMotion] = useState(false);
   const systemReduced = useReducedMotion();
   const reduced = systemReduced || lessMotion;
   const root = useRef<HTMLDivElement>(null);
   const cleanToggle = useRef<HTMLButtonElement>(null);
   const previewToggle = useRef<HTMLButtonElement>(null);
-  const legacyPreviewRoom = useRef<SceneRealtimeConnection | null>(null);
 
   const remaining = Math.max(0, Math.ceil((NEW_YEAR_2027_MS - now) / 1000));
   const live = confirmed && now >= NEW_YEAR_2027_MS && now < NEW_YEAR_2027_MS + FIREWORKS_DURATION_MS;
   const ended = now >= NEW_YEAR_2027_MS + FIREWORKS_DURATION_MS;
   const previewing = confirmed && previewStart !== null && now >= previewStart && now - previewStart < (messageOnly ? MESSAGE_START_MS + MESSAGE_DURATION_MS : FIREWORKS_DURATION_MS);
-  const startedAt = live ? NEW_YEAR_2027_MS : previewing ? previewStart : null;
+  const roomCue = confirmed && !live ? multiplayer.queue.find(cue => now < cue.endsAt) : undefined;
+  const roomPlaying = roomCue && now >= roomCue.startedAt ? roomCue : undefined;
+  const startedAt = live ? NEW_YEAR_2027_MS : roomPlaying?.startedAt ?? (previewing ? previewStart : null);
+  const stageStart = startedAt ?? roomCue?.startedAt ?? null;
+  const stageRoomCue = roomPlaying || startedAt === null ? roomCue : undefined;
+  const connected = multiplayer.connectionState === "connected";
   const seed = sceneFireworkSeed(locationId);
   const cues = useMemo(() => createNewYearCues(seed), [seed]);
   const audioEvents = useMemo(() => createSoundEvents(cues, seed), [cues, seed]);
@@ -87,6 +105,10 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   }, [showing]);
 
   const textCues = useMemo(() => {
+    if (stageRoomCue) return [{
+      text: stageRoomCue.message, color: "#ffce92", seed: stageRoomCue.seed,
+      startedAt: stageRoomCue.startedAt + MESSAGE_START_MS, durationMs: MESSAGE_DURATION_MS,
+    }];
     if (startedAt === null) return [];
     if (!live && previewMessage) return [{
       text: previewMessage, color: "#ffce92",
@@ -97,29 +119,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
       text: FINALE_TEXT, color: "#ffd990",
       startedAt: startedAt + FINALE_TEXT_START_MS, durationMs: FINALE_TEXT_DURATION_MS,
     }];
-  }, [startedAt, live, previewMessage, messageOnly]);
-
-  useEffect(() => {
-    if (!initialRoom || initialRoom === "main") return;
-    let active = true;
-    void import("@/lib/client/realtime").then(({ connectSceneRealtime }) => {
-      if (!active) return;
-      legacyPreviewRoom.current = connectSceneRealtime(`countdown:${locationId}:${initialRoom}`, locationId, {
-        onFireworkBurst: ({ startedAt, message }) => {
-          const current = readNewYearClock();
-          if (typeof startedAt !== "number" || !Number.isFinite(startedAt) || startedAt > current + 2000 || current - startedAt >= FIREWORKS_DURATION_MS) return;
-          setMessageOnly(false);
-          setPreviewStart(startedAt);
-          setPreviewMessage(readFireworkText(message));
-        },
-      });
-    });
-    return () => {
-      active = false;
-      legacyPreviewRoom.current?.close();
-      legacyPreviewRoom.current = null;
-    };
-  }, [initialRoom, locationId]);
+  }, [startedAt, live, previewMessage, messageOnly, stageRoomCue]);
 
   useEffect(() => {
     const update = () => setFullscreen(document.fullscreenElement === root.current);
@@ -152,21 +152,25 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
     if (!started || live) return;
     const text = custom ? readFireworkText(message) : "";
     if (custom && !text) return;
+    if (custom && connected) {
+      void multiplayer.launch(text);
+      return;
+    }
     setMessageOnly(custom);
     setPreviewMessage(text);
     setPreviewStart(started);
-    if (!custom) legacyPreviewRoom.current?.sendFireworkBurst(started);
-    else window.requestAnimationFrame(() => previewToggle.current?.focus({ preventScroll: true }));
+    if (custom) window.requestAnimationFrame(() => previewToggle.current?.focus({ preventScroll: true }));
+    else multiplayer.shareStandardPreview(started);
   }
 
   const textVisible = textCues.some(cue => now >= cue.startedAt && now < cue.startedAt + cue.durationMs);
-  const renderFireworks = useCallback((space: FireworkSceneSpace) => startedAt !== null && (!reduced || textVisible)
-    ? <FireworksStage startedAt={startedAt} overScene sceneShow={{ cues, readClock: readNewYearClock, space }}
+  const renderFireworks = useCallback((space: FireworkSceneSpace) => stageStart !== null && (!reduced || textVisible)
+    ? <FireworksStage startedAt={stageStart} overScene sceneShow={{ cues, readClock: readNewYearClock, space }}
         textCues={textCues} stableText={reduced} />
-    : null, [startedAt, reduced, cues, textCues, textVisible]);
+    : null, [stageStart, reduced, cues, textCues, textVisible]);
 
   const destination = countdownLocationsHref(locationId, {
-    room: initialRoom,
+    room: multiplayer.room,
     previewStart: !live && previewing && initialPreview === previewStart ? previewStart : undefined,
     message: !live && previewing && initialPreview === previewStart ? initialMessage : undefined,
   });
@@ -179,7 +183,9 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
 
   return <div ref={root} className="flex min-h-dvh flex-col bg-[var(--night)] fullscreen:overflow-auto">
     {!clean && <SiteHeader title={`เคาท์ดาวน์ · ${locationName}`} countdownLocationId={locationId} />}
-    <main className="relative isolate flex min-h-[calc(100svh-3.5rem)] flex-1 flex-col items-center justify-end overflow-hidden px-3 pb-4 pt-[max(13rem,38svh)] sm:px-6 sm:pb-7">
+    <main className={`relative isolate flex min-h-[calc(100svh-3.5rem)] flex-1 flex-col items-center justify-end overflow-hidden px-3 pb-4 sm:px-6 sm:pb-7 ${roomPlaying
+      ? "pt-24 sm:pt-32"
+      : multiplayer.room ? "pt-36 sm:pt-[max(13rem,38svh)]" : "pt-[max(13rem,38svh)]"}`}>
       <NightScene variants={variants} profiles={profiles} effectStart={reduced ? null : startedAt} cues={cues}>
         {renderFireworks}
       </NightScene>
@@ -196,7 +202,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
         </button>
       </div>
 
-      {textVisible && <span className="sr-only">{!live && previewMessage ? previewMessage : FINALE_TEXT}</span>}
+      {textVisible && <span className="sr-only">{stageRoomCue?.message ?? (!live && previewMessage ? previewMessage : FINALE_TEXT)}</span>}
 
       {(!clean || (remaining > 0 && remaining <= 10)) &&
       <section aria-label="เคาท์ดาวน์ปีใหม่ · New Year countdown" className="relative z-10 w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--night)]/90 p-4 shadow-xl sm:p-6">
@@ -204,7 +210,10 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
           <h2 className="font-display text-xl font-bold text-[var(--text)]">{locationName} <span lang="en" className="text-sm text-[var(--muted)]">· {locationEnglish}</span></h2>
           <p className="text-xs text-[var(--action)]">เวลาไทย · Bangkok (UTC+7)</p>
         </div>
-        {previewing && !live && <p role="status" className="mt-1 w-fit rounded-full bg-[var(--raised)] px-2 py-1 text-xs text-[var(--action)]">
+        {roomPlaying && <p role="status" data-room-event={roomCue?.id} className="mt-1 text-xs text-[var(--action)]">
+          พลุข้อความในห้อง · Room message fireworks
+        </p>}
+        {previewing && !live && !roomPlaying && <p role="status" className="mt-1 w-fit rounded-full bg-[var(--raised)] px-2 py-1 text-xs text-[var(--action)]">
           {messageOnly ? "พลุข้อความส่วนตัว · Message preview" : ended ? "เล่นย้อนหลัง · Replay" : "ตัวอย่างโชว์ · Preview"}
         </p>}
         {remaining > 0 ? <dl data-countdown={remaining} className="mt-3 grid grid-cols-4 gap-1.5 text-center sm:gap-2">
@@ -219,22 +228,27 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
         {!confirmed && <p role="status" className="mt-2 text-xs">กำลังยืนยันเวลาเซิร์ฟเวอร์ · Syncing server time</p>}
         {!clean && <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {!live && <button ref={previewToggle} type="button" className={control} disabled={!confirmed} onClick={previewing ? () => setPreviewStart(null) : () => startPreview()}>
+            {!live && !roomPlaying && <button ref={previewToggle} type="button" className={control} disabled={!confirmed} onClick={previewing ? () => setPreviewStart(null) : () => startPreview()}>
               <Sparkles size={15} aria-hidden />
               {previewing ? "หยุด · Stop" : ended ? "เล่นย้อนหลัง · Replay" : "ชมตัวอย่าง · Preview"}
             </button>}
             <Link className={control} href={destination}>เปลี่ยนสถานที่ · Locations</Link>
             <ShareButton label="ชวนเพื่อนเคานต์ดาวน์ด้วยกัน · Countdown Together"
-              url={countdownHref(locationId, {})} title="เคานต์ดาวน์ด้วยกัน · Countdown Together" />
+              resolveUrl={multiplayer.invitation} title="เคานต์ดาวน์ด้วยกัน · Countdown Together" />
           </div>
           <p className="mt-1 text-xs text-[var(--muted)]">เปิดลิงก์เพื่อชมโชว์เดียวกัน ณ สถานที่นี้ตามเวลาไทย · Watch the same synchronized celebration here, on Bangkok time.</p>
+          {multiplayer.room && <p role="status" data-room-state={multiplayer.connectionState} className="mt-1 text-xs text-[var(--action)]">
+            {connectionLabels[multiplayer.connectionState]}{connected && ` · ${multiplayer.count} คนออนไลน์ / online`}
+          </p>}
+          {roomCue && !roomPlaying && <p role="status" className="mt-1 text-xs">กำลังรอจุดพลุ · Fireworks queued</p>}
+          {multiplayer.sendError && <p role="status" className="mt-1 text-xs">ส่งพลุไม่ได้ในขณะนี้ ลองอีกครั้ง · Could not send fireworks. Try again shortly.</p>}
           <div className="mt-2 flex flex-wrap items-start gap-x-4 text-xs text-[var(--muted)]">
             <label className="flex min-h-11 items-center gap-2">
               <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={event => setLessMotion(event.currentTarget.checked)} />
               ลดเอฟเฟกต์ · Reduce effects
             </label>
           </div>
-          {!live && !previewing && <form className="mt-2 grid gap-2" onSubmit={event => { event.preventDefault(); startPreview(true); }}>
+          {!live && !roomPlaying && (!previewing || connected) && <form className="mt-2 grid gap-2" onSubmit={event => { event.preventDefault(); startPreview(true); }}>
             <label htmlFor="firework-message" className="text-sm font-semibold">เขียนข้อความพลุของคุณ · Your Fireworks Message</label>
             <textarea id="firework-message" aria-describedby="firework-message-limit"
               className="w-full rounded-lg border border-[var(--border)] bg-[var(--night)] p-2 text-sm" rows={2}
@@ -246,8 +260,8 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
                 {message.length}/{MAX_FIREWORK_TEXT} · ไทย / English
               </p>
               <button className="festival-button festival-button-primary min-h-11 px-3 text-xs"
-                disabled={!confirmed || !readFireworkText(message)} type="submit">
-                ทดลองแสดงพลุข้อความ · Preview Message Fireworks
+                disabled={!confirmed || multiplayer.sending || !readFireworkText(message)} type="submit">
+                {connected ? "จุดพลุให้ห้อง · Launch Message Fireworks" : "ทดลองแสดงพลุข้อความ · Preview Message Fireworks"}
               </button>
             </div>
           </form>}

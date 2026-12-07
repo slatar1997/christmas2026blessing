@@ -9,7 +9,7 @@ export const FINALE_TEXT_START_MS = 107_000;
 export const FINALE_TEXT_DURATION_MS = 12_500;
 export const MAX_FIREWORK_TEXT = 64;
 
-export type FireworkTextCue = { text: string; startedAt: number; durationMs?: number; color: string };
+export type FireworkTextCue = { text: string; startedAt: number; durationMs?: number; color: string; seed?: number };
 
 export function readFireworkText(value: unknown) {
   return typeof value === "string" ? value.replace(/\r\n?/gu, "\n").normalize("NFC").replace(/[^\p{Script=Thai}\p{Script=Latin}0-9\s.,!?&+\-:]/gu, "").slice(0, MAX_FIREWORK_TEXT).split("\n")

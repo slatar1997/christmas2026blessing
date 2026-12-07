@@ -16,7 +16,7 @@ const noise = (seed: number) => {
   return value - Math.floor(value);
 };
 
-function textMask(text: string) {
+function textMask(text: string, seed = 0) {
   const canvas = document.createElement("canvas");
   canvas.width = 760;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -67,9 +67,9 @@ function textMask(text: string) {
       .slice(0, COUNT).map(([x, y], i) => {
         const px = (x - centerX) / width;
         const lane = Math.round(px * 9) / 9;
-        const direction = noise(i + 43) * Math.PI * 2;
+        const direction = noise(i + 43 + seed) * Math.PI * 2;
         return { x: px, y: (centerY - y) / width, lane, vx: Math.cos(direction), vy: Math.sin(direction),
-          burstTime: .19 + Math.abs(lane) * .13 + noise(i + 19) * .035 };
+          burstTime: .19 + Math.abs(lane) * .13 + noise(i + 19 + seed) * .035 };
       }),
     ratio: (maxY - minY) / width,
   };
@@ -78,7 +78,7 @@ function textMask(text: string) {
 export function TextFirework({ cues, overScene, readClock = Date.now, space, still }: { cues: FireworkTextCue[]; overScene?: boolean; readClock?: () => number; space?: FireworkSceneSpace; still?: boolean }) {
   const geometry = useRef<BufferGeometry>(null);
   const material = useRef<ShaderMaterial>(null);
-  const masks = useRef(new Map<string, ReturnType<typeof textMask>>());
+  const masks = useRef(new Map<FireworkTextCue, ReturnType<typeof textMask>>());
   const buffers = useMemo(() => ({
     position: new BufferAttribute(new Float32Array((COUNT + TAILS) * 3), 3).setUsage(DynamicDrawUsage),
     alpha: new BufferAttribute(new Float32Array(COUNT + TAILS), 1).setUsage(DynamicDrawUsage),
@@ -90,7 +90,7 @@ export function TextFirework({ cues, overScene, readClock = Date.now, space, sti
     let cancelled = false;
     void document.fonts.load('800 120px "Noto Sans Thai"', cues.map(cue => cue.text).join(" "))
       .catch(() => []).then(() => {
-        if (!cancelled) masks.current = new Map(cues.map(({ text }) => [text, textMask(text)]));
+        if (!cancelled) masks.current = new Map(cues.map(cue => [cue, textMask(cue.text, cue.seed)]));
       });
     return () => { cancelled = true; };
   }, [cues]);
@@ -100,7 +100,7 @@ export function TextFirework({ cues, overScene, readClock = Date.now, space, sti
     if (!mesh || !size.width || !size.height) return;
     const now = readClock();
     const cue = cues.find(({ startedAt, durationMs = TEXT_FIREWORK_MS }) => now >= startedAt && now < startedAt + durationMs);
-    const mask = cue && masks.current.get(cue.text);
+    const mask = cue && masks.current.get(cue);
     if (!cue || !mask) {
       mesh.setDrawRange(0, 0);
       return;

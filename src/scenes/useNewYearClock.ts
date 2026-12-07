@@ -6,7 +6,7 @@ import { FIREWORKS_DURATION_MS, NEW_YEAR_2027_MS } from "@/lib/server/time";
 
 export const readNewYearClock = readFestivalClock;
 
-export function useNewYearClock(initialNow: number) {
+export function useNewYearClock(initialNow: number, precise = false) {
   const [state, setState] = useState({ now: initialNow, confirmed: false });
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export function useNewYearClock(initialNow: number) {
       const now = clock || initialNow + performance.now() - mark;
       const confirmed = clock !== 0;
       const urgent = now >= NEW_YEAR_2027_MS - 10_500 && now <= NEW_YEAR_2027_MS + FIREWORKS_DURATION_MS + 250;
-      setState(previous => previous.confirmed === confirmed && !urgent &&
+      setState(previous => previous.confirmed === confirmed && !precise && !urgent &&
         Math.floor(previous.now / 1000) === Math.floor(now / 1000) ? previous : { now, confirmed });
     }
 
@@ -57,7 +57,7 @@ export function useNewYearClock(initialNow: number) {
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
     };
-  }, [initialNow]);
+  }, [initialNow, precise]);
 
   return state;
 }
