@@ -1,3 +1,4 @@
+import { restrictFestivalContent } from "@/lib/server/festivalAccess";
 import { NextRequest, NextResponse } from "next/server";
 import { LETTER_COLUMNS } from "@/features/letters/letterAppearance";
 import type { OwnedLetter, OwnedLetterSummary } from "@/features/letters/letterOwned";
@@ -12,6 +13,8 @@ const missing = () => reply({ error: "ไม่พบจดหมายในเ
 const pageSize = 12;
 
 export async function GET(req: NextRequest) {
+  const expired = restrictFestivalContent();
+  if (expired) return expired;
   const owner = letterOwner(req);
   const token = req.nextUrl.searchParams.get("token");
   if (!owner) return token ? missing() : reply({ letters: [], more: false });
@@ -44,6 +47,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const expired = restrictFestivalContent("read");
+  if (expired) return expired;
   if (isForeignWrite(req)) return reply({}, 403);
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json") return reply({}, 415);
   const owner = letterOwner(req);
@@ -54,6 +59,8 @@ export async function POST(req: NextRequest) {
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new TypeError();
   } catch (error) { return bodyError(error); }
   const { token, action, idempotencyKey } = body;
+  const restricted = restrictFestivalContent(action === "delete" ? "read" : "write");
+  if (restricted) return restricted;
   if (typeof token !== "string" || !LETTER_TOKEN.test(token)) return missing();
   if ((action !== "edit" && action !== "delete") || !isLetterRequestKey(idempotencyKey)) return reply({}, 400);
   const fields = action === "edit" ? readLetterFields(body, true) : {};

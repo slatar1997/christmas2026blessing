@@ -1,3 +1,5 @@
+import { FESTIVAL_DATA_END_MS } from "@/lib/festivalLifecycle";
+import { restrictFestivalContent } from "@/lib/server/festivalAccess";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -6,6 +8,7 @@ import { getSceneAnchorLimit } from "@/config/treeAnchorConfig";
 import { type PublicWish, type TreeSnapshot, type WishesPage } from "@/features/community/wishes";
 import { getOrnamentVariant } from "@/features/community/ornaments";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
+import { isForeignWrite } from "@/lib/server/letterProtection";
 import { isReportReason, readWishPayload, wishActor, wishContentIssue, wishFingerprint } from "@/lib/server/wishProtection";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +26,7 @@ function ownerCookie(req: NextRequest) {
     path: secure ? "/" : "/api/wishes",
     httpOnly: true,
     sameSite: "strict" as const,
-    maxAge: 60 * 60 * 24 * 365,
+    maxAge: Math.max(0, Math.floor((FESTIVAL_DATA_END_MS - Date.now()) / 1000)),
   };
 }
 
@@ -142,6 +145,8 @@ function readCursor(cursor: string) {
 }
 
 export async function GET(req: NextRequest) {
+  const expired = restrictFestivalContent();
+  if (expired) return expired;
   const params = req.nextUrl.searchParams;
   if (params.get("view") === "mine") {
     const owner = wishOwner(req);
@@ -366,7 +371,9 @@ async function manageWish(req: NextRequest, supabase: SupabaseClient, actor: str
 }
 
 export async function POST(req: NextRequest) {
-  if (["cross-site", "same-site"].includes(req.headers.get("sec-fetch-site") ?? "")) {
+  const expired = restrictFestivalContent();
+  if (expired) return expired;
+  if (isForeignWrite(req)) {
     return writeError("กรุณาส่งคำขอจากหน้าเว็บเทศกาล", 403);
   }
   if (req.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
@@ -377,6 +384,8 @@ export async function POST(req: NextRequest) {
     return writeError("รูปแบบข้อมูลไม่ถูกต้องหรือข้อความยาวเกินกำหนด", 400);
   }
 
+  const restricted = restrictFestivalContent(body.action === "delete" ? "read" : "write");
+  if (restricted) return restricted;
   const supabase = getSupabaseAdmin();
   const actor = wishActor(req.headers);
   if (!supabase || !actor) return writeError("ระบบคำอวยพรยังไม่พร้อม กรุณาลองใหม่ภายหลัง", 503);

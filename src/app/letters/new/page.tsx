@@ -1,5 +1,8 @@
+import { publicPage } from "@/lib/siteMetadata";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { LetterWorkshop } from "@/features/letters/LetterWorkshop";
+
+export const metadata = publicPage("/letters/new", "เขียนจดหมายซานต้า · Write a Santa Letter", "สร้างจดหมายซานต้าด้วยกระดาษและสติกเกอร์ที่เลือกเอง · Create a personalized Santa letter.");
 
 export default function NewLetterPage() {
   return (

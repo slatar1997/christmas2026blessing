@@ -1,5 +1,7 @@
 "use client";
 
+import { useFestivalPhase } from "@/components/ui/FestivalRetention";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
@@ -20,7 +22,9 @@ export function MyGifts() {
   const [notice, setNotice] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editRequested, setEditing] = useState(false);
+  const canEdit = useFestivalPhase() === "active";
+  const editing = canEdit && editRequested;
   const pending = useRef<{ token: string; revision: number; key: string } | null>(null);
   const lock = useRef(false);
 
@@ -107,7 +111,7 @@ export function MyGifts() {
       <p className="text-sm text-[var(--muted)]">{gift.open_day ? "เปิดตามเวลาไทย · " + gift.open_day : "เปิดได้ทันที · Open anytime"}</p>
       <div className="flex flex-wrap gap-2">
         <Link href={"/gifts/" + gift.share_token} className="festival-button festival-button-primary min-h-11">ดูของขวัญ · View</Link>
-        <button type="button" className="festival-button festival-button-secondary min-h-11" onClick={() => {setConfirm(false);setEditing(true);}}>แก้ไข · Edit</button>
+        {canEdit && <button type="button" className="festival-button festival-button-secondary min-h-11" onClick={() => {setConfirm(false);setEditing(true);}}>แก้ไข · Edit</button>}
         {gift.visibility === "link" && <ShareButton url={"/gifts/" + gift.share_token} title="กล่องของขวัญ · Christmas gift" />}
         <button type="button" className="festival-button festival-button-secondary min-h-11" onClick={() => setConfirm(true)}>ลบ · Delete</button>
       </div>

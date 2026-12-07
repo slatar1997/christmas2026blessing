@@ -1,6 +1,8 @@
 
 "use client";
 
+import { useFestivalPhase } from "@/components/ui/FestivalRetention";
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ModalDialog } from "@/components/ui/ModalDialog";
@@ -45,6 +47,7 @@ export function MyWishes({ locationId, revision, onOpen, onRecover, onChange }: 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const canEdit = useFestivalPhase() === "active";
   const [active, setActive] = useState<{ wish: OwnedWish; action: "edit" | "delete" } | null>(null);
   const [localReferences, setLocalReferences] = useState(0);
   const request = useRef<AbortController | null>(null);
@@ -154,9 +157,9 @@ export function MyWishes({ locationId, revision, onOpen, onRecover, onChange }: 
                     <button type="button" className={button} onClick={() => onOpen(item, true)}>หาบนต้นไม้ · Locate</button>
                   </> : <Link href={wishSceneHref(item)} prefetch={false} className={button}>อ่านและหาบนต้นไม้ · View &amp; Locate</Link>)}
                   {saved && item.status === "published" && <ShareButton url={wishSceneHref(item)} label="แชร์ · Share" />}
-                  {saved && <button type="button" className={button} onClick={() => setActive({ wish: item, action: "edit" })}>แก้ไข · Edit</button>}
+                  {canEdit && saved && <button type="button" className={button} onClick={() => setActive({ wish: item, action: "edit" })}>แก้ไข · Edit</button>}
                   {saved && <button type="button" className={button} onClick={() => setActive({ wish: item, action: "delete" })}>ลบ · Delete</button>}
-                  {!saved && item.status === "failed" && (id === locationId
+                  {canEdit && !saved && item.status === "failed" && (id === locationId
                     ? <button type="button" className={button} onClick={() => { onRecover(item); clearRejectedWish(item); }}>แก้ร่าง · Recover</button>
                     : <Link href={"/scene/" + encodeURIComponent(id) + "?mode=decorate"} prefetch={false} className={button}>ไปที่ร่าง · Open draft</Link>)}
                 </div>
@@ -166,7 +169,7 @@ export function MyWishes({ locationId, revision, onOpen, onRecover, onChange }: 
         </section>
       ))}
       {before && <button type="button" disabled={loading} className={button} onClick={() => void refresh(undefined, before)}>ดูเพิ่ม · Load more</button>}
-      {active && <WishEditor key={active.wish.id + active.action} {...active} onClose={() => setActive(null)}
+      {active && (canEdit || active.action === "delete") && <WishEditor key={active.wish.id + active.action} {...active} onClose={() => setActive(null)}
         onSaved={data => changed(active.action, active.wish, data)} />}
     </section>
   );

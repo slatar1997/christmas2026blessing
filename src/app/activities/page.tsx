@@ -1,7 +1,10 @@
+import { publicPage } from "@/lib/siteMetadata";
 import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { ACTIVITIES } from "@/config/activities";
+
+export const metadata = publicPage("/activities", "กิจกรรมเทศกาล · Christmas & New Year Activities", "เลือกกิจกรรมคริสต์มาสและปีใหม่ · Explore Christmas wishes, Santa letters, snow globes, gifts, and the New Year show.");
 
 export default function ActivitiesPage() {
   return (
@@ -19,10 +22,11 @@ export default function ActivitiesPage() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--raised)] transition hover:border-[var(--action)] hover:bg-[#2a4a3b]"
             >
               <div className="relative aspect-16/10 w-full overflow-hidden bg-[var(--panel)]">
-                <Image
+                <Image unoptimized
                   src={item.image}
                   alt=""
                   fill

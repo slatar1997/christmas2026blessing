@@ -1,3 +1,5 @@
+import { ExpiredFestival } from "@/components/ui/FestivalRetention";
+import { currentFestivalPhase } from "@/lib/server/festivalAccess";
 import { LetterReader } from "@/features/letters/LetterReader";
 import { SnowGlobeWorkshop } from "@/features/globes/SnowGlobeWorkshop";
 import { readGlobeAppearance } from "@/features/globes/globeLayout";
@@ -25,6 +27,7 @@ export default async function GiftTokenPage({
 }: {
   params: Promise<{ token: string }>;
 }) {
+  if (currentFestivalPhase() === "expired") return <ExpiredFestival />;
   const { token } = await params;
   if (!LETTER_TOKEN.test(token)) notFound();
   const supabase = getSupabaseAdmin();
@@ -79,7 +82,7 @@ export default async function GiftTokenPage({
           globe={globe && <SnowGlobeWorkshop initialBase={globe.base_style} {...readGlobeAppearance(globe.objects_json)}
             initialMessage={globe.message ?? ""} readOnly />}>
           {openable && (
-            <div className="space-y-4">
+            <div className="space-y-4 [overflow-wrap:anywhere]">
               <p className="text-xs font-semibold text-[var(--action)]">
                 ของขวัญคริสต์มาสและปีใหม่ 2027 · Christmas and New Year gift
               </p>

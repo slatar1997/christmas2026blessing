@@ -2,7 +2,8 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
-import { AdditiveBlending, type CanvasTexture, DoubleSide, PerspectiveCamera, Shape, SRGBColorSpace, type Group } from "three";
+import { AdditiveBlending, type CanvasTexture, DoubleSide, Matrix4, PerspectiveCamera, Shape, SRGBColorSpace, type Group, type InstancedMesh } from "three";
+import type { GraphicsQuality } from "@/features/graphics/GraphicsQuality";
 import { ActivityCanvas } from "@/features/graphics/ActivityCanvas";
 import { SnowParticles } from "./SnowParticles";
 import { createEvergreenGeometry } from "./evergreenGeometry";
@@ -26,6 +27,36 @@ gable.lineTo(0.282, 0.423);
 gable.lineTo(0, 0.628);
 gable.closePath();
 
+const evergreenPositions = Array.from({ length: 18 }, (_, i) => {
+  const y = .18 + i / 18 * .7;
+  const radius = .33 - y * .32;
+  const theta = i * 2.399963;
+  return [Math.cos(theta) * radius, y, Math.sin(theta) * radius] as const;
+});
+const baublePositions = evergreenPositions.filter((_, i) => i % 4 === 0);
+const lightPositions = evergreenPositions.filter((_, i) => i % 4 !== 0);
+
+function EvergreenLights({ ornaments }: { ornaments: boolean }) {
+  const mesh = useRef<InstancedMesh>(null);
+  const positions = ornaments ? baublePositions : lightPositions;
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => {
+    const instance = mesh.current;
+    if (!instance) return;
+    const transform = new Matrix4();
+    positions.forEach(([x, y, z], index) => instance.setMatrixAt(index, transform.makeTranslation(x, y, z)));
+    instance.instanceMatrix.needsUpdate = true;
+    instance.computeBoundingSphere();
+    invalidate();
+  }, [positions, invalidate]);
+  return <instancedMesh ref={mesh} args={[undefined, undefined, positions.length]}>
+    <sphereGeometry args={[ornaments ? .028 : .018, 8, 6]} />
+    <meshStandardMaterial color={ornaments ? "#ba324a" : "#ffd997"}
+      emissive={ornaments ? "#391016" : "#ffae42"} emissiveIntensity={ornaments ? .12 : 1.5}
+      metalness={ornaments ? .48 : .15} roughness={.29} />
+  </instancedMesh>;
+}
+
 function Evergreen() {
   const geometry = useMemo(() => createEvergreenGeometry(), []);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -43,18 +74,8 @@ function Evergreen() {
         <extrudeGeometry args={[star, { depth: 0.018, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1 }]} />
         <meshStandardMaterial color="#ffdb80" emissive="#da8c35" emissiveIntensity={0.38} metalness={0.5} roughness={0.24} />
       </mesh>
-      {Array.from({ length: 18 }, (_, i) => {
-        const height = 0.18 + (i / 18) * 0.7;
-        const radius = 0.33 - height * 0.32;
-        const theta = i * 2.399963;
-        const ornament = i % 4 === 0;
-        return <mesh key={i} position={[Math.cos(theta) * radius, height, Math.sin(theta) * radius]}>
-          <sphereGeometry args={[ornament ? 0.028 : 0.018, 8, 6]} />
-          <meshStandardMaterial color={ornament ? "#ba324a" : "#ffd997"}
-            emissive={ornament ? "#391016" : "#ffae42"} emissiveIntensity={ornament ? 0.12 : 1.5}
-            metalness={ornament ? 0.48 : 0.15} roughness={0.29} />
-        </mesh>;
-      })}
+      <EvergreenLights ornaments />
+      <EvergreenLights ornaments={false} />
     </group>
   );
 }
@@ -250,7 +271,7 @@ function EngravedPlate({ text }: { text: string }) {
   </mesh>;
 }
 
-export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spinning, pitch, zoom, shake, reduced, snowColor, selectedKey, engraving, inView }: {
+export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spinning, pitch, zoom, shake, reduced, snowColor, selectedKey, engraving, inView, quality }: {
   objects: GlobeObject[];
   base: keyof typeof BASE_COLORS;
   angleRef: RefObject<number>;
@@ -264,6 +285,7 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
   selectedKey: string | null;
   engraving: string;
   inView: boolean;
+  quality: GraphicsQuality;
 }) {
   return (
     <ActivityCanvas
@@ -271,7 +293,8 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
       style={{ position: "absolute", inset: 0 }}
       camera={{ position: [0, 0.48, 4.42], fov: 35 }}
       gl={{ alpha: true, antialias: true }}
-      frameloop={!inView || (reduced && !spinning) ? "demand" : "always"}
+      quality={quality}
+      frameloop={!inView ? "never" : reduced && !spinning ? "demand" : "always"}
     >
       <GlobeCamera pitch={pitch} zoom={zoom} />
       <hemisphereLight args={["#cfe7ff", "#3c2829", 1.75]} />

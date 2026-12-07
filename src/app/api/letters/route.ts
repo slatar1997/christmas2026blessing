@@ -1,3 +1,4 @@
+import { restrictFestivalContent } from "@/lib/server/festivalAccess";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
@@ -7,6 +8,8 @@ import { bodyError, boundedBody, establishLetterOwner, isForeignWrite, letterOwn
 import { wishActor } from "@/lib/server/wishProtection";
 
 export async function POST(req: NextRequest) {
+  const restricted = restrictFestivalContent("write");
+  if (restricted) return restricted;
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return NextResponse.json(

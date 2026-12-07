@@ -1,3 +1,4 @@
+import { FESTIVAL_DATA_END_MS } from "@/lib/festivalLifecycle";
 import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -13,7 +14,7 @@ export function allowsLetterAttachment(row: { visibility?: string | null; draft_
 export const LETTER_TOKEN = /^[A-Za-z0-9_-]{12,64}$/;
 
 function ownerCookie(req: NextRequest, scope: "letter" | "globe" | "gift") {
-  return (req.nextUrl.protocol === "https:" ? "__Host-" : "") + "christmas-" + scope + "-owner";
+  return ((req.nextUrl.protocol === "https:" || process.env.VERCEL === "1") ? "__Host-" : "") + "christmas-" + scope + "-owner";
 }
 
 export function letterOwner(req: NextRequest, scope: "letter" | "globe" | "gift" = "letter") {
@@ -24,7 +25,7 @@ export function letterOwner(req: NextRequest, scope: "letter" | "globe" | "gift"
 export function establishLetterOwner(req: NextRequest, scope: "letter" | "globe" | "gift" = "letter") {
   const response = NextResponse.json({ code: "owner_cookie" }, { status: 428, headers: LETTER_PRIVATE });
   response.cookies.set(ownerCookie(req, scope), randomBytes(32).toString("base64url"), {
-    httpOnly: true, sameSite: "strict", secure: req.nextUrl.protocol === "https:", path: "/", maxAge: 60 * 60 * 24 * 90,
+    httpOnly: true, sameSite: "strict", secure: (req.nextUrl.protocol === "https:" || process.env.VERCEL === "1"), path: "/", maxAge: Math.max(0, Math.floor((FESTIVAL_DATA_END_MS - Date.now()) / 1000)),
   });
   return response;
 }
@@ -39,7 +40,7 @@ export function isForeignWrite(req: NextRequest) {
   const host = req.headers.get("host");
   if (!host) return origin !== req.nextUrl.origin;
   try {
-    return origin !== new URL(req.nextUrl.protocol + "//" + host).origin;
+    return origin !== new URL((process.env.VERCEL === "1" ? "https:" : req.nextUrl.protocol) + "//" + host).origin;
   } catch {
     return true;
   }

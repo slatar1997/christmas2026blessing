@@ -1,3 +1,5 @@
+import { ExpiredFestival } from "@/components/ui/FestivalRetention";
+import { currentFestivalPhase } from "@/lib/server/festivalAccess";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { LetterReader } from "@/features/letters/LetterReader";
@@ -15,6 +17,7 @@ export default async function LetterTokenPage({
 }: {
   params: Promise<{ token: string }>;
 }) {
+  if (currentFestivalPhase() === "expired") return <ExpiredFestival />;
   const { token } = await params;
   if (!LETTER_TOKEN.test(token)) notFound();
   const supabase = getSupabaseAdmin();

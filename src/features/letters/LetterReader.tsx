@@ -77,8 +77,8 @@ export function LetterReader({
         <div aria-hidden="true" className={styles.pocket} />
         <div aria-hidden="true" className={styles.flap} />
         <span aria-hidden="true" className={styles.seal} style={appearance ? { "--wax": SEAL_COLORS[appearance.sealColor] } as CSSProperties : undefined}>{appearance ? LETTER_SEALS[appearance.seal] : "✦"}</span>
-        {appearance && appearance.stamp !== "none" && <Image src={stampArtwork(LETTER_STAMPS[appearance.stamp])} width={72} height={88} className={styles.postage} alt="" />}
-        {sealSticker && <Image src={stickerArtwork(sealSticker.id)} width={68} height={68} className={styles.envelopeSticker} alt={sealSticker.label} />}
+        {appearance && appearance.stamp !== "none" && <Image unoptimized src={stampArtwork(LETTER_STAMPS[appearance.stamp])} width={72} height={88} className={styles.postage} alt="" />}
+        {sealSticker && <Image unoptimized src={stickerArtwork(sealSticker.id)} width={68} height={68} className={styles.envelopeSticker} alt={sealSticker.label} />}
         {step === "open" && <button ref={pull} type="button" className={styles.action + " " + styles.pull + " text-sm font-bold"} onClick={() => setStep("read")}>
           <ArrowUp className="mr-1 inline size-4" aria-hidden="true" /> ดึงจดหมายออกมา · Read letter
         </button>}

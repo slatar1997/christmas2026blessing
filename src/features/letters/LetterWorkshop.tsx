@@ -138,6 +138,7 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
       const form = new FormData();
       form.append("file", compressed);
       form.append("purpose", "letter");
+      form.append("uploadKey", crypto.randomUUID());
       const response = await letterRequest("/api/upload", { method: "POST", body: form });
       const result = await response.json();
       if (!response.ok || !result.path) throw new Error(result.error || "อัปโหลดรูปไม่สำเร็จ");
@@ -237,13 +238,13 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
         <button type="button" aria-pressed={mobileView === "write"} onClick={() => setMobileView("write")} className="festival-tab px-4">เขียน · Write</button>
         <button type="button" aria-pressed={mobileView === "preview"} onClick={() => setMobileView("preview")} className="festival-tab px-4">ดูตัวอย่าง · Preview</button>
       </div>
-      {(desktop || mobileView === "preview") && <section className={`${mobileView === "preview" ? "flex" : "hidden lg:flex"} min-w-0 flex-col items-center justify-center gap-6 rounded-2xl border border-[var(--action)]/30 bg-[var(--night)] p-4 shadow-2xl sm:p-7 lg:sticky lg:top-6`}>
-        <LetterReader preview live paperStyle={paper} envelopeStyle={envelope}
+      <section className={`${mobileView === "preview" ? "flex" : "hidden lg:flex"} min-w-0 flex-col items-center justify-center gap-6 rounded-2xl border border-[var(--action)]/30 bg-[var(--night)] p-4 shadow-2xl sm:p-7 lg:sticky lg:top-6`}>
+        {(desktop || mobileView === "preview") && <LetterReader preview live paperStyle={paper} envelopeStyle={envelope}
           senderName={sender.trim()} recipientName={recipient.trim()}
           message={message}
           photoUrls={photos.flatMap((photo) => photo.url ? [photo.url] : [])}
-          customization={initial && !appearance ? null : customization} sticker={sticker} songUrl={song?.value} />
-      </section>}
+          customization={initial && !appearance ? null : customization} sticker={sticker} songUrl={song?.value} />}
+      </section>
 
       {/* Form Workshop */}
       <form
@@ -310,7 +311,7 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
               <button key={item.id} type="button" aria-label={"สติกเกอร์" + item.label} aria-pressed={sticker === item.id}
                 onClick={() => setSticker(sticker === item.id ? "" : item.id)}
                 className="min-h-11 min-w-11 rounded-lg border border-[var(--border)] bg-[var(--night)] px-2 text-xl aria-pressed:border-[var(--action)]">
-                <Image src={stickerArtwork(item.id)} width={30} height={30} draggable={false} alt="" />
+                <Image unoptimized src={stickerArtwork(item.id)} width={30} height={30} draggable={false} alt="" />
               </button>
             ))}
           </div>

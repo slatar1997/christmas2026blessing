@@ -1,3 +1,4 @@
+import { publicPage } from "@/lib/siteMetadata";
 import Link from "next/link";
 import { Suspense } from "react";
 import { FestivalCounters, FestivalCountersWithData } from "@/components/ui/FestivalCounters";
@@ -9,11 +10,14 @@ import { getServerClockSnapshot } from "@/lib/server/time";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = publicPage("/", "คริสต์มาสและปีใหม่ · Christmas & Happy New Year 2027", "ประดับต้นคริสต์มาสและฉลองปีใหม่ใน 96 ฉาก · Decorate Christmas trees and count down to New Year 2027.");
+
 export default function HomePage() {
   return (
     <main className="landing relative isolate flex min-h-dvh flex-col overflow-clip bg-[var(--night)] px-4 sm:px-8">
       <picture className="pointer-events-none absolute inset-0">
-        <source media="(max-width: 660px)" srcSet="/assets/ui/christmas-village-portrait-2k.webp" />
+        <source media="(max-width: 660px) and (min-resolution: 2dppx)" srcSet="/assets/ui/christmas-village-portrait-2k.webp" />
+        <source media="(max-width: 660px)" srcSet="/assets/ui/christmas-village-portrait.webp" />
         <img
           src="/assets/ui/christmas-village.webp"
           alt=""

@@ -68,10 +68,11 @@ export function LocationPicker({ initialLocationId, countdown, wishCounts }: {
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      let startView: View = "map";
+      let startView: View = matchMedia("(max-width: 767px)").matches ? "list" : "map";
       try {
         const saved = JSON.parse(sessionStorage.getItem(modeKey) ?? "{}");
-        startView = localStorage.getItem(storageKey + ".view") === "list" ? "list" : "map";
+        const savedView = localStorage.getItem(storageKey + ".view");
+        if (savedView === "list" || savedView === "map") startView = savedView;
         if (!initialLocationId && typeof saved.selectedId === "string" && getLocation(saved.selectedId)) setSelectedId(saved.selectedId);
         if (typeof saved.query === "string") setQuery(saved.query.slice(0, 120));
         if (scopes.some(([id]) => id === saved.scope)) setScope(saved.scope);
@@ -202,7 +203,7 @@ export function LocationPicker({ initialLocationId, countdown, wishCounts }: {
         className="festival-tab shrink-0 snap-start px-3 text-xs">{regions[key][0]}</button>)}
     </div>}
     <div className="flex flex-wrap items-center gap-2 text-xs">
-      {view === "list" && <p role="status" className="mr-auto text-[var(--muted)]">พบ {filtered.length} สถานที่</p>}
+      {view !== "map" && <p role="status" className={`mr-auto text-[var(--muted)] ${view === null ? "md:hidden" : ""}`}>พบ {filtered.length} สถานที่</p>}
       <label className="flex items-center gap-2">เรียง
         <select className="rounded-lg border border-[var(--border)] bg-[var(--night)] px-2"
           value={sort === "popular" && !wishCounts ? "alphabetical" : sort} onChange={event => setSort(event.target.value as Sort)}>
@@ -215,7 +216,7 @@ export function LocationPicker({ initialLocationId, countdown, wishCounts }: {
     </div>
   </>;
 
-  const list = <ul ref={results} aria-label="ผลการค้นหาสถานที่" className={`max-h-[38dvh] space-y-2 overflow-y-auto p-1 lg:block lg:max-h-[53dvh] ${showResults ? "" : "hidden"}`}>
+  const list = <ul ref={results} aria-label="ผลการค้นหาสถานที่" className={`max-h-[38dvh] space-y-2 overflow-y-auto p-1 lg:block lg:max-h-[53dvh] ${view === null ? "md:hidden" : showResults ? "" : "hidden"}`}>
     {filtered.map((location, index) => <li key={location.id} data-location-id={location.id}>
       <button type="button" aria-pressed={selectedId === location.id}
         onClick={() => select(location, true)}
@@ -255,20 +256,21 @@ export function LocationPicker({ initialLocationId, countdown, wishCounts }: {
         <div className="flex flex-wrap items-center justify-between gap-2">{switcher}
           {mapNotice && <p role="status" className="text-xs text-[var(--action)]">{mapNotice}</p>}
         </div>
-        {view === null && <div role="status" className="p-3 text-sm"><LoadingSpinner /> กำลังเปิดตัวเลือกสถานที่…</div>}
-        <div className={`relative min-w-0 ${view === "map" ? "h-[max(340px,calc(100dvh-20rem))] lg:h-[max(540px,calc(100dvh-9rem))]" : ""}`}>
+        <div className={`relative min-w-0 ${view === "map" ? "h-[max(340px,calc(100dvh-20rem))] lg:h-[max(540px,calc(100dvh-9rem))]" : view === null ? "md:h-[max(340px,calc(100dvh-20rem))] lg:h-[max(540px,calc(100dvh-9rem))]" : ""}`}>
+          {view === null && <div role="status" className="absolute inset-0 hidden place-content-center gap-2 rounded-2xl bg-[var(--panel)] md:grid"><LoadingSpinner /> กำลังเปิดแผนที่…</div>}
           {openedMap && <div hidden={view !== "map"} className="absolute inset-0">
             <LocationMap locations={filtered} selectedId={selected.id} visible={view === "map"} camera={initialCamera} focus={focusRequest}
               onCamera={saveCamera}
               onSelect={id => { const location = getLocation(id); if (location) select(location, false); }}
               onFallbackToList={reason => { setMapNotice(reason); setOpenedMap(false); setView("list"); }} />
           </div>}
-          {view && <div className={view === "map"
+          <div className={view === "map"
             ? "absolute inset-x-2 bottom-2 max-h-[60%] overflow-y-auto overscroll-contain lg:left-auto lg:right-2 lg:max-h-[76%] lg:w-64"
+            : view === null ? "max-w-md md:absolute md:inset-x-2 md:bottom-2 md:max-h-[60%] md:max-w-none md:overflow-y-auto lg:left-auto lg:right-2 lg:max-h-[76%] lg:w-64"
             : "max-w-md"}>
             <LocationPreview location={selected} destination={destination} wishes={wishCounts ? wishCounts[selected.id] ?? 0 : undefined}
-              expanded={expanded || view === "list"} onToggle={() => setExpanded(!expanded)} onEnter={visit} />
-          </div>}
+              expanded={expanded || view === "list"} responsiveInitial={view === null} onToggle={() => setExpanded(!expanded)} onEnter={visit} />
+          </div>
           {view === "list" && !sidebarOpen && <div className="mt-3">{list}</div>}
         </div>
       </section>

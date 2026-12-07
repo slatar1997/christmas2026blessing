@@ -1,5 +1,7 @@
 "use client";
 
+import { useFestivalPhase } from "@/components/ui/FestivalRetention";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -179,7 +181,9 @@ function SceneExperienceStage({
   const drawerId = useId();
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [storyHeight, setStoryHeight] = useState(0);
-  const [mode, setMode] = useState<"scene" | "decorate" | "community" | "mine">(initialMode);
+  const [requestedMode, setMode] = useState<"scene" | "decorate" | "community" | "mine">(initialMode);
+  const canDecorate = useFestivalPhase() === "active";
+  const mode = !canDecorate && requestedMode === "decorate" ? "community" : requestedMode;
   const [drawerOpen, setDrawerOpen] = useState(initialMode !== "scene");
   const { draft, update: updateDraft, clear: clearDraft } = useWishDraft(location.id);
   const { anchorIndex: selectedAnchor, ornamentType: selectedOrnament, senderName: sender, message: text } = draft;
@@ -192,7 +196,7 @@ function SceneExperienceStage({
   const [saveError, setSaveError] = useState("");
   const inFlight = useRef(false);
   const { growth, branchCounts, hangingWish, levelUp, celebration, preferWish, wishByAnchor: publicByAnchor, isOffline, onlineCount, treeError, confirmWish, retryTree, readerSignal, unreadBranches, markBranchRead, connection, pendingCount, queueLimited, rejectedDraft, dismissRejectedDraft } =
-    useCommunityTree(location.id, anchorConfig.cap);
+    useCommunityTree(location.id, anchorConfig.cap, canDecorate);
   const tooltipId = useId();
   const hover = useOrnamentWishPreview(!photo && !controls.hidden && mode !== "decorate" && activeBranch === null);
   const updateReaderPreview = useCallback((wish: PublicWish | null) => {
@@ -452,7 +456,7 @@ function SceneExperienceStage({
           className="absolute"
           style={{ left: frame.x, top: frame.y, width: frame.width, height: frame.height }}
         >
-          <Image
+          <Image unoptimized
             src={sceneImage}
             data-photo-background
             alt={`ต้นคริสต์มาสในฉาก ${location.nameTh}`}
@@ -535,7 +539,7 @@ function SceneExperienceStage({
                 className="pointer-events-none absolute inset-0"
                 style={{ clipPath: `url(#${occlusionClipId})` }}
               >
-                <Image
+                <Image unoptimized
                   src={sceneImage}
                   alt=""
                   aria-hidden="true"
@@ -679,7 +683,7 @@ function SceneExperienceStage({
             <p className="mt-2 text-sm leading-snug text-[var(--text)]/90 sm:mt-3">
               ฝากคำอวยพรบนกิ่งไม้ในคืนคริสต์มาส
             </p>
-            <div className="pointer-events-auto mt-4 flex flex-wrap gap-2.5">
+            {canDecorate && <div className="pointer-events-auto mt-4 flex flex-wrap gap-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -697,7 +701,7 @@ function SceneExperienceStage({
               >
                 สร้างกล่องของขวัญ
               </Link>
-            </div>
+            </div>}
           </div>
         )}
       </section>
@@ -800,7 +804,7 @@ function SceneExperienceStage({
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-1">
           <h3 className="text-sm font-bold text-[var(--text)]">กิจกรรม</h3>
-          {compact && mode !== "community" && (
+          {canDecorate && compact && mode !== "community" && (
             <button
               type="button"
               onClick={() => {
@@ -835,7 +839,7 @@ function SceneExperienceStage({
           <div className="mb-4 grid grid-cols-3 border-b border-[var(--border)]">
             <button
               type="button"
-              onClick={() => { setPreview(null); setMode("decorate"); }}
+              onClick={() => { setPreview(null); setMode(canDecorate ? "decorate" : "scene"); }}
               aria-pressed={mode === "decorate" || mode === "scene"}
               className={`min-h-11 border-b-2 text-sm font-bold transition ${
                 mode === "decorate" || mode === "scene"
@@ -843,7 +847,7 @@ function SceneExperienceStage({
                   : "border-transparent text-[var(--muted)]"
               }`}
             >
-              ประดับต้นไม้
+              {canDecorate ? "ประดับต้นไม้" : "ดูฉาก · View scene"}
             </button>
             <button
               type="button"
@@ -871,15 +875,15 @@ function SceneExperienceStage({
               <WishActivity locationId={location.id} signal={readerSignal} connection={connection} offline={isOffline} onOpen={wish => openWish(wish, true)} />
               <CommunityWishes key={location.id} locationId={location.id} readerSignal={readerSignal} onPreview={updateReaderPreview} />
               <Link href="/locations" className="text-sm text-[var(--action)]">เลือกพื้นที่อื่น</Link>
-              <button
+              {canDecorate && <button
                 type="button"
                 onClick={() => setMode("decorate")}
                 className="mt-auto min-h-12 w-full rounded-xl bg-[var(--action)] font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)]"
               >
                 ประดับต้นคริสต์มาส
-              </button>
+              </button>}
             </div>
-          ) : (
+          ) : canDecorate ? (
             <form onSubmit={handleHang} className="flex flex-col gap-3">
               <h3 className="text-lg font-bold">ประดับต้นไม้</h3>
               {pendingCount > 0 && <p className="text-xs text-[var(--muted)]">{pendingCount} คำอวยพรรอส่ง · Pending{queueLimited ? " · ถึงขีดจำกัดการส่ง / Rate limited" : ""}</p>}
@@ -966,7 +970,7 @@ function SceneExperienceStage({
               {draft.revision && <button type="button" disabled={saving} onClick={() => { clearDraft(draft.revision); setSaveError(""); }}
                 className="min-h-11 self-start text-xs text-[var(--muted)] underline">ล้างร่าง · Clear draft</button>}
             </form>
-          )}
+          ) : null}
         </div>
       </aside>
 

@@ -1,3 +1,5 @@
+import { FESTIVAL_DATA_END_MS } from "@/lib/festivalLifecycle";
+import { restrictFestivalContent } from "@/lib/server/festivalAccess";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin, ATTACHMENTS_BUCKET } from "@/lib/server/supabase";
 import { isGiftPhotoPath, readGiftPhotoPaths } from "@/features/gifts/giftPhotos";
@@ -7,6 +9,7 @@ import { isGiftOpenable } from "@/lib/server/time";
 
 async function photo(req: NextRequest, head: boolean) {
   const finish = (status: number) => new NextResponse(null, { status, headers: LETTER_PRIVATE });
+  if (restrictFestivalContent()) return finish(410);
   const sb = getSupabaseAdmin();
   if (!sb) return finish(503);
   const query = req.nextUrl.searchParams;
@@ -38,7 +41,18 @@ async function photo(req: NextRequest, head: boolean) {
     const { error } = await sb.storage.from(ATTACHMENTS_BUCKET).info(path);
     return finish(error ? 404 : 204);
   }
+  // Keep serving authorized images near expiration without issuing a bearer URL
+  // whose validity depends on a separate Storage server clock.
+  if (FESTIVAL_DATA_END_MS - Date.now() <= 120_000) {
+    if (restrictFestivalContent()) return finish(410);
+    const { data, error } = await sb.storage.from(ATTACHMENTS_BUCKET).download(path);
+    if (restrictFestivalContent()) return finish(410);
+    if (error || !data || data.size > 5 * 1024 * 1024) return finish(404);
+    const type = path.endsWith(".webp") ? "image/webp" : path.endsWith(".png") ? "image/png" : "image/jpeg";
+    return new NextResponse(data, { headers: { ...LETTER_PRIVATE, "Content-Type": type, "X-Content-Type-Options": "nosniff" } });
+  }
   const { data, error } = await sb.storage.from(ATTACHMENTS_BUCKET).createSignedUrl(path, 60);
+  if (FESTIVAL_DATA_END_MS - Date.now() <= 60_000) return finish(410);
   return error || !data?.signedUrl ? finish(404) : NextResponse.redirect(data.signedUrl, {
     status: 307, headers: { ...LETTER_PRIVATE, "Referrer-Policy": "no-referrer" },
   });
