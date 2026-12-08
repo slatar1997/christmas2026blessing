@@ -42,7 +42,7 @@ export default function HomePage() {
           <span className="mt-2 block text-[clamp(1.55rem,4.5vw,3.5rem)] text-[var(--text)]">&amp; Happy New Year 2027</span>
         </h1>
         <div>
-          <p lang="en" className="font-display text-lg font-bold text-[var(--text)] sm:text-2xl">A little magic, a wish, a memory.</p>
+          <p lang="en" className="text-lg text-[var(--text)] sm:text-2xl">A little magic, a wish, a memory.</p>
           <p className="mt-0.5 text-sm text-[var(--text)]">มนตร์เล็ก ๆ คำอวยพร และความทรงจำ</p>
         </div>
 

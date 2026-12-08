@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { BufferAttribute, Color, DynamicDrawUsage, Vector4, type BufferGeometry, type ShaderMaterial } from "three";
+import { festivalTitleFont, loadFestivalTitleFonts } from "@/lib/client/festivalCanvasFont";
 import { FINALE_TEXT, TEXT_FIREWORK_MS, type FireworkTextCue } from "./fireworkTextCues";
 
 import { BASE_FONT_SIZE, MASK_LINE_WIDTH, layoutFireworkText } from "./fireworkTextLayout";
@@ -22,13 +23,12 @@ function textMask(text: string, seed = 0) {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
   text = text.replace(/\r\n?/gu, "\n").split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 3).join("\n");
-  const family = '"Noto Sans Thai", Arial, sans-serif';
-  ctx.font = `800 ${BASE_FONT_SIZE}px ${family}`;
+  ctx.font = festivalTitleFont(BASE_FONT_SIZE);
   const greeting = text === FINALE_TEXT || /^Happy New Year 2027$/iu.test(text);
   const layout = greeting ? layoutFireworkText("HAPPY NEW\nYEAR 2027", ctx) : layoutFireworkText(text, ctx);
   const lines = layout.lines;
   const fontSize = BASE_FONT_SIZE * Math.min(1, MASK_LINE_WIDTH / Math.max(1, layout.width));
-  const font = `800 ${fontSize}px ${family}`;
+  const font = festivalTitleFont(fontSize);
   ctx.font = font;
   ctx.textBaseline = "alphabetic";
   const spacing = fontSize * (greeting ? 1.04 : 1.27);
@@ -88,10 +88,9 @@ export function TextFirework({ cues, overScene, readClock = Date.now, space, sti
 
   useEffect(() => {
     let cancelled = false;
-    void document.fonts.load('800 120px "Noto Sans Thai"', cues.map(cue => cue.text).join(" "))
-      .catch(() => []).then(() => {
-        if (!cancelled) masks.current = new Map(cues.map(cue => [cue, textMask(cue.text, cue.seed)]));
-      });
+    void loadFestivalTitleFonts().then(() => {
+      if (!cancelled) masks.current = new Map(cues.map(cue => [cue, textMask(cue.text, cue.seed)]));
+    }).catch(() => {});
     return () => { cancelled = true; };
   }, [cues]);
 

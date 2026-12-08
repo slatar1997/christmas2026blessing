@@ -23,13 +23,14 @@ export function GET(req: Request) {
 <title>ขอบคุณที่ร่วมฉลอง · Christmas &amp; Happy New Year 2027</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
-@font-face {font-family:Noto Thai;src:url('/assets/fonts/noto-sans-thai.woff2') format('woff2');font-display:swap}
-@font-face {font-family:Cormorant;src:url('/assets/fonts/cormorant-garamond.woff2') format('woff2');font-display:swap}
-body{margin:0;padding:0 1.5rem;background:#08172e;color:#fff4dc;font:1rem/1.6 'Noto Thai',system-ui,sans-serif}
+@font-face {font-family:'Noto Sans Thai';src:url('/assets/fonts/noto-sans-thai.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face {font-family:'Mountains of Christmas';src:url('/assets/fonts/mountains-of-christmas-regular.woff2') format('woff2');font-weight:400 600;font-display:swap}
+@font-face {font-family:'Mountains of Christmas';src:url('/assets/fonts/mountains-of-christmas-bold.woff2') format('woff2');font-weight:700;font-display:swap}
+body{margin:0;padding:0 1.5rem;background:#08172e;color:#fff4dc;font:400 1rem/1.6 'Mountains of Christmas','Noto Sans Thai',system-ui,sans-serif}
 main{display:grid;align-content:center;min-height:90svh;max-width:44rem;margin:auto;text-align:center}
-h1{font:700 clamp(2.5rem,7vw,4.5rem)/1.05 Cormorant,Georgia,serif;color:#e8c785;margin:0 0 1.2rem}
+h1{font-size:clamp(2.5rem,7vw,4.5rem);font-weight:700;line-height:1.05;color:#e8c785;margin:0 0 1.2rem}
 p{margin:.35rem 0}.detail{color:#c5cedf;font-size:.92rem}nav{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:1.1rem}
-a{display:inline-flex;align-items:center;min-height:44px;padding:0 .85rem;color:#08172e;background:#e8c785;border-radius:.65rem;font-weight:700;text-decoration:none}
+a{display:inline-flex;align-items:center;min-height:44px;padding:0 .85rem;color:#08172e;background:#e8c785;border-radius:.65rem;font-weight:600;text-decoration:none}
 a+a{background:#172940;color:#fff4dc}a:focus-visible{outline:2px solid #fff4dc;outline-offset:3px}
 </style>
 <body><main>
