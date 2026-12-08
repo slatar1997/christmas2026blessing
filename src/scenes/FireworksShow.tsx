@@ -26,13 +26,15 @@ import { readNewYearClock, useNewYearClock } from "./useNewYearClock";
 
 import { MESSAGE_START_MS } from "./countdownRoomEvents";
 import { OFFICIAL_WARMUP_MS, useCountdownRoom } from "./useCountdownRoom";
+import type { CountdownTreeLayout } from "./CountdownTree";
+import { FESTIVAL_DATA_END_MS } from "@/lib/festivalLifecycle";
 
 const FireworksStage = dynamic(() => import("./FireworksStage"), { ssr: false });
 const officialGreeting = celebrationGreeting(NEW_YEAR_2027_MS);
 const idleShells: readonly NewYearCue[] = [];
 const control = "festival-button festival-button-secondary min-h-11 gap-2 px-3 text-xs";
 
-export function FireworksShow({ locationId, locationName, locationEnglish, initialNowMs, initialRoom, initialPreview, initialMessage, variants, profiles }: {
+export function FireworksShow({ locationId, locationName, locationEnglish, initialNowMs, initialRoom, initialPreview, initialMessage, variants, profiles, treeLayout }: {
   locationId: string;
   locationName: string;
   locationEnglish: string;
@@ -42,6 +44,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   initialMessage: string;
   variants: NightVariants;
   profiles: Record<string, NightProfile>;
+  treeLayout: CountdownTreeLayout;
 }) {
   const [previewStart, setPreviewStart] = useState(initialPreview);
   const [message, setMessage] = useDraftField("countdown", "firework-message", initialMessage, { enabled: !initialMessage });
@@ -242,7 +245,9 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
     <main className={`relative isolate flex min-h-[calc(100svh-3.5rem)] flex-1 flex-col items-center justify-end overflow-hidden px-3 pb-4 sm:px-6 sm:pb-7 ${roomPlaying
       ? "pt-24 sm:pt-32"
       : multiplayer.room ? "pt-36 sm:pt-[max(13rem,38svh)]" : "pt-[max(13rem,38svh)]"}`}>
-      <NightScene variants={variants} profiles={profiles} effectStart={reduced ? null : live ? NEW_YEAR_2027_MS : ordinaryStart} cues={cues}>
+      <NightScene variants={variants} profiles={profiles} effectStart={reduced ? null : live ? NEW_YEAR_2027_MS : ordinaryStart} cues={cues}
+        locationId={locationId} treeLayout={treeLayout} treeSuspended={!confirmed || officialArmed || stageStart !== null}
+        treeExpired={now >= FESTIVAL_DATA_END_MS}>
         {renderFireworks}
       </NightScene>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071222e0] via-transparent to-transparent" aria-hidden="true" />

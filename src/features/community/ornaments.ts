@@ -42,6 +42,7 @@ interface OrnamentVariant {
 const spriteArt: Record<string, string> = {
   cranberry: "0% 0%", starlight: "100% 0%", evergreen: "0% 100%", bell: "100% 100%",
 };
+export const ORNAMENT_SPRITE = "/assets/ui/ornaments.webp";
 const attachmentPoints: Record<string, readonly [number, number]> = {
   ribbon: [50, 9], "candy-cane": [53, 4], bear: [51, 4], stocking: [32, 4], reindeer: [46.5, 13],
 };

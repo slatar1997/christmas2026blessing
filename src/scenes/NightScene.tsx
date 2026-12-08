@@ -6,17 +6,22 @@ import { frameSmartCover, type getSceneVariants } from "./sceneFraming";
 import { newYearLighting, type NewYearCue } from "./newYearCues";
 import { fireworkSceneSpace, type FireworkSceneSpace } from "./fireworkSceneSpace";
 import { readNewYearClock } from "./useNewYearClock";
+import { CountdownTree, type CountdownTreeLayout } from "./CountdownTree";
 
 export type NightProfile = [exposure: number, highlights: number, sky: number, skyline: number[], water: number];
 export type NightVariants = ReturnType<typeof getSceneVariants>;
 
 const defaultProfile: NightProfile = [.78, .91, 31, Array<number>(12).fill(28), 0];
 
-export const NightScene = memo(function NightScene({ variants, profiles, effectStart, cues, children }: {
+export const NightScene = memo(function NightScene({ variants, profiles, effectStart, cues, locationId, treeLayout, treeSuspended, treeExpired, children }: {
   variants: NightVariants;
   profiles: Record<string, NightProfile>;
   effectStart: number | null;
   cues: readonly NewYearCue[];
+  locationId: string;
+  treeLayout: CountdownTreeLayout;
+  treeSuspended: boolean;
+  treeExpired: boolean;
   children: (space: FireworkSceneSpace) => ReactNode;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -66,6 +71,8 @@ export const NightScene = memo(function NightScene({ variants, profiles, effectS
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {rendering && <img src={variant.image} alt="" fetchPriority="high" className="h-full w-full object-contain [will-change:transform]" style={{ filter: `url("#${filterId}")` }} />}
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg,#0816329c, #10274624 ${Math.max(24, sky)}%,transparent 58%,#070d1f34)` }} />
+      {rendering && treeLayout[variant.image] && <CountdownTree key={locationId} locationId={locationId} variant={variant}
+        anchors={treeLayout[variant.image]} frameWidth={rendering.frame.width} suspended={treeSuspended} expired={treeExpired} />}
     </div>
     {space && effectStart !== null && <SceneIllumination startedAt={effectStart} cues={cues} space={space} water={Boolean(water)} />}
     {space && children(space)}

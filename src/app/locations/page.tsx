@@ -3,13 +3,14 @@ import { SiteHeader } from "@/components/ui/SiteHeader";
 import { LocationPicker } from "@/features/locations/LocationPicker";
 import { getLocationWishCounts } from "@/lib/server/locationWishCounts";
 import { readCountdownContext } from "@/scenes/countdownNavigation";
+import { FESTIVAL_SCENE_COUNT } from "@/config/locations";
 
 export async function generateMetadata({ searchParams }: {
   searchParams: Promise<{ mode?: string; room?: string; preview?: string; message?: string }>;
 }) {
   const params = await searchParams;
   const metadata = publicPage("/locations", "เลือกสถานที่ · Festival Locations",
-    "เลือกฉากจาก 96 สถานที่ในไทยและต่างประเทศ · Explore 96 Christmas and New Year scenes.");
+    `เลือกฉากจาก ${FESTIVAL_SCENE_COUNT} สถานที่ในไทยและต่างประเทศ · Explore ${FESTIVAL_SCENE_COUNT} Christmas and New Year scenes.`);
   return params.mode || params.room || params.preview || params.message
     ? { ...metadata, robots: { index: false, follow: false } } : metadata;
 }
