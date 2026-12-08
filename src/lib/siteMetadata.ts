@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 export const festivalName = "Christmas & Happy New Year 2027";
+export const festivalDescription =
+  "ส่งต่อความสุขในคืนคริสต์มาส แต่งต้นคริสต์มาส เขียนจดหมายถึงซานต้า ส่งของขวัญให้คนพิเศษ และชวนเพื่อนมาชมพลุเคานต์ดาวน์ปีใหม่ไปด้วยกัน";
 const productionOrigin = "https://christmas2026blessing.vercel.app";
 const defaultImage = "/assets/ui/christmas-santa-share.jpg";
 
