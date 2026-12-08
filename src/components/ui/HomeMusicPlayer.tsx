@@ -13,6 +13,7 @@ const MusicSlotContext = createContext<((slot: HTMLDivElement | null) => void) |
 const buttonStyle = "grid size-11 shrink-0 place-items-center rounded-lg text-[var(--text)] hover:bg-white/10 aria-pressed:bg-[var(--raised)] aria-pressed:text-[var(--action)]";
 const inputStyle = "min-h-11 min-w-0 rounded-lg border border-white/15 bg-[var(--night)] px-2 text-sm text-[var(--text)]";
 const unavailable = "เล่นเพลงไม่ได้ · Track unavailable";
+const needsGesture = "แตะหน้าหรือกดเล่นเพื่อเริ่มเพลง · Tap the page or press Play to start";
 
 export function HeaderMusicSlot() {
   const setSlot = useContext(MusicSlotContext);
@@ -37,6 +38,7 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
   const prefs = useRef<MusicPreferences>(MUSIC_DEFAULTS);
   const queue = useRef<number[]>([0, 1, 2, 3]);
   const wantsPlayback = useRef(false);
+  const awaitingGesture = useRef(false);
   const ownsPreferences = useRef(false);
   const playAttempt = useRef(0);
   const lastWrite = useRef(0);
@@ -82,6 +84,7 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
       return;
     }
     if (fromGesture) {
+      awaitingGesture.current = false;
       const context = wakeFireworkAudio();
       if (context && !graph.current) {
         // Keep the global music and both fireworks renderers on the same context.
@@ -104,12 +107,20 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
     setStatus("");
     try {
       await player.play();
-      if (!wantsPlayback.current || isAttachmentPlaying() || isFireworkShowActive()) player.pause();
+      if (request !== playAttempt.current) return;
+      if (!wantsPlayback.current || isAttachmentPlaying() || isFireworkShowActive()) {
+        player.pause();
+        return;
+      }
+      awaitingGesture.current = false;
+      if (!ownsPreferences.current) {
+        claimAudioTab();
+        ownsPreferences.current = true;
+      }
     } catch (error) {
       if (request !== playAttempt.current) return;
-      setStatus(error instanceof DOMException && error.name === "NotAllowedError"
-        ? "แตะเล่นเพื่อเริ่ม · Press Play to start"
-        : unavailable);
+      awaitingGesture.current = error instanceof DOMException && error.name === "NotAllowedError";
+      setStatus(awaitingGesture.current ? needsGesture : unavailable);
     }
   }, [updateGain]);
 
@@ -123,6 +134,8 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
     const frame = requestAnimationFrame(() => {
       const saved = readMusicPreferences();
       prefs.current = saved;
+      wantsPlayback.current = saved.autoplay;
+      awaitingGesture.current = saved.autoplay;
       queue.current = musicQueue(saved.shuffle, saved.track);
       setOptions(saved);
       setPosition(saved.position);
@@ -130,9 +143,10 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
       setFestivalEffectsLevel(saved.effectsVolume / 100);
       updateGain();
       setReady(true);
+      if (saved.autoplay && !document.hidden) void start();
     });
     return () => cancelAnimationFrame(frame);
-  }, [updateGain]);
+  }, [start, updateGain]);
 
   useEffect(() => {
     const mountedPlayer = audio.current;
@@ -159,6 +173,15 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
       if (menu.current?.open && event.target instanceof Node && !menu.current.contains(event.target)) menu.current.open = false;
     }
 
+    function retryAfterGesture(event: MouseEvent | KeyboardEvent) {
+      if (!event.isTrusted || !awaitingGesture.current || !wantsPlayback.current) return;
+      if (event instanceof KeyboardEvent && (
+        event.repeat || (event.key !== "Enter" && event.key !== " ") ||
+        (event.target instanceof Element && event.target.closest("button, summary, a, input, textarea, select, [contenteditable]"))
+      )) return;
+      void start(true);
+    }
+
     function handlePageHide() {
       persist();
       pause();
@@ -175,9 +198,12 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
     const unwatch = watchAudioTab(() => {
       wantsPlayback.current = false;
       ownsPreferences.current = false;
+      awaitingGesture.current = false;
       pause();
     });
     document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("click", retryAfterGesture);
+    document.addEventListener("keydown", retryAfterGesture);
     document.addEventListener("visibilitychange", syncExternalAudio);
     window.addEventListener(ATTACHMENT_AUDIO_CHANGE, syncExternalAudio);
     window.addEventListener(FIREWORK_SHOW_AUDIO_CHANGE, syncExternalAudio);
@@ -188,6 +214,8 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
     return () => {
       unwatch();
       document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("click", retryAfterGesture);
+      document.removeEventListener("keydown", retryAfterGesture);
       document.removeEventListener("visibilitychange", syncExternalAudio);
       window.removeEventListener(ATTACHMENT_AUDIO_CHANGE, syncExternalAudio);
       window.removeEventListener(FIREWORK_SHOW_AUDIO_CHANGE, syncExternalAudio);
@@ -218,6 +246,7 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
       claimAudioTab();
       ownsPreferences.current = true;
       wantsPlayback.current = true;
+      if (!prefs.current.autoplay) update({ autoplay: true });
     }
     if (track !== prefs.current.track) {
       ++playAttempt.current;
@@ -247,8 +276,9 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
   function togglePlayback() {
     if (playing || waiting) {
       wantsPlayback.current = false;
+      awaitingGesture.current = false;
       pause();
-      persist();
+      update({ autoplay: false });
       return;
     }
     const player = audio.current;
@@ -378,7 +408,7 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
   );
 
   return <>
-    <audio ref={audio} preload="none" data-home-audio
+    <audio ref={audio} preload="none" loop={options.repeat === "one"} data-home-audio
       onPlaying={() => { setPlaying(true); setStatus(""); }}
       onPause={() => setPlaying(false)}
       onError={() => { setPlaying(false); setStatus(unavailable); }}
