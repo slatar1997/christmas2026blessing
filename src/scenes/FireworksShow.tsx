@@ -6,23 +6,30 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Maximize, Minimize, Sparkles } from "lucide-react";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { useReducedMotion } from "@/features/graphics/useReducedMotion";
-import { FIREWORKS_DURATION_MS, NEW_YEAR_2027_MS } from "@/lib/server/time";
+import { FIREWORKS_DURATION_MS, FIREWORKS_END_MS, NEW_YEAR_2027_MS } from "@/lib/server/time";
 import { CountdownInvitationDialog, CountdownRoomStatus } from "./CountdownInvitationDialog";
 import { countdownLocationsHref } from "./countdownNavigation";
 import { useFireworkAudioPreferences } from "@/lib/client/fireworkAudioPreferences";
+import { useDraftField } from "@/lib/client/workshopDraft";
 import { beginFireworkShow } from "./fireworkAudio";
-import { createSoundEvents, enablePremiumAudio, schedulePremiumAudio, setPremiumVolume } from "./premiumFireworkAudio";
-import { FINALE_TEXT, FINALE_TEXT_START_MS, FINALE_TEXT_DURATION_MS, MESSAGE_DURATION_MS, MAX_FIREWORK_TEXT, PREVIEW_MESSAGE_OFFSET_MS, readFireworkText } from "./fireworkTextCues";
+import { createSoundEvents, createTextSoundEvents } from "./fireworkSoundCues";
+import { enablePremiumAudio, preloadFireworkSounds, schedulePremiumAudio, setPremiumVolume } from "./premiumFireworkAudio";
+import {
+  CELEBRATION_TEXT_SLOT_MS, MAX_FIREWORK_TEXT, MESSAGE_DURATION_MS, TEXT_FIREWORK_MS, celebrationGreeting,
+  celebrationMessage, readFireworkText, type FireworkTextCue,
+} from "./fireworkTextCues";
 import { sceneFireworkSeed } from "./fireworkTiming";
-import { createNewYearCues } from "./newYearCues";
+import { createNewYearCues, outsideTextSlots, type NewYearCue } from "./newYearCues";
 import { NightScene, type NightProfile, type NightVariants } from "./NightScene";
 import type { FireworkSceneSpace } from "./fireworkSceneSpace";
 import { readNewYearClock, useNewYearClock } from "./useNewYearClock";
 
 import { MESSAGE_START_MS } from "./countdownRoomEvents";
-import { useCountdownRoom } from "./useCountdownRoom";
+import { OFFICIAL_WARMUP_MS, useCountdownRoom } from "./useCountdownRoom";
 
 const FireworksStage = dynamic(() => import("./FireworksStage"), { ssr: false });
+const officialGreeting = celebrationGreeting(NEW_YEAR_2027_MS);
+const idleShells: readonly NewYearCue[] = [];
 const control = "festival-button festival-button-secondary min-h-11 gap-2 px-3 text-xs";
 
 export function FireworksShow({ locationId, locationName, locationEnglish, initialNowMs, initialRoom, initialPreview, initialMessage, variants, profiles }: {
@@ -37,7 +44,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   profiles: Record<string, NightProfile>;
 }) {
   const [previewStart, setPreviewStart] = useState(initialPreview);
-  const [message, setMessage] = useState(initialMessage);
+  const [message, setMessage] = useDraftField("countdown", "firework-message", initialMessage, { enabled: !initialMessage });
   const [previewMessage, setPreviewMessage] = useState(initialMessage);
   const [clean, setClean] = useState(false);
   const [invitationOrigin, setInvitationOrigin] = useState<string>();
@@ -45,13 +52,14 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   const [fullscreenError, setFullscreenError] = useState(false);
   const { sound, volume } = useFireworkAudioPreferences();
   const [messageOnly, setMessageOnly] = useState(false);
-  const receiveStandardPreview = useCallback((startedAt: number) => {
+  const receiveStandardPreview = useCallback((startedAt: number, text: string) => {
     setPreviewStart(startedAt);
-    setPreviewMessage("");
+    setPreviewMessage(text);
     setMessageOnly(false);
   }, []);
   const multiplayer = useCountdownRoom(locationId, initialRoom, receiveStandardPreview);
-  const { now, confirmed } = useNewYearClock(initialNowMs, multiplayer.queue.length > 0);
+  const previewDuration = messageOnly ? MESSAGE_START_MS + MESSAGE_DURATION_MS : FIREWORKS_DURATION_MS;
+  const { now, confirmed } = useNewYearClock(initialNowMs, multiplayer.queue.length > 0, (previewStart ?? 0) + previewDuration);
   const [lessMotion, setLessMotion] = useState(false);
   const systemReduced = useReducedMotion();
   const reduced = systemReduced || lessMotion;
@@ -60,60 +68,111 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   const previewToggle = useRef<HTMLButtonElement>(null);
 
   const remaining = Math.max(0, Math.ceil((NEW_YEAR_2027_MS - now) / 1000));
-  const live = confirmed && now >= NEW_YEAR_2027_MS && now < NEW_YEAR_2027_MS + FIREWORKS_DURATION_MS;
-  const ended = now >= NEW_YEAR_2027_MS + FIREWORKS_DURATION_MS;
-  const previewing = confirmed && previewStart !== null && now >= previewStart && now - previewStart < (messageOnly ? MESSAGE_START_MS + MESSAGE_DURATION_MS : FIREWORKS_DURATION_MS);
+  const live = confirmed && now >= NEW_YEAR_2027_MS && now < FIREWORKS_END_MS;
+  const officialArmed = confirmed && now >= NEW_YEAR_2027_MS - OFFICIAL_WARMUP_MS && now < FIREWORKS_END_MS;
+  const ended = now >= FIREWORKS_END_MS;
+  const previewing = confirmed && previewStart !== null && now >= previewStart && now - previewStart < previewDuration;
   const roomCue = confirmed && !live ? multiplayer.queue.find(cue => now < cue.endsAt) : undefined;
   const roomPlaying = roomCue && now >= roomCue.startedAt ? roomCue : undefined;
-  const startedAt = live ? NEW_YEAR_2027_MS : roomPlaying?.startedAt ?? (previewing ? previewStart : null);
-  const stageStart = startedAt ?? roomCue?.startedAt ?? null;
-  const stageRoomCue = roomPlaying || startedAt === null ? roomCue : undefined;
+  const ordinaryStart = roomPlaying?.startedAt ?? (previewing && !live ? previewStart : null);
+  const ordinaryStageStart = ordinaryStart ?? roomCue?.startedAt ?? null;
+  const stageRoomCue = roomPlaying || ordinaryStart === null ? roomCue : undefined;
+  const stageStart = live ? NEW_YEAR_2027_MS : ordinaryStageStart ?? (officialArmed ? NEW_YEAR_2027_MS : null);
   const connected = multiplayer.connectionState === "connected";
   const seed = sceneFireworkSeed(locationId);
-  const cues = useMemo(() => createNewYearCues(seed), [seed]);
-  const audioEvents = useMemo(() => createSoundEvents(cues, seed), [cues, seed]);
+  const catalog = useMemo(() => createNewYearCues(seed), [seed]);
   const audible = sound && volume > 0;
+  const { requestOfficialMessage } = multiplayer;
+
+  useEffect(() => {
+    if (officialArmed && connected) requestOfficialMessage();
+  }, [officialArmed, connected, requestOfficialMessage]);
 
   useEffect(() => {
     if (!audible) return;
-    const unlock = () => enablePremiumAudio(volume / 100);
-    document.addEventListener("pointerup", unlock, { once: true });
-    document.addEventListener("keydown", unlock, { once: true });
+    preloadFireworkSounds();
+    document.addEventListener("pointerup", enablePremiumAudio, { once: true });
+    document.addEventListener("keydown", enablePremiumAudio, { once: true });
+    window.addEventListener("online", preloadFireworkSounds);
     return () => {
-      document.removeEventListener("pointerup", unlock);
-      document.removeEventListener("keydown", unlock);
+      document.removeEventListener("pointerup", enablePremiumAudio);
+      document.removeEventListener("keydown", enablePremiumAudio);
+      window.removeEventListener("online", preloadFireworkSounds);
     };
-  }, [audible, volume]);
+  }, [audible]);
 
   useEffect(() => {
     setPremiumVolume(sound ? volume / 100 : 0);
   }, [sound, volume]);
 
-  useEffect(() => {
-    if (audible && startedAt !== null) return schedulePremiumAudio(audioEvents, () => readNewYearClock() - startedAt);
-  }, [audioEvents, audible, startedAt]);
-
-  const showing = startedAt !== null;
+  const showing = live || ordinaryStart !== null;
   useEffect(() => {
     if (showing) return beginFireworkShow();
   }, [showing]);
 
-  const textCues = useMemo(() => {
-    if (stageRoomCue) return [{
-      text: stageRoomCue.message, color: "#ffce92", seed: stageRoomCue.seed,
-      startedAt: stageRoomCue.startedAt + MESSAGE_START_MS, durationMs: MESSAGE_DURATION_MS,
+  const roomText = stageRoomCue?.message;
+  const roomSeed = stageRoomCue?.seed;
+  const roomStart = stageRoomCue?.startedAt;
+  const ordinaryText = useMemo(() => {
+    if (roomText && roomStart !== undefined) return [{
+      text: roomText, color: "#ffce92", seed: roomSeed,
+      startedAt: roomStart + MESSAGE_START_MS, durationMs: MESSAGE_DURATION_MS,
     }];
-    if (startedAt === null) return [];
-    if (!live && previewMessage) return [{
+    if (ordinaryStageStart === null) return [];
+    if (messageOnly) return [{
       text: previewMessage, color: "#ffce92",
-      startedAt: startedAt + (messageOnly ? MESSAGE_START_MS : PREVIEW_MESSAGE_OFFSET_MS),
-      durationMs: MESSAGE_DURATION_MS,
+      startedAt: ordinaryStageStart + MESSAGE_START_MS, durationMs: MESSAGE_DURATION_MS,
     }];
-    return [{
-      text: FINALE_TEXT, color: "#ffd990",
-      startedAt: startedAt + FINALE_TEXT_START_MS, durationMs: FINALE_TEXT_DURATION_MS,
-    }];
-  }, [startedAt, live, previewMessage, messageOnly, stageRoomCue]);
+    const greetingAt = ordinaryStageStart + CELEBRATION_TEXT_SLOT_MS;
+    const greeting = celebrationGreeting(greetingAt);
+    return previewMessage ? [greeting, celebrationMessage(greetingAt, previewMessage)] : [greeting];
+  }, [ordinaryStageStart, previewMessage, messageOnly, roomText, roomStart, roomSeed]);
+
+  const officialText = multiplayer.room ? multiplayer.officialMessage?.message ?? "" : readFireworkText(message);
+  const officialSeed = multiplayer.officialMessage?.seed;
+  const officialTextCues = useMemo(() => officialText
+    ? [officialGreeting, celebrationMessage(NEW_YEAR_2027_MS, officialText, officialSeed)]
+    : [officialGreeting], [officialText, officialSeed]);
+  const ordinaryCues = useMemo(() => {
+    if (ordinaryStageStart === null) return idleShells;
+    // Preserve the accompanying shells for the standalone and room message actions.
+    return messageOnly || roomStart !== undefined ? catalog : outsideTextSlots(catalog, ordinaryText, ordinaryStageStart);
+  }, [catalog, messageOnly, ordinaryStageStart, ordinaryText, roomStart]);
+  const officialCues = useMemo(() =>
+    outsideTextSlots(catalog, officialTextCues, NEW_YEAR_2027_MS), [catalog, officialTextCues]);
+  const textCues = useMemo(() => {
+    if (!officialArmed) return ordinaryText;
+    return live ? officialTextCues : [...officialTextCues, ...ordinaryText];
+  }, [live, officialArmed, officialTextCues, ordinaryText]);
+  const cues = live ? officialCues : ordinaryCues;
+
+  useEffect(() => {
+    if (!audible || live || ordinaryStageStart === null) return;
+    const duration = roomStart === undefined ? previewDuration : MESSAGE_START_MS + MESSAGE_DURATION_MS;
+    const limit = ordinaryStageStart < NEW_YEAR_2027_MS
+      ? Math.min(duration, NEW_YEAR_2027_MS - ordinaryStageStart) : duration;
+    const events = [
+      ...createSoundEvents(ordinaryCues, seed),
+      ...ordinaryText.flatMap(cue => createTextSoundEvents(cue, ordinaryStageStart, seed, reduced)),
+    ].filter(event => event.time < limit).sort((a, b) => a.time - b.time);
+    return schedulePremiumAudio(events, () => readNewYearClock() - ordinaryStageStart);
+  }, [audible, live, ordinaryCues, ordinaryStageStart, ordinaryText, previewDuration, reduced, roomStart, seed]);
+
+  useEffect(() => {
+    if (!audible || !officialArmed) return;
+    // This scheduling survives the transition from the countdown to live.
+    return schedulePremiumAudio(createTextSoundEvents(officialGreeting, NEW_YEAR_2027_MS, seed),
+      () => readNewYearClock() - NEW_YEAR_2027_MS);
+  }, [audible, officialArmed, seed]);
+
+  useEffect(() => {
+    if (!audible || !officialArmed) return;
+    const events = [
+      ...createSoundEvents(officialCues, seed),
+      ...officialTextCues.slice(1).flatMap(cue => createTextSoundEvents(cue, NEW_YEAR_2027_MS, seed)),
+    ].filter(event => event.time < FIREWORKS_DURATION_MS).sort((a, b) => a.time - b.time);
+    return schedulePremiumAudio(events, () => readNewYearClock() - NEW_YEAR_2027_MS);
+  }, [audible, officialArmed, officialCues, officialTextCues, seed]);
 
   useEffect(() => {
     const update = () => setFullscreen(document.fullscreenElement === root.current);
@@ -144,8 +203,9 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   function startPreview(custom = false) {
     const started = readNewYearClock();
     if (!started || live) return;
-    const text = custom ? readFireworkText(message) : "";
+    const text = readFireworkText(message);
     if (custom && !text) return;
+    if (audible) enablePremiumAudio();
     if (custom && connected) {
       void multiplayer.launch(text);
       return;
@@ -154,14 +214,16 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
     setPreviewMessage(text);
     setPreviewStart(started);
     if (custom) window.requestAnimationFrame(() => previewToggle.current?.focus({ preventScroll: true }));
-    else multiplayer.shareStandardPreview(started);
+    else multiplayer.shareStandardPreview(started, text);
   }
 
-  const textVisible = textCues.some(cue => now >= cue.startedAt && now < cue.startedAt + cue.durationMs);
-  const renderFireworks = useCallback((space: FireworkSceneSpace) => stageStart !== null && (!reduced || textVisible)
+  const activeText: FireworkTextCue | undefined = textCues.find(cue =>
+    now >= cue.startedAt && now < cue.startedAt + (cue.durationMs ?? TEXT_FIREWORK_MS));
+  const textVisible = activeText !== undefined;
+  const renderFireworks = useCallback((space: FireworkSceneSpace) => stageStart !== null && (!reduced || textVisible || officialArmed)
     ? <FireworksStage startedAt={stageStart} overScene sceneShow={{ cues, readClock: readNewYearClock, space }}
         textCues={textCues} stableText={reduced} />
-    : null, [stageStart, reduced, cues, textCues, textVisible]);
+    : null, [stageStart, reduced, cues, textCues, textVisible, officialArmed]);
 
   const destination = countdownLocationsHref(locationId, {
     room: multiplayer.room,
@@ -180,7 +242,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
     <main className={`relative isolate flex min-h-[calc(100svh-3.5rem)] flex-1 flex-col items-center justify-end overflow-hidden px-3 pb-4 sm:px-6 sm:pb-7 ${roomPlaying
       ? "pt-24 sm:pt-32"
       : multiplayer.room ? "pt-36 sm:pt-[max(13rem,38svh)]" : "pt-[max(13rem,38svh)]"}`}>
-      <NightScene variants={variants} profiles={profiles} effectStart={reduced ? null : startedAt} cues={cues}>
+      <NightScene variants={variants} profiles={profiles} effectStart={reduced ? null : live ? NEW_YEAR_2027_MS : ordinaryStart} cues={cues}>
         {renderFireworks}
       </NightScene>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071222e0] via-transparent to-transparent" aria-hidden="true" />
@@ -196,7 +258,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
         </button>
       </div>
 
-      {textVisible && <span className="sr-only">{stageRoomCue?.message ?? (!live && previewMessage ? previewMessage : FINALE_TEXT)}</span>}
+      {activeText && <span className="sr-only">{activeText.text}</span>}
 
       {(!clean || (remaining > 0 && remaining <= 10)) &&
       <section aria-label="เคาท์ดาวน์ปีใหม่ · New Year countdown" className="relative z-10 w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--night)]/90 p-4 shadow-xl sm:p-6">
@@ -213,7 +275,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
         {remaining > 0 ? <dl data-countdown={remaining} className="mt-3 grid grid-cols-4 gap-1.5 text-center sm:gap-2">
           {units.map(([value, label]) => <div key={label} className="flex flex-col-reverse gap-1 rounded-lg bg-[var(--raised)] p-1.5 sm:p-2">
             <dt className="text-[.65rem] text-[var(--muted)]">{label}</dt>
-            <dd className="text-2xl font-semibold tabular-nums text-[var(--action)] sm:text-3xl">{String(value).padStart(2, "0")}</dd>
+            <dd className="text-2xl font-countdown tabular-nums text-[var(--action)] sm:text-3xl">{String(value).padStart(2, "0")}</dd>
           </div>)}
         </dl> : <p role="status" className="mt-2 text-sm text-[var(--action)]">
           {live ? "โชว์สดกำลังเล่น · Live celebration" : ended ? "โชว์สดจบแล้ว · Live show ended" : "กำลังยืนยันเวลา · Confirming time"}

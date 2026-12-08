@@ -5,6 +5,7 @@ import { FestivalCounters, FestivalCountersWithData } from "@/components/ui/Fest
 import { ArrowRight, TreePine } from "lucide-react";
 import { CountdownStrip } from "@/components/ui/CountdownStrip";
 import { HeaderMusicSlot } from "@/components/ui/HomeMusicPlayer";
+import { LandingBackground } from "@/features/landing/LandingBackground";
 import { LandingSnow } from "@/components/ui/LandingSnow";
 import { getServerClockSnapshot } from "@/lib/server/time";
 
@@ -15,17 +16,7 @@ export const metadata = publicPage("/", "คริสต์มาสและป
 export default function HomePage() {
   return (
     <main className="landing relative isolate flex min-h-dvh flex-col overflow-clip bg-[var(--night)] px-4 sm:px-8">
-      <picture className="pointer-events-none absolute inset-0">
-        <source media="(max-width: 660px) and (min-resolution: 2dppx)" srcSet="/assets/ui/christmas-village-portrait-2k.webp" />
-        <source media="(max-width: 660px)" srcSet="/assets/ui/christmas-village-portrait.webp" />
-        <img
-          src="/assets/ui/christmas-village.webp"
-          alt=""
-          fetchPriority="high"
-          className="h-full w-full object-cover object-[50%_40%] sm:object-center"
-        />
-      </picture>
-      <div className="landing-shade pointer-events-none absolute inset-0" aria-hidden="true" />
+      <LandingBackground />
       <LandingSnow />
 
       <header className="relative z-20 flex items-center justify-between gap-2 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -37,12 +28,12 @@ export default function HomePage() {
       </header>
 
       <section className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-4 py-7 text-center sm:gap-5 sm:py-10">
-        <h1 lang="en" className="font-display font-bold leading-[0.98]">
+        <h1 data-landing-flight-floor lang="en" className="font-display font-bold leading-[0.98]">
           <span className="block text-[clamp(2.6rem,8.6vw,6.25rem)] text-[var(--action)]">Merry Christmas</span>
           <span className="mt-2 block text-[clamp(1.55rem,4.5vw,3.5rem)] text-[var(--text)]">&amp; Happy New Year 2027</span>
         </h1>
         <div>
-          <p lang="en" className="font-display text-lg font-bold text-[var(--text)] sm:text-2xl">A little magic, a wish, a memory.</p>
+          <p lang="en" className="text-lg text-[var(--text)] sm:text-2xl">A little magic, a wish, a memory.</p>
           <p className="mt-0.5 text-sm text-[var(--text)]">มนตร์เล็ก ๆ คำอวยพร และความทรงจำ</p>
         </div>
 

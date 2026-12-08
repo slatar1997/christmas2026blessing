@@ -5,7 +5,8 @@ import { useMemo, useSyncExternalStore } from "react";
 const key = "festival.new-year.audio.v1";
 const change = "festival:firework-preferences";
 let memory = "";
-const defaults = { sound: false, volume: 75 };
+const defaults = { sound: true, volume: 75 };
+const serverDefaults = { ...defaults, sound: false };
 
 function subscribe(listener: () => void) {
   function storage(event: StorageEvent) {
@@ -25,12 +26,13 @@ function read() {
 }
 
 export function useFireworkAudioPreferences() {
-  const snapshot = useSyncExternalStore(subscribe, read, () => "");
+  const snapshot = useSyncExternalStore(subscribe, read, () => null);
   return useMemo(() => {
+    if (snapshot === null) return serverDefaults;
     try {
       const parsed = JSON.parse(snapshot);
       return {
-        sound: parsed.sound === true,
+        sound: typeof parsed.sound === "boolean" ? parsed.sound : defaults.sound,
         volume: Number.isFinite(parsed.volume) ? Math.max(0, Math.min(100, parsed.volume)) : defaults.volume,
       };
     } catch { return defaults; }

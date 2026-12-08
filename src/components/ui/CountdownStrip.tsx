@@ -72,7 +72,7 @@ export function CountdownStrip({ initialNowMs, presentation = "compact" }: { ini
                   {units.map((unit, index) => (
                     <div key={unit} className="flex min-w-0 flex-col-reverse">
                       <dt className="text-[0.625rem] leading-snug text-[var(--muted)] sm:text-xs">{unit}</dt>
-                      <dd className="text-base font-bold leading-tight tabular-nums sm:text-2xl">{String(values[index]).padStart(2, "0")}</dd>
+                      <dd className="text-base font-countdown leading-tight tabular-nums sm:text-2xl">{String(values[index]).padStart(2, "0")}</dd>
                     </div>
                   ))}
                 </dl>
@@ -95,13 +95,13 @@ export function CountdownStrip({ initialNowMs, presentation = "compact" }: { ini
       {syncFailed && <p role="status" className="w-full text-xs">ยังยืนยันเวลาจากเซิร์ฟเวอร์ไม่ได้ กำลังใช้เวลาที่ซิงก์ไว้</p>}
       <div className="flex flex-col">
         <span className="text-xs text-[var(--muted)]">คริสต์มาส (25 ธ.ค. 2026)</span>
-        <strong className="text-sm font-bold tabular-nums text-[var(--text)]">
+        <strong className="text-sm font-countdown tabular-nums text-[var(--text)]">
           {formatRemaining(CHRISTMAS_2026_MS, nowMs)}
         </strong>
       </div>
       <div className="flex flex-col">
         <span className="text-xs text-[var(--muted)]">ปีใหม่ (1 ม.ค. 2027)</span>
-        <strong className="text-sm font-bold tabular-nums text-[var(--text)]">
+        <strong className="text-sm font-countdown tabular-nums text-[var(--text)]">
           {formatRemaining(NEW_YEAR_2027_MS, nowMs)}
         </strong>
       </div>

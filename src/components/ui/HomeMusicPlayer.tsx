@@ -299,7 +299,7 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
             <Music2 size={19} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="break-words font-semibold">{activeTrack.title}</p>
+            <p className="break-words font-display">{activeTrack.title}</p>
           </div>
         </header>
         <label className="mt-2 flex min-h-11 items-center">

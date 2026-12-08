@@ -1,57 +1,24 @@
 "use client";
 
 import { useEffect } from "react";
-import { beginFireworkShow, playFireworkBurst, preloadFireworkBurst, wakeFireworkAudio } from "./fireworkAudio";
+import { beginFireworkShow } from "./fireworkAudio";
+import { createClassicSoundEvents, createTextSoundEvents } from "./fireworkSoundCues";
+import type { FireworkTextCue } from "./fireworkTextCues";
 import { FIREWORK_ASCENT_MS, FIREWORK_CUE_INTERVAL_MS } from "./fireworkTiming";
+import { schedulePremiumAudio } from "./premiumFireworkAudio";
 
-export function useFireworksAudio(startedAt: number | null, durationMs: number, readClock = Date.now, shouldPlay?: (index: number) => boolean) {
+export function useFireworksAudio(cue: FireworkTextCue, duration: number, still: boolean) {
   useEffect(() => {
-    if (startedAt === null) return;
-    const end = startedAt + durationMs;
-    if (readClock() >= end) return;
-
     const endShow = beginFireworkShow();
-    wakeFireworkAudio();
-    preloadFireworkBurst();
-    const bursts = new Set<AudioBufferSourceNode>();
-    let closed = false;
-    let timer = 0;
-
-    function finish() {
-      if (closed) return;
-      closed = true;
-      window.clearTimeout(timer);
-      for (const burst of bursts) burst.stop();
-      bursts.clear();
+    const classic = still ? [] : createClassicSoundEvents(duration, FIREWORK_CUE_INTERVAL_MS, FIREWORK_ASCENT_MS);
+    const events = [
+      ...classic,
+      ...createTextSoundEvents(cue, cue.startedAt, 2027, still),
+    ].sort((a, b) => a.time - b.time);
+    const stop = schedulePremiumAudio(events, () => Date.now() - cue.startedAt, true);
+    return () => {
+      stop?.();
       endShow();
-    }
-
-    const first = startedAt + FIREWORK_ASCENT_MS;
-
-    function schedule() {
-      if (closed) return;
-      let index = Math.max(0, Math.ceil((readClock() - first) / FIREWORK_CUE_INTERVAL_MS));
-      while (first + index * FIREWORK_CUE_INTERVAL_MS < end && shouldPlay && !shouldPlay(index)) index++;
-      const cue = first + index * FIREWORK_CUE_INTERVAL_MS;
-      const next = Math.min(cue, end);
-      timer = window.setTimeout(() => {
-        const now = readClock();
-        if (now >= end) {
-          finish();
-          return;
-        }
-        if (now - cue < 110 && cue < end) {
-          const burst = playFireworkBurst();
-          if (burst) {
-            bursts.add(burst);
-            burst.onended = () => bursts.delete(burst);
-          }
-        }
-        timer = window.setTimeout(schedule, Math.max(1, cue + 1 - readClock()));
-      }, Math.max(0, next - readClock()));
-    }
-
-    schedule();
-    return finish;
-  }, [startedAt, durationMs, readClock, shouldPlay]);
+    };
+  }, [cue, duration, still]);
 }

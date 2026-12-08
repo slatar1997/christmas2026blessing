@@ -1,3 +1,5 @@
+import { TEXT_FIREWORK_MS, type FireworkTextCue } from "./fireworkTextCues";
+
 export const FIREWORK_TYPES = [
   "chrysanthemum", "peony", "willow", "ring", "palm",
   "crackling", "strobe", "waterfall", "multi-stage",
@@ -59,7 +61,15 @@ export function createNewYearCues(seed: number) {
   add(115_850, .5, "multi-stage");
   add(116_400, .26, "waterfall");
   add(116_400, .74, "waterfall");
-  return cues;
+  return cues.sort((a, b) => a.launch - b.launch || a.id - b.id);
+}
+
+export function outsideTextSlots(cues: readonly NewYearCue[], textCues: readonly FireworkTextCue[], start: number) {
+  const intervals = textCues.map(cue => {
+    const from = cue.startedAt - start;
+    return [from, from + (cue.durationMs ?? TEXT_FIREWORK_MS)];
+  });
+  return cues.filter(cue => intervals.every(([from, to]) => cue.burst < from || cue.launch >= to));
 }
 
 export function newYearLighting(cues: readonly NewYearCue[], elapsed: number) {

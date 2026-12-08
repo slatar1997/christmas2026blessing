@@ -7,6 +7,14 @@
   font-display: swap;
 }
 
+/* The English face covers Latin text; Thai glyphs use the next face in the stack. */
+@font-face {
+  font-family: "Mountains of Christmas";
+  src: url("/assets/fonts/mountains-of-christmas-regular.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
 @font-face {
   font-family: "Mountains of Christmas";
   src: url("/assets/fonts/mountains-of-christmas-bold.woff2") format("woff2");
@@ -16,6 +24,7 @@
 
 :root {
   color-scheme: dark;
+  --festival-font: "Mountains of Christmas", "Noto Sans Thai", system-ui, sans-serif;
   --night: #08172e;
   --panel: #14283f;
   --raised: #1d354f;
@@ -49,20 +58,34 @@ body {
   margin: 0;
   background-color: var(--night);
   color: var(--text);
-  font-family: "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+  font-family: var(--festival-font);
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
 }
 
-.font-display {
-  font-family: "Cormorant Garamond", "Noto Serif Thai", Georgia, serif;
+:where(input, select, textarea, button), body .maplibregl-map {
+  font-family: var(--festival-font);
 }
 
-h1, h2, h3 {
-  font-family: "Noto Serif Thai", "Noto Sans Thai", serif;
+:where(p, label, dt, figcaption, input, select, textarea, [role="status"], [role="alert"]):not([data-paper] *) {
+  font-weight: 400;
 }
 
-h1:lang(en), h2:lang(en), h3:lang(en) {
-  font-family: "Cormorant Garamond", "Noto Serif Thai", Georgia, serif;
+:where(button, a[href], summary, [role="button"], [role="tab"], .festival-button) {
+  font-weight: 600;
+}
+
+:where(h1, h2, h3, h4, h5, h6, [role="heading"], legend, .font-display):not([data-paper] *) {
+  font-weight: 700;
+}
+
+:where(h1, h2, h3, h4, h5, h6, [role="heading"]):not([data-paper] *) :where(span[lang]) {
+  font-weight: inherit;
+}
+
+.font-countdown {
+  font-family: "Noto Sans Thai", system-ui, sans-serif;
+  font-weight: 700;
 }
 
 :focus-visible {
@@ -229,6 +252,7 @@ h1:lang(en), h2:lang(en), h3:lang(en) {
     opacity: 0.92;
   }
 }
+/* Paper font choices for customized Santa letters. */
 @font-face {
   font-family: "Cormorant Garamond";
   src: url("/assets/fonts/cormorant-garamond.woff2") format("woff2");
@@ -262,7 +286,7 @@ h1:lang(en), h2:lang(en), h3:lang(en) {
   min-height: 44px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  font-weight: 700;
+  font-weight: 600;
   transition: background-color var(--ui-transition), border-color var(--ui-transition);
 }
 .festival-button-primary { background-color: var(--action); color: var(--action-ink); }
