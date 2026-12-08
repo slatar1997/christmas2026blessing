@@ -48,6 +48,12 @@ export interface TreeSnapshot {
   branchCounts?: Record<number, number>;
 }
 
+export interface CountdownTreeSnapshot {
+  ornaments: { anchor: number; type: string }[];
+  level: TreeGrowth["level"];
+  expiresAt: number;
+}
+
 export interface WishesPage {
   configured: boolean;
   wishes: PublicWish[];

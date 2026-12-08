@@ -10,6 +10,8 @@ import { getOrnamentVariant } from "@/features/community/ornaments";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 import { isForeignWrite } from "@/lib/server/letterProtection";
 import { isReportReason, readWishPayload, wishActor, wishContentIssue, wishFingerprint } from "@/lib/server/wishProtection";
+import { readCountdownTree } from "@/lib/server/countdownTree";
+import { FIREWORKS_END_MS, NEW_YEAR_2027_MS } from "@/lib/server/time";
 
 export const dynamic = "force-dynamic";
 
@@ -166,8 +168,24 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "ไม่พบสถานที่" }, { status: 404 });
   }
 
-  const supabase = getSupabaseAdmin();
   const view = params.get("view");
+  if (view === "countdown-tree") {
+    if (!location.hasScene) return writeError("ไม่พบฉาก", 404);
+    const now = Date.now();
+    if (now >= NEW_YEAR_2027_MS && now < FIREWORKS_END_MS) return new NextResponse(null, { status: 204, ...NO_STORE });
+    const snapshot = await readCountdownTree(location);
+    const expiredAfterRead = restrictFestivalContent();
+    if (expiredAfterRead) return expiredAfterRead;
+    if (!snapshot) return writeError("โหลดข้อมูลต้นไม้ไม่สำเร็จ", 503);
+    const ttl = Math.max(0, Math.floor((snapshot.expiresAt - Date.now()) / 1000));
+    const headers: Record<string, string> = { "Cache-Control": "no-store" };
+    if (ttl > 0 && params.toString() === new URLSearchParams({ view, locationId }).toString()) {
+      headers["Vercel-CDN-Cache-Control"] = `public, s-maxage=${ttl}, must-revalidate, stale-while-revalidate=0, stale-if-error=0`;
+    }
+    return NextResponse.json(snapshot, { headers });
+  }
+
+  const supabase = getSupabaseAdmin();
   if (view === "tree") {
     if (!supabase) {
       return NextResponse.json<TreeSnapshot>({ configured: false, wishes: [], growth: null }, NO_STORE);

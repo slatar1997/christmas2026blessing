@@ -6,6 +6,8 @@ import { FireworksShow } from "@/scenes/FireworksShow";
 import { readCountdownContext } from "@/scenes/countdownNavigation";
 import { getSceneVariants } from "@/scenes/sceneFraming";
 import type { NightProfile } from "@/scenes/NightScene";
+import { getTreeAnchors } from "@/config/tree";
+import { getSceneAnchorConfig } from "@/config/treeAnchorConfig";
 import profiles from "@/scenes/nightLightingProfiles.json";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +39,10 @@ export default async function CountdownPage({ params, searchParams }: {
   const activePreview = previewStart !== undefined && previewStart <= clock.nowMs + 2000 &&
     clock.nowMs - previewStart < FIREWORKS_DURATION_MS ? previewStart : null;
   const variants = getSceneVariants(location);
+  const anchors = getSceneAnchorConfig(location);
+  const treeLayout = Object.fromEntries(variants.map(({ image, anchors: variantAnchors }) => [
+    image, [...(variantAnchors ?? getTreeAnchors(location)), ...(anchors.images[image] ?? [])].slice(0, anchors.cap),
+  ]));
   const catalog = profiles as unknown as Record<string, NightProfile>;
   const lighting = Object.fromEntries(variants.map(({ image }) => [image, catalog[image]]));
   const event = {
@@ -53,6 +59,6 @@ export default async function CountdownPage({ params, searchParams }: {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(event).replace(/</g, "\\u003c") }} />}
     <FireworksShow key={location.id} locationId={location.id} locationName={location.nameTh}
     locationEnglish={location.nameEn} initialNowMs={clock.nowMs} initialRoom={context.room} initialPreview={activePreview}
-    initialMessage={activePreview === null ? "" : context.message ?? ""} variants={variants} profiles={lighting} />
+    initialMessage={activePreview === null ? "" : context.message ?? ""} variants={variants} profiles={lighting} treeLayout={treeLayout} />
   </>;
 }
