@@ -4,10 +4,10 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Maximize, Minimize, Sparkles } from "lucide-react";
-import { ShareButton } from "@/components/ui/ShareButton";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { useReducedMotion } from "@/features/graphics/useReducedMotion";
 import { FIREWORKS_DURATION_MS, NEW_YEAR_2027_MS } from "@/lib/server/time";
+import { CountdownInvitationDialog, CountdownRoomStatus } from "./CountdownInvitationDialog";
 import { countdownLocationsHref } from "./countdownNavigation";
 import { useFireworkAudioPreferences } from "@/lib/client/fireworkAudioPreferences";
 import { beginFireworkShow } from "./fireworkAudio";
@@ -23,13 +23,6 @@ import { MESSAGE_START_MS } from "./countdownRoomEvents";
 import { useCountdownRoom } from "./useCountdownRoom";
 
 const FireworksStage = dynamic(() => import("./FireworksStage"), { ssr: false });
-const connectionLabels = {
-  connecting: "กำลังเชื่อมต่อ · Connecting",
-  connected: "เชื่อมต่อแล้ว · Connected",
-  offline: "ออฟไลน์ · Disconnected",
-  reconnecting: "กำลังเชื่อมต่อใหม่ · Reconnecting",
-  unavailable: "ห้องยังใช้งานไม่ได้ · Realtime unavailable",
-};
 const control = "festival-button festival-button-secondary min-h-11 gap-2 px-3 text-xs";
 
 export function FireworksShow({ locationId, locationName, locationEnglish, initialNowMs, initialRoom, initialPreview, initialMessage, variants, profiles }: {
@@ -47,6 +40,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   const [message, setMessage] = useState(initialMessage);
   const [previewMessage, setPreviewMessage] = useState(initialMessage);
   const [clean, setClean] = useState(false);
+  const [invitationOrigin, setInvitationOrigin] = useState<string>();
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState(false);
   const { sound, volume } = useFireworkAudioPreferences();
@@ -233,13 +227,14 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
               {previewing ? "หยุด · Stop" : ended ? "เล่นย้อนหลัง · Replay" : "ชมตัวอย่าง · Preview"}
             </button>}
             <Link className={control} href={destination}>เปลี่ยนสถานที่ · Locations</Link>
-            <ShareButton label="ชวนเพื่อนเคานต์ดาวน์ด้วยกัน · Countdown Together"
-              resolveUrl={multiplayer.invitation} title="เคานต์ดาวน์ด้วยกัน · Countdown Together" />
+            <button type="button" aria-haspopup="dialog" onClick={() => setInvitationOrigin(window.location.origin)}
+              className="festival-button festival-button-secondary min-h-11 px-3 text-sm">
+              ชวนเพื่อนเคานต์ดาวน์ด้วยกัน · Countdown Together
+            </button>
           </div>
           <p className="mt-1 text-xs text-[var(--muted)]">เปิดลิงก์เพื่อชมโชว์เดียวกัน ณ สถานที่นี้ตามเวลาไทย · Watch the same synchronized celebration here, on Bangkok time.</p>
-          {multiplayer.room && <p role="status" data-room-state={multiplayer.connectionState} className="mt-1 text-xs text-[var(--action)]">
-            {connectionLabels[multiplayer.connectionState]}{connected && ` · ${multiplayer.count} คนออนไลน์ / online`}
-          </p>}
+          {multiplayer.room && !invitationOrigin &&
+            <CountdownRoomStatus connectionState={multiplayer.connectionState} count={multiplayer.count} />}
           {roomCue && !roomPlaying && <p role="status" className="mt-1 text-xs">กำลังรอจุดพลุ · Fireworks queued</p>}
           {multiplayer.sendError && <p role="status" className="mt-1 text-xs">ส่งพลุไม่ได้ในขณะนี้ ลองอีกครั้ง · Could not send fireworks. Try again shortly.</p>}
           <div className="mt-2 flex flex-wrap items-start gap-x-4 text-xs text-[var(--muted)]">
@@ -269,5 +264,9 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
       </section>}
       {fullscreenError && <span role="status" className="sr-only">เปิดเต็มจอไม่ได้ · Fullscreen unavailable</span>}
     </main>
+    {invitationOrigin && <CountdownInvitationDialog
+      invitationUrl={multiplayer.invitationPath ? new URL(multiplayer.invitationPath, invitationOrigin).href : undefined}
+      onCreate={multiplayer.createInvitation} onClose={() => setInvitationOrigin(undefined)}
+      connectionState={multiplayer.connectionState} count={multiplayer.count} />}
   </div>;
 }

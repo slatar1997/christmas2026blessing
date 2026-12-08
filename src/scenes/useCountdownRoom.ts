@@ -61,15 +61,15 @@ export function useCountdownRoom(locationId: string, initialRoom: string | undef
     return () => window.clearTimeout(timer);
   }, [events, queue]);
 
-  function invitation() {
-    const id = room ?? crypto.randomUUID();
-    if (!room) {
-      const url = new URL(window.location.href);
-      url.searchParams.set("room", id);
-      window.history.replaceState(null, "", url);
-      setRoom(id);
-    }
-    return countdownHref(locationId, { room: id });
+  const invitationPath = room ? countdownHref(locationId, { room }) : undefined;
+
+  function createInvitation() {
+    if (room) return;
+    const id = crypto.randomUUID();
+    const url = new URL(window.location.href);
+    url.searchParams.set("room", id);
+    window.history.replaceState(null, "", url);
+    setRoom(id);
   }
 
   async function launch(message: string) {
@@ -100,5 +100,5 @@ export function useCountdownRoom(locationId: string, initialRoom: string | undef
     if (connectionState === "connected") void connection.current?.sendFireworkBurst({ startedAt });
   }
 
-  return { room, connectionState, count, queue, invitation, launch, sendError, sending, shareStandardPreview };
+  return { room, connectionState, count, queue, invitationPath, createInvitation, launch, sendError, sending, shareStandardPreview };
 }
