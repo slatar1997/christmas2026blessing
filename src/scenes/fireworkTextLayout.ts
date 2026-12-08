@@ -73,37 +73,17 @@ export function fireworkTypography(text: string, context: CanvasRenderingContext
   return { inkHeight, measure };
 }
 
-export function layoutFireworkText(text: string, measureWidth: (line: string) => number, comfortableWidth: number) {
-  if (text.includes("\n")) return text.split("\n");
-  // Treat repetition marks as boundaries during segmentation, then keep them attached in the original text.
-  const words = typeof Intl.Segmenter === "function"
-    ? Array.from(new Intl.Segmenter("th", { granularity: "word" }).segment(text.replaceAll("ๆ", " ")))
-        .filter(({ isWordLike, segment }) => isWordLike || /^[\p{Ps}\p{Pi}]$/u.test(segment))
-    : Array.from(text.matchAll(/\S+/gu), ({ index, 0: segment }) => ({ index, segment }));
-  const boundaries = words.filter(({ index }, position) => {
-    const previous = words[position - 1];
-    const afterThaiPrefix = previous && /^(ความ|การ)$/u.test(previous.segment)
-      && previous.index + previous.segment.length === index;
-    return index > 0 && !afterThaiPrefix && !/^[ๆฯ]/u.test(text.slice(index))
-      && !/[\p{Ps}\p{Pi}]\s*$/u.test(text.slice(0, index));
-  });
-  const fullWidth = measureWidth(text);
-  // Long unbroken words need emergency wrapping. Keep combining marks with
-  // their letters and leave short one-word messages on one line.
-  const segments = [0, ...boundaries.map(({ index }) => index), text.length];
-  const hasLongWord = segments.some((start, i) => i + 1 < segments.length &&
-    measureWidth(text.slice(start, segments[i + 1]).trim()) > comfortableWidth);
-  const cuts = hasLongWord && typeof Intl.Segmenter === "function"
-    ? Array.from(new Intl.Segmenter("th", { granularity: "grapheme" }).segment(text), ({ index }) => index).slice(1)
-    : segments.slice(1, -1);
+type WrappedText = { lines: string[]; width: number };
+
+function balanceLines(text: string, cuts: number[], measureWidth: (line: string) => number, fullWidth: number, limit: number) {
   const breaks = [0, ...cuts, text.length];
   const last = breaks.length - 1;
   const widths = breaks.map((start, index) => breaks.slice(index + 1).map(
-    (end) => measureWidth(text.slice(start, end).trim()),
+    end => measureWidth(text.slice(start, end).trim()),
   ));
-  let result = { lines: [text], width: fullWidth };
+  let narrowest: WrappedText = { lines: [text], width: fullWidth };
 
-  for (let count = 2; count <= Math.min(3, last) && result.width > comfortableWidth; count++) {
+  for (let count = 2; count <= Math.min(3, last); count++) {
     const target = fullWidth / count;
     type Layout = { cost: number; width: number; cuts: number[] };
     let previous: (Layout | undefined)[] = [{ cost: 0, width: 0, cuts: [0] }];
@@ -113,25 +93,60 @@ export function layoutFireworkText(text: string, measureWidth: (line: string) =>
         for (let start = row - 1; start < end; start++) {
           const prefix = previous[start];
           if (!prefix) continue;
-          const width = widths[start][end - start - 1];
+          const lineWidth = widths[start][end - start - 1];
+          const width = Math.max(prefix.width, lineWidth);
           const insidePhrase = start > 0 && !/\s/u.test(text[breaks[start] - 1]);
-          const cost = prefix.cost + (width - target) ** 2 + (insidePhrase ? (target * 0.58) ** 2 : 0);
+          const cost = prefix.cost + (lineWidth - target) ** 2 + (insidePhrase ? (target * .65) ** 2 : 0);
           const best = current[end];
-          if (!best || cost < best.cost) {
-            current[end] = { cost, width: Math.max(width, prefix.width), cuts: [...prefix.cuts, end] };
+          const overflow = Math.max(0, width - limit);
+          const bestOverflow = best ? Math.max(0, best.width - limit) : Infinity;
+          if (!best || overflow < bestOverflow || (overflow === bestOverflow && cost < best.cost)) {
+            current[end] = { cost, width, cuts: [...prefix.cuts, end] };
           }
         }
       }
       previous = current;
     }
     const balanced = previous[last];
-    if (balanced && balanced.width < result.width) {
-      result = {
-        lines: balanced.cuts.slice(1).map((end, row) => text.slice(breaks[balanced.cuts[row]], breaks[end]).trim()),
-        width: balanced.width,
-      };
-    }
+    if (!balanced) continue;
+    const layout = {
+      lines: balanced.cuts.slice(1).map((end, row) => text.slice(breaks[balanced.cuts[row]], breaks[end]).trim()),
+      width: balanced.width,
+    };
+    if (layout.width <= limit) return layout;
+    if (layout.width < narrowest.width) narrowest = layout;
   }
-  return result.lines;
+  return narrowest;
 }
 
+export function layoutFireworkText(text: string, measureWidth: (line: string) => number, comfortableWidth: number) {
+  if (text.includes("\n")) return text.split("\n");
+  // The canvas can scale a slightly wider line. Use that room to keep greetings together.
+  const limit = comfortableWidth * 1.3;
+  const fullWidth = measureWidth(text);
+  if (fullWidth <= comfortableWidth) return [text];
+
+  const greetings = Array.from(text.matchAll(/\b(?:happy\s+)?new\s+year\b(?:\s+\d{4}\b)?|(?:สวัสดี|(?:สุขสันต์)?วัน)?ปีใหม่(?:\s+\d{4}\b)?/giu));
+  const canBreak = (index: number) => index > 0 && index < text.length
+    && !greetings.some(({ index: start, 0: phrase }) => index > start && index < start + phrase.length)
+    && !/^[ๆฯ\p{Pe}\p{Pf}.,!?;:]/u.test(text.slice(index))
+    && !/[\p{Ps}\p{Pi}]\s*$/u.test(text.slice(0, index));
+
+  const spaces = Array.from(text.matchAll(/\s+/gu), ({ index, 0: gap }) => index + gap.length).filter(canBreak);
+  const bySpaces = balanceLines(text, spaces, measureWidth, fullWidth, limit);
+  if (bySpaces.width <= limit || typeof Intl.Segmenter !== "function" || !thaiCharacter.test(text)) return bySpaces.lines;
+
+  // Unspaced Thai clauses can wrap at dictionary boundaries. Never fall back to
+  // breaking Latin words or arbitrary Thai character clusters.
+  const words = Array.from(new Intl.Segmenter("th", { granularity: "word" }).segment(text.replaceAll("ๆ", " ")))
+    .filter(({ isWordLike }) => isWordLike);
+  const thaiCuts = words.flatMap(({ index }, i) => {
+    const previous = words[i - 1];
+    return previous && previous.index + previous.segment.length === index &&
+      thaiCharacter.test(text[index - 1]) && thaiCharacter.test(text[index]) &&
+      !/^(ความ|การ|และ|หรือ|แต่|กับ)$/u.test(previous.segment) && canBreak(index) ? [index] : [];
+  });
+  if (!thaiCuts.length) return bySpaces.lines;
+  const cuts = [...spaces, ...thaiCuts].sort((a, b) => a - b);
+  return balanceLines(text, cuts, measureWidth, fullWidth, limit).lines;
+}
