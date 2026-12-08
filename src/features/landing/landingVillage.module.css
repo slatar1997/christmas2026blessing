@@ -1,0 +1,44 @@
+.lighting {
+  position: absolute;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.window {
+  position: absolute;
+  aspect-ratio: 1.65;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse, rgb(255 189 98 / 41%) 0%, rgb(255 143 62 / 16%) 29%, rgb(239 121 46 / 5%) 58%, transparent 73%);
+}
+
+.mote {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(2px, .24vw, 4px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffdb95;
+  box-shadow: 0 0 5px 1px #ffab5366;
+  animation: glimmer 5.8s linear infinite;
+}
+
+.mote + .mote {
+  left: 58%;
+  width: clamp(1px, .17vw, 3px);
+  animation-duration: 7.1s;
+  animation-direction: reverse;
+}
+
+.lighting[data-paused] .mote { animation-play-state: paused; }
+
+@keyframes glimmer {
+  0%, 100% { opacity: 0; transform: translate(-3px, 1px); }
+  28% { opacity: .72; }
+  62% { opacity: .42; }
+  92% { opacity: 0; transform: translate(8px, -24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mote { display: none; }
+}

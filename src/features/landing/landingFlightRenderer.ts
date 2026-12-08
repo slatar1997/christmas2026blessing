@@ -50,12 +50,10 @@ export function createLandingFlightRenderer(canvas: HTMLCanvasElement) {
   if (!program) return null;
   const vertices = gl.createBuffer();
   const indices = gl.createBuffer();
-  const sky = gl.createTexture();
   const subjects = gl.createTexture();
-  const resources = { vertices, indices, sky, subjects };
+  const resources = { vertices, indices, subjects };
 
   function dispose() {
-    gl.deleteTexture(sky);
     gl.deleteTexture(subjects);
     gl.deleteBuffer(vertices);
     gl.deleteBuffer(indices);
@@ -93,23 +91,16 @@ export function createLandingFlightRenderer(canvas: HTMLCanvasElement) {
 
   return {
     dispose,
-    prepare(variant: LandingFlightVariant, skyImage: HTMLImageElement, subjectImage: HTMLImageElement) {
+    prepare(variant: LandingFlightVariant, subjectImage: HTMLImageElement) {
       const geometry = flightGeometry(variant);
       gl.bufferData(gl.ARRAY_BUFFER, geometry.vertices, gl.STATIC_DRAW);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geometry.indices, gl.STATIC_DRAW);
-      upload(sky, skyImage);
       upload(subjects, subjectImage);
       count = geometry.indices.length;
     },
     draw(seconds: number) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform2f(stride, 0, 0);
-      gl.uniform2f(drift, 0, 0);
-      gl.uniform1f(pitch, 0);
-      gl.bindTexture(gl.TEXTURE_2D, sky);
-      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
-
       const loop = seconds * Math.PI / 4;
       const gait = loop * 5;
       gl.uniform2f(stride, Math.sin(gait), Math.cos(gait));

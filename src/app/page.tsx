@@ -17,7 +17,6 @@ export default function HomePage() {
   return (
     <main className="landing relative isolate flex min-h-dvh flex-col overflow-clip bg-[var(--night)] px-4 sm:px-8">
       <LandingBackground />
-      <div className="landing-shade pointer-events-none absolute inset-0" aria-hidden="true" />
       <LandingSnow />
 
       <header className="relative z-20 flex items-center justify-between gap-2 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -29,7 +28,7 @@ export default function HomePage() {
       </header>
 
       <section className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-4 py-7 text-center sm:gap-5 sm:py-10">
-        <h1 lang="en" className="font-display font-bold leading-[0.98]">
+        <h1 data-landing-flight-floor lang="en" className="font-display font-bold leading-[0.98]">
           <span className="block text-[clamp(2.6rem,8.6vw,6.25rem)] text-[var(--action)]">Merry Christmas</span>
           <span className="mt-2 block text-[clamp(1.55rem,4.5vw,3.5rem)] text-[var(--text)]">&amp; Happy New Year 2027</span>
         </h1>
