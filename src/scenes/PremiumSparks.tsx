@@ -2,8 +2,10 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { BufferAttribute, Color, DynamicDrawUsage, type BufferGeometry, type ShaderMaterial } from "three";
+import { BufferAttribute, Color, DynamicDrawUsage, Vector4, type BufferGeometry, type ShaderMaterial } from "three";
 import { fireworkRandom, type NewYearCue } from "./newYearCues";
+
+import { fireworkForeground, fireworkProjection, positionFireworkForeground, type FireworkSceneSpace } from "./fireworkSceneSpace";
 
 const MAX_PARTICLES = 96;
 const MAX_HEADS = 1500;
@@ -33,11 +35,11 @@ function geometryUpdate(mesh: BufferGeometry | null, count: number) {
   }
 }
 
-export function PremiumSparks({ cues, startedAt, readClock, skyDepth }: {
+export function PremiumSparks({ cues, startedAt, readClock, space }: {
   cues: readonly NewYearCue[];
   startedAt: number;
   readClock: () => number;
-  skyDepth: number;
+  space: FireworkSceneSpace;
 }) {
   const headMesh = useRef<BufferGeometry>(null);
   const trailMesh = useRef<BufferGeometry>(null);
@@ -48,7 +50,7 @@ export function PremiumSparks({ cues, startedAt, readClock, skyDepth }: {
     heads: createBuffer(MAX_HEADS, 3), colors: createBuffer(MAX_HEADS, 3), sizes: createBuffer(MAX_HEADS, 1),
     trails: createBuffer(MAX_HEADS * 6, 3), trailColors: createBuffer(MAX_HEADS * 6, 3),
     fog: createBuffer(72, 3), haze: createBuffer(72, 2),
-    uniforms: { dpr: { value: 1 } },
+    uniforms: { dpr: { value: 1 }, foreground: { value: new Vector4() } },
   }), []);
   const shells = useMemo(() => cues.map(cue => {
     const particles = Array.from({ length: MAX_PARTICLES }, (_, index) => {
@@ -67,7 +69,8 @@ export function PremiumSparks({ cues, startedAt, readClock, skyDepth }: {
   const tint = useMemo(() => new Color(), []);
   const white = useMemo(() => new Color("#fff8e9"), []);
 
-  useFrame(({ viewport, gl, setDpr }, dt) => {
+  useFrame(({ viewport, size, gl, setDpr }, dt) => {
+    if (!size.width || !size.height) return;
     const q = quality.current;
     q.frame += (Math.min(dt, .1) - q.frame) * .09;
     q.elapsed += dt;
@@ -78,11 +81,14 @@ export function PremiumSparks({ cues, startedAt, readClock, skyDepth }: {
       q.level = level;
       q.elapsed = 0;
     }
-    if (headMaterial.current) headMaterial.current.uniforms.dpr.value = gl.getPixelRatio();
+    const dpr = gl.getPixelRatio();
+    if (headMaterial.current) headMaterial.current.uniforms.dpr.value = dpr;
+    positionFireworkForeground(buffers.uniforms.foreground.value, space, size.height, dpr);
     let head = 0, line = 0, fog = 0;
     const time = readClock() - startedAt;
-    const { width, height } = viewport;
-    const sky = height * skyDepth;
+    const projection = fireworkProjection(viewport, size);
+    const width = space.frame.width * projection.scale;
+    const sky = space.sky * projection.scale;
     const count = LEVELS[q.level];
     const segments = SEGMENTS[q.level];
 
@@ -91,8 +97,8 @@ export function PremiumSparks({ cues, startedAt, readClock, skyDepth }: {
       if (cue.launch > time + 400) break;
       if (cue.launch > time || time - cue.burst > 3550) continue;
       const age = (time - cue.burst) / 1000;
-      const centerX = (cue.x - .5) * width;
-      const centerY = height / 2 - sky * cue.height;
+      const centerX = projection.x(space.frame.x + cue.x * space.frame.width);
+      const centerY = projection.y(space.frame.y + space.sky * cue.height);
       const launchDuration = cue.burst - cue.launch;
 
       if (age < 0) {
@@ -120,7 +126,7 @@ export function PremiumSparks({ cues, startedAt, readClock, skyDepth }: {
       if (age < 3 && fog + 3 < 72) {
         for (let j = 0; j < 3; j++) {
           buffers.fog.setXYZ(fog, centerX + (j - 1) * age * width * .032, centerY + age * sky * .065, -.1);
-          buffers.haze.setXY(fog++, (18 + age * 25 + j * 7) * gl.getPixelRatio(),
+          buffers.haze.setXY(fog++, (18 + age * 25 + j * 7) * dpr,
             .16 * Math.min(age * 7, 1) * (1 - age / 3) ** 2);
         }
       }
@@ -177,24 +183,28 @@ export function PremiumSparks({ cues, startedAt, readClock, skyDepth }: {
         <primitive object={buffers.fog} attach="attributes-position" />
         <primitive object={buffers.haze} attach="attributes-haze" />
       </bufferGeometry>
-      <shaderMaterial transparent depthWrite={false}
+      <shaderMaterial uniforms={buffers.uniforms} transparent depthWrite={false}
         vertexShader={`attribute vec2 haze; varying float opacity;
           void main(){ opacity=haze.y; gl_PointSize=haze.x; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`}
-        fragmentShader={`varying float opacity;
-          void main(){ gl_FragColor=vec4(.51,.49,.58,opacity*(1.-smoothstep(.06,.5,length(gl_PointCoord-.5)))); }`} />
+        fragmentShader={`
+          ${fireworkForeground}
+          varying float opacity;
+          void main(){ gl_FragColor=vec4(.51,.49,.58,fireworkVisibility()*opacity*(1.-smoothstep(.06,.5,length(gl_PointCoord-.5)))); }`} />
     </points>
     <lineSegments renderOrder={2} frustumCulled={false}>
       <bufferGeometry ref={trailMesh}>
         <primitive object={buffers.trails} attach="attributes-position" />
         <primitive object={buffers.trailColors} attach="attributes-color" />
       </bufferGeometry>
-      <shaderMaterial vertexColors transparent depthWrite={false} toneMapped={false}
+      <shaderMaterial uniforms={buffers.uniforms} vertexColors transparent depthWrite={false} toneMapped={false}
         vertexShader={`varying vec3 light;
           void main(){ light=color; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`}
-        fragmentShader={`varying vec3 light;
+        fragmentShader={`
+          ${fireworkForeground}
+          varying vec3 light;
           void main(){ float energy=max(light.r,max(light.g,light.b));
             if(energy<.012) discard;
-            gl_FragColor=vec4(light/energy,clamp(pow(energy,.72)*1.2,0.,1.));
+            gl_FragColor=vec4(light/energy,fireworkVisibility()*clamp(pow(energy,.72)*1.2,0.,1.));
             #include <colorspace_fragment>
           }`} />
     </lineSegments>
@@ -207,11 +217,13 @@ export function PremiumSparks({ cues, startedAt, readClock, skyDepth }: {
       <shaderMaterial ref={headMaterial} uniforms={buffers.uniforms} vertexColors transparent depthWrite={false} toneMapped={false}
         vertexShader={`uniform float dpr; attribute float size; varying vec3 light;
           void main(){ light=color; gl_PointSize=size*dpr; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`}
-        fragmentShader={`varying vec3 light;
+        fragmentShader={`
+          ${fireworkForeground}
+          varying vec3 light;
           void main(){ float r=length(gl_PointCoord-.5); float core=1.-smoothstep(.04,.20,r);
             float glow=.39*(1.-smoothstep(.08,.5,r));
             float energy=max(light.r,max(light.g,light.b));
-            float alpha=clamp((core+glow)*pow(energy,.72)*1.22,0.,1.);
+            float alpha=fireworkVisibility()*clamp((core+glow)*pow(energy,.72)*1.22,0.,1.);
             if(alpha<.012) discard;
             gl_FragColor=vec4(mix(light/max(energy,.012),vec3(1.),core*.64),alpha);
             #include <colorspace_fragment>

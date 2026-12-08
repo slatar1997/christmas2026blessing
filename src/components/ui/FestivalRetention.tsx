@@ -3,13 +3,26 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { FESTIVAL_CREATION_END_MS, FESTIVAL_DATA_END_MS, festivalPhase, retentionEnglish, retentionThai, expiredDraftPrefixes, wishLockDatabase, type FestivalPhase } from "@/lib/festivalLifecycle";
+import { FESTIVAL_CREATION_END_MS, festivalPhase, retentionEnglish, retentionThai, expiredDraftPrefixes, wishLockDatabase, type FestivalPhase } from "@/lib/festivalLifecycle";
 import { readFestivalClock, syncFestivalClock } from "@/lib/client/festivalClock";
 
 const FestivalPhaseContext = createContext<FestivalPhase>("active");
 
 export function useFestivalPhase() {
   return useContext(FestivalPhaseContext);
+}
+
+export function RetentionNotice({ className = "" }: { className?: string }) {
+  const phase = useFestivalPhase();
+  return <details className={`text-xs leading-relaxed text-[var(--muted)] ${className}`}>
+    <summary className="flex min-h-10 cursor-pointer items-center gap-2 underline decoration-[var(--border)] underline-offset-4">
+      {phase === "retention" ? "อ่านได้ถึง 8 ม.ค. 2570 · Read through Jan 8, 2027" : "อายุข้อมูลถึง 8 ม.ค. 2570 · Data available through Jan 8"}
+    </summary>
+    <div className="max-w-prose space-y-1 pb-2">
+      <p>{retentionThai}</p>
+      <p lang="en">{retentionEnglish}</p>
+    </div>
+  </details>;
 }
 
 export function ExpiredFestival() {
@@ -73,23 +86,14 @@ export function FestivalRetention({ initialNow, children }: { initialNow: number
   const workshop = /^\/(letters|globes|gifts)\/new\/?$/.test(pathname);
   const activity = /^\/(letters|globes|gifts|scene|community)(\/|$)/.test(pathname);
   const expiredPage = phase === "expired" && (activity || pathname === "/");
-  const remaining = Math.max(0, Math.ceil((FESTIVAL_DATA_END_MS - now) / 1000));
-  const timeLeft = [Math.floor(remaining / 3600) % 24, Math.floor(remaining / 60) % 60, remaining % 60]
-    .map(unit => String(unit).padStart(2, "0")).join(":");
-
   return <FestivalPhaseContext.Provider value={phase}>
     {expiredPage ? <ExpiredFestival /> : <>
-      {activity && <aside className="mx-auto max-w-5xl px-4 py-2 text-xs leading-relaxed text-[var(--muted)]" aria-label="อายุข้อมูล · Data retention">
-        {phase === "retention" && <p className="font-semibold text-[var(--action)]">
-          อ่านได้อย่างเดียว · Read-only · {Math.floor(remaining / 86400)} วัน / days {timeLeft} · 9 ม.ค. 2570 / Jan 9, 2027, 00:00 UTC+7
-        </p>}
-        <p>{retentionThai}</p>
-        <p lang="en">{retentionEnglish}</p>
-      </aside>}
       {phase === "retention" && workshop ? <main className="mx-auto grid max-w-xl gap-4 p-8">
         <h1 className="text-2xl">ปิดการสร้างกิจกรรมแล้ว · Creation has closed</h1>
         <Link className="festival-button festival-button-secondary w-fit px-4" href={pathname.replace(/new\/?$/, "mine")}>จัดการกิจกรรมเดิม · Manage existing content</Link>
       </main> : children}
+      {activity && !workshop && !pathname.startsWith("/scene/") && <footer className="mx-auto w-full max-w-5xl px-4"><RetentionNotice /></footer>}
+      {phase === "retention" && workshop && <footer className="mx-auto max-w-xl px-8"><RetentionNotice /></footer>}
     </>}
   </FestivalPhaseContext.Provider>;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useFestivalPhase } from "@/components/ui/FestivalRetention";
+import { RetentionNotice, useFestivalPhase } from "@/components/ui/FestivalRetention";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -570,6 +570,12 @@ function SceneExperienceStage({
 
           {/* Interactive branch anchors (accessible hit targets & decorate-mode selectors) */}
           {!photo && <div className="pointer-events-none absolute inset-0">
+            {mode === "decorate" && anchors.slice(unlocked, unlocked + 4).map(([x, y], offset) => (
+              wishByAnchor.has(unlocked + offset) ? null :
+              <LockKeyhole key={unlocked + offset} aria-hidden="true"
+                className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#ae9569] bg-[#101b2e] p-0.5 text-[#e2c895]"
+                style={{ left: `${x}%`, top: `${y}%` }} />
+            ))}
             {interactive.map(({ point: [x, y], index }) => {
               const wish = wishByAnchor.get(index);
               const locked = index >= unlocked;
@@ -616,20 +622,18 @@ function SceneExperienceStage({
                     style={{ clipPath: anchorHitAreas.get(index) }}
                   />
                   {newlyUnlocked && <span key={"unlock-" + levelUp.level} aria-hidden="true" className={placement.unlocked} />}
-                  {locked && mode === "decorate" && <LockKeyhole aria-hidden="true" className="pointer-events-none absolute bottom-1 right-1 size-3.5 rounded bg-[var(--night)] p-0.5 text-[var(--action)]" />}
+                  {locked && mode === "decorate" && <LockKeyhole aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#ceb676] bg-[var(--night)] p-0.5 text-[#ffe3aa]" />}
                   {preview?.anchor_index === index && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full border-2 border-[var(--action)] shadow-[0_0_18px_var(--action)]" />}
                   {unreadBranches.has(index) && (
                     <span className="pointer-events-none absolute right-1 top-1 size-3 rounded-full border border-[var(--night)] bg-[var(--action)]" aria-hidden="true" />
                   )}
                   {mode === "decorate" && !locked && (
-                    <span
-                      style={{ width: Math.max(8, Math.min(16, ornamentWidths[index] * .65)), height: Math.max(8, Math.min(16, ornamentWidths[index] * .65)) }}
-                      className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border transition group-focus-visible:outline-2 ${
-                        isSelected
-                          ? "border-[var(--action-ink)] bg-[var(--action)] shadow-[0_0_16px_#f2c572]"
-                          : wish || count ? "border-[var(--action-hover)] bg-[var(--action)]/40" : "border-dashed border-white/80 bg-[#10251faa]"
-                      }`}
-                    />
+                    <span aria-hidden="true"
+                      className={`pointer-events-none absolute left-1/2 top-1/2 grid size-4 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 sm:size-5 border-[#f4d798] text-[10px] font-bold leading-none shadow-[0_0_0_1.5px_#101b2e,0_0_8px_#ffd98570] motion-safe:transition-transform group-hover:scale-110 group-focus-visible:scale-110 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-white ${isSelected
+                        ? "bg-[#f4d798] text-[#101b2e]"
+                        : wish || count ? "bg-[#624121] text-[#fff2ce]" : "bg-[#101b2e] text-[#f4d798]"}`}>
+                      {isSelected ? "✓" : wish || count ? <span className="size-1.5 rounded-full bg-current" /> : "+"}
+                    </span>
                   )}
                 </button>
               );
@@ -835,6 +839,7 @@ function SceneExperienceStage({
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-4">
           {growth && <TreeProgress growth={growth} lockedOccupied={lockedOccupied} />}
+          <RetentionNotice />
 
           <div className="mb-4 grid grid-cols-3 border-b border-[var(--border)]">
             <button

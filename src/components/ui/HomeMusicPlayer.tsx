@@ -5,7 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { createPortal } from "react-dom";
 import { ChevronDown, Music2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { ATTACHMENT_AUDIO_CHANGE, claimAudioTab, isAttachmentPlaying, watchAudioTab } from "@/lib/client/attachmentPlayback";
-import { mediaTime, MUSIC_CATEGORIES, MUSIC_DEFAULTS, MUSIC_TRACKS, musicQueue, readMusicPreferences, writeMusicPreferences, type MusicCategory, type MusicPreferences, type RepeatMode } from "@/lib/client/musicPreferences";
+import { mediaTime, MUSIC_DEFAULTS, MUSIC_TRACKS, musicQueue, readMusicPreferences, writeMusicPreferences, type MusicPreferences, type RepeatMode } from "@/lib/client/musicPreferences";
+import { saveFireworkAudioPreferences, useFireworkAudioPreferences } from "@/lib/client/fireworkAudioPreferences";
 import { FIREWORK_DUCK, FIREWORK_SHOW_AUDIO_CHANGE, getFestivalAudioOutput, isFireworkShowActive, setFestivalEffectsLevel, wakeFireworkAudio } from "@/scenes/fireworkAudio";
 
 const MusicSlotContext = createContext<((slot: HTMLDivElement | null) => void) | null>(null);
@@ -28,6 +29,7 @@ export function FestivalMusic({ children }: { children: ReactNode }) {
 
 function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
   const path = usePathname();
+  const fireworks = useFireworkAudioPreferences();
   const trackField = useId();
   const audio = useRef<HTMLAudioElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
@@ -121,7 +123,7 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
     const frame = requestAnimationFrame(() => {
       const saved = readMusicPreferences();
       prefs.current = saved;
-      queue.current = musicQueue(saved.category, saved.shuffle, saved.track);
+      queue.current = musicQueue(saved.shuffle, saved.track);
       setOptions(saved);
       setPosition(saved.position);
       setDuration(MUSIC_TRACKS[saved.track].duration);
@@ -268,9 +270,9 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
     update({ position: next });
   }
 
-  function changePlaylist(changes: Pick<MusicPreferences, "category" | "shuffle">) {
-    queue.current = musicQueue(changes.category, changes.shuffle, prefs.current.track);
-    update(changes);
+  function changeShuffle(shuffle: boolean) {
+    queue.current = musicQueue(shuffle, prefs.current.track);
+    update({ shuffle });
   }
 
   const activeTrack = MUSIC_TRACKS[options.track];
@@ -298,7 +300,6 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
           </span>
           <div className="min-w-0">
             <p className="break-words font-semibold">{activeTrack.title}</p>
-            <p className="text-xs text-[var(--muted)]">{MUSIC_CATEGORIES[activeTrack.category]}</p>
           </div>
         </header>
         <label className="mt-2 flex min-h-11 items-center">
@@ -313,7 +314,7 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-1">
           <button type="button" className={buttonStyle} aria-label="สุ่มเพลง · Shuffle" aria-pressed={options.shuffle}
-            onClick={() => changePlaylist({ category: options.category, shuffle: !options.shuffle })}><Shuffle size={16} aria-hidden="true" /></button>
+            onClick={() => changeShuffle(!options.shuffle)}><Shuffle size={16} aria-hidden="true" /></button>
           <button type="button" className={buttonStyle} aria-label="เพลงก่อนหน้า · Previous track" disabled={!ready}
             onClick={() => skip(-1)}><SkipBack size={18} aria-hidden="true" /></button>
           <button type="button" aria-label={playing || waiting ? "พักเพลง · Pause music" : "เล่นเพลง · Play music"} disabled={!ready}
@@ -341,15 +342,9 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
           </label>
         </div>
         <div className="mt-2 grid gap-2">
-          <label className="grid gap-1 text-xs text-[var(--muted)]">รายการเพลง · Playlist
-            <select className={inputStyle} value={options.category}
-              onChange={event => changePlaylist({ category: event.currentTarget.value as MusicCategory, shuffle: options.shuffle })}>
-              {Object.entries(MUSIC_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          <label htmlFor={trackField} className="sr-only">เลือกเพลง · Select track</label>
+          <label htmlFor={trackField} className="text-xs text-[var(--muted)]">รายการเพลง · Playlist <span className="sr-only">· Select track</span></label>
           <select id={trackField} className={inputStyle} value={options.track} disabled={!ready} onChange={event => choose(Number(event.currentTarget.value), true)}>
-            {MUSIC_TRACKS.map((track, index) => (options.category === "all" || track.category === options.category || index === options.track) &&
+            {MUSIC_TRACKS.map((track, index) =>
               <option key={track.src} value={index}>{track.title}</option>)}
           </select>
         </div>
@@ -362,6 +357,21 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
               update({ effectsVolume });
             }} className="h-10 min-w-0 flex-1 accent-[var(--action)]" />
         </label>
+        {path.startsWith("/countdown/") && <div className="mt-2 grid gap-1 border-t border-white/15 pt-2 text-xs text-[var(--muted)]">
+          <label className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" checked={fireworks.sound} onChange={event => {
+              if (event.currentTarget.checked) wakeFireworkAudio();
+              saveFireworkAudioPreferences({ ...fireworks, sound: event.currentTarget.checked });
+            }} />
+            เสียงพลุ · Fireworks sound
+          </label>
+          <label className="flex min-h-11 items-center gap-2">
+            ระดับเสียงพลุ · Fireworks volume
+            <input type="range" min={0} max={100} value={fireworks.volume}
+              onChange={event => saveFireworkAudioPreferences({ ...fireworks, volume: event.currentTarget.valueAsNumber })}
+              className="min-w-0 flex-1 accent-[var(--action)]" />
+          </label>
+        </div>}
         {(status || waiting) && <p role="status" className="mt-2 text-xs">{waiting ? "พักเพลงระหว่างเล่นเสียงกิจกรรม · Paused for activity audio" : status}</p>}
       </section>
     </details>

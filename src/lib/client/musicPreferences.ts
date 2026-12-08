@@ -7,18 +7,11 @@ export const MUSIC_TRACKS = [
   { title: "โจงกระเบน · Chong Kraben", src: "/assets/music/chong-kraben.mp3", category: "new-year", duration: 155 },
 ] as const;
 
-export const MUSIC_CATEGORIES = {
-  all: "ทุกเพลง · All tracks",
-  christmas: "คริสต์มาส · Christmas",
-  "new-year": "ปีใหม่ · New Year",
-} as const;
-
-export type MusicCategory = keyof typeof MUSIC_CATEGORIES;
 export type RepeatMode = "off" | "all" | "one";
 
 export const MUSIC_DEFAULTS = {
   track: 0, volume: 35, muted: false, shuffle: false,
-  repeat: "all" as RepeatMode, category: "all" as MusicCategory, position: 0, effectsVolume: 60,
+  repeat: "all" as RepeatMode, position: 0, effectsVolume: 60,
 };
 
 export type MusicPreferences = typeof MUSIC_DEFAULTS;
@@ -34,7 +27,6 @@ export function readMusicPreferences(): MusicPreferences {
       effectsVolume: Number.isFinite(saved?.effectsVolume) ? Math.max(0, Math.min(100, saved.effectsVolume)) : MUSIC_DEFAULTS.effectsVolume,
       shuffle: saved?.shuffle === true,
       repeat: saved?.repeat === "off" || saved?.repeat === "one" ? saved.repeat : "all",
-      category: saved?.category === "christmas" || saved?.category === "new-year" ? saved.category : "all",
       position: Number.isFinite(saved?.position) ? Math.max(0, Math.min(MUSIC_TRACKS[track].duration, saved.position)) : 0,
     };
   } catch {
@@ -47,8 +39,8 @@ export function writeMusicPreferences(prefs: MusicPreferences) {
   catch { /* Playback does not require storage. */ }
 }
 
-export function musicQueue(category: MusicCategory, shuffle: boolean, current: number) {
-  const tracks = MUSIC_TRACKS.flatMap((track, index) => category === "all" || track.category === category ? [index] : []);
+export function musicQueue(shuffle: boolean, current: number) {
+  const tracks = MUSIC_TRACKS.map((_, index) => index);
   if (!shuffle) return tracks;
   for (let i = tracks.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

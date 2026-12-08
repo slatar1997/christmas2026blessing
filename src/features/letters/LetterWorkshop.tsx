@@ -1,5 +1,7 @@
 "use client";
 
+import { RetentionNotice } from "@/components/ui/FestivalRetention";
+
 import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
 import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
 
@@ -428,6 +430,7 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
           </p>
         </fieldset>
 
+        <RetentionNotice />
         <button
           type="submit"
           disabled={saving || uploading || hasPhotoError || Boolean(songUrl.trim() && !song)}
