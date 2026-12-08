@@ -1,0 +1,82 @@
+.scene {
+  --scene-top: max(13rem, 38svh);
+  --scene-bottom: max(1rem, env(safe-area-inset-bottom));
+  --fullscreen-row: 0rem;
+  --grabber-height: 2.75rem;
+  padding-block: var(--scene-top) var(--scene-bottom);
+  padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right));
+}
+
+.scene[data-room="true"] { --scene-top: 9rem; }
+.scene[data-playing="true"] { --scene-top: 6rem; }
+.scene[data-text-visible="true"] { --fullscreen-row: 3.25rem; }
+
+@media (min-width: 40rem) {
+  .scene,
+  .scene[data-room="true"] {
+    --scene-top: max(13rem, 38svh);
+    --scene-bottom: max(1.75rem, env(safe-area-inset-bottom));
+    padding-inline: max(1.5rem, env(safe-area-inset-left)) max(1.5rem, env(safe-area-inset-right));
+  }
+  .scene[data-playing="true"] { --scene-top: 8rem; }
+}
+
+/* Leave space for both the artwork and a scrollable panel in short viewports. */
+@media (max-height: 42rem) {
+  .scene,
+  .scene[data-room="true"],
+  .scene[data-playing="true"] {
+    --scene-top: max(3.75rem, 20svh);
+  }
+}
+
+.fullscreenControl {
+  inset-block-start: .75rem;
+  inset-inline-end: max(.75rem, env(safe-area-inset-right));
+}
+
+.grabber {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  max-width: 100%;
+  height: var(--grabber-height);
+  margin-inline: auto;
+  border-radius: .75rem;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.grabber:active { cursor: grabbing; }
+
+.grabber span {
+  width: 80px;
+  max-width: 80%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--muted);
+  pointer-events: none;
+}
+
+.panelBody {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 240ms cubic-bezier(.2, .75, .25, 1);
+}
+
+.panel[data-collapsed="true"] .panelBody { grid-template-rows: 0fr; }
+
+.panelClip {
+  min-height: 0;
+  overflow: clip;
+}
+
+.panelContent {
+  max-height: max(5rem, calc(100dvh - 3.5rem - var(--scene-top) - var(--scene-bottom) - var(--grabber-height) - var(--fullscreen-row) - 2px));
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panelBody { transition: none; }
+}

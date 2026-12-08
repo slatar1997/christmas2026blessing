@@ -2,14 +2,13 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Maximize, Minimize, Sparkles } from "lucide-react";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { useReducedMotion } from "@/features/graphics/useReducedMotion";
 import { FIREWORKS_DURATION_MS, FIREWORKS_END_MS, NEW_YEAR_2027_MS } from "@/lib/server/time";
 import { CountdownInvitationDialog, CountdownRoomStatus } from "./CountdownInvitationDialog";
-import { ShareButton } from "@/components/ui/ShareButton";
-import { countdownHref, countdownLocationsHref } from "./countdownNavigation";
+import { countdownLocationsHref } from "./countdownNavigation";
 import { useFireworkAudioPreferences } from "@/lib/client/fireworkAudioPreferences";
 import { useDraftField } from "@/lib/client/workshopDraft";
 import { beginFireworkShow } from "./fireworkAudio";
@@ -29,6 +28,7 @@ import { MESSAGE_START_MS } from "./countdownRoomEvents";
 import { OFFICIAL_WARMUP_MS, useCountdownRoom } from "./useCountdownRoom";
 import type { CountdownTreeLayout } from "./CountdownTree";
 import { FESTIVAL_DATA_END_MS } from "@/lib/festivalLifecycle";
+import styles from "./countdown-panel.module.css";
 
 const FireworksStage = dynamic(() => import("./FireworksStage"), { ssr: false });
 const officialGreeting = celebrationGreeting(NEW_YEAR_2027_MS);
@@ -50,7 +50,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   const [previewStart, setPreviewStart] = useState(initialPreview);
   const [message, setMessage] = useDraftField("countdown", "firework-message", initialMessage, { enabled: !initialMessage });
   const [previewMessage, setPreviewMessage] = useState(initialMessage);
-  const [clean, setClean] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [invitationOrigin, setInvitationOrigin] = useState<string>();
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState(false);
@@ -68,7 +68,10 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   const systemReduced = useReducedMotion();
   const reduced = systemReduced || lessMotion;
   const root = useRef<HTMLDivElement>(null);
-  const cleanToggle = useRef<HTMLButtonElement>(null);
+  const grabber = useRef<HTMLButtonElement>(null);
+  const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
+  const dragged = useRef(false);
+  const controlsId = useId();
   const previewToggle = useRef<HTMLButtonElement>(null);
 
   const remaining = Math.max(0, Math.ceil((NEW_YEAR_2027_MS - now) / 1000));
@@ -181,7 +184,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   useEffect(() => {
     const update = () => setFullscreen(document.fullscreenElement === root.current);
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) setClean(false);
+      if (event.key === "Escape" && !event.defaultPrevented) setCollapsed(false);
     };
     document.addEventListener("fullscreenchange", update);
     window.addEventListener("keydown", escape);
@@ -196,12 +199,12 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else if (root.current?.requestFullscreen) await root.current.requestFullscreen();
-      else setClean(true);
+      else setCollapsed(true);
     } catch {
       setFullscreenError(true);
-      setClean(true);
+      setCollapsed(true);
     }
-    cleanToggle.current?.focus();
+    grabber.current?.focus({ preventScroll: true });
   }
 
   function startPreview(custom = false) {
@@ -242,10 +245,9 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
   ] as const;
 
   return <div ref={root} className="flex min-h-dvh flex-col bg-[var(--night)] fullscreen:overflow-auto">
-    {!clean && <SiteHeader title={`เคาท์ดาวน์ · ${locationName}`} countdownLocationId={locationId} />}
-    <main className={`relative isolate flex min-h-[calc(100svh-3.5rem)] flex-1 flex-col items-center justify-end overflow-hidden px-3 pb-4 sm:px-6 sm:pb-7 ${roomPlaying
-      ? "pt-24 sm:pt-32"
-      : multiplayer.room ? "pt-36 sm:pt-[max(13rem,38svh)]" : "pt-[max(13rem,38svh)]"}`}>
+    <SiteHeader title={`เคาท์ดาวน์ · ${locationName}`} countdownLocationId={locationId} />
+    <main className={`relative isolate flex min-h-[calc(100dvh-3.5rem)] flex-1 flex-col items-center justify-end overflow-hidden ${styles.scene}`}
+      data-room={Boolean(multiplayer.room)} data-playing={Boolean(roomPlaying)} data-text-visible={textVisible}>
       <NightScene variants={variants} profiles={profiles} effectStart={reduced ? null : live ? NEW_YEAR_2027_MS : ordinaryStart} cues={cues}
         locationId={locationId} treeLayout={treeLayout} treeSuspended={!confirmed || officialArmed || stageStart !== null}
         treeExpired={now >= FESTIVAL_DATA_END_MS}>
@@ -254,10 +256,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071222e0] via-transparent to-transparent" aria-hidden="true" />
       <div className={`z-20 flex flex-wrap justify-end gap-2 ${textVisible
         ? "relative order-last mt-2 w-full max-w-xl"
-        : "absolute right-3 top-3"}`}>
-        <button ref={cleanToggle} type="button" className={control} aria-pressed={clean} onClick={() => setClean(!clean)}>
-          {clean ? "แสดงเมนู · Show controls" : "ซ่อนเมนู · Hide controls"}
-        </button>
+        : `absolute ${styles.fullscreenControl}`}`}>
         <button type="button" className={control} aria-pressed={fullscreen} onClick={toggleFullscreen}>
           {fullscreen ? <Minimize size={16} aria-hidden /> : <Maximize size={16} aria-hidden />}
           <span className="sr-only">{fullscreen ? "ออกจากเต็มจอ · Exit fullscreen" : "เต็มจอ · Fullscreen"}</span>
@@ -266,72 +265,98 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
 
       {activeText && <span className="sr-only">{activeText.text}</span>}
 
-      {(!clean || (remaining > 0 && remaining <= 10)) &&
-      <section aria-label="เคาท์ดาวน์ปีใหม่ · New Year countdown" className="relative z-10 w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--night)]/90 p-4 shadow-xl sm:p-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 className="font-display text-xl font-bold text-[var(--text)]">{locationName} <span lang="en" className="text-sm text-[var(--muted)]">· {locationEnglish}</span></h2>
-          <p className="text-xs text-[var(--action)]">เวลาไทย · Bangkok (UTC+7)</p>
-        </div>
-        {roomPlaying && <p role="status" data-room-event={roomCue?.id} className="mt-1 text-xs text-[var(--action)]">
-          พลุข้อความในห้อง · Room message fireworks
-        </p>}
-        {previewing && !live && !roomPlaying && <p role="status" className="mt-1 w-fit rounded-full bg-[var(--raised)] px-2 py-1 text-xs text-[var(--action)]">
-          {messageOnly ? "พลุข้อความส่วนตัว · Message preview" : ended ? "เล่นย้อนหลัง · Replay" : "ตัวอย่างโชว์ · Preview"}
-        </p>}
-        {remaining > 0 ? <dl data-countdown={remaining} className="mt-3 grid grid-cols-4 gap-1.5 text-center sm:gap-2">
-          {units.map(([value, label]) => <div key={label} className="flex flex-col-reverse gap-1 rounded-lg bg-[var(--raised)] p-1.5 sm:p-2">
-            <dt className="text-xs text-[var(--muted)]">{label}</dt>
-            <dd className="text-2xl font-countdown tabular-nums text-[var(--action)] sm:text-3xl">{String(value).padStart(2, "0")}</dd>
-          </div>)}
-        </dl> : <p role="status" className="mt-2 text-sm text-[var(--action)]">
-          {live ? "โชว์สดกำลังเล่น · Live celebration" : ended ? "โชว์สดจบแล้ว · Live show ended" : "กำลังยืนยันเวลา · Confirming time"}
-        </p>}
-        {remaining > 0 && remaining <= 10 && <p data-final-countdown className="mt-2 text-center text-lg text-[var(--action)]">นับถอยหลังครั้งสุดท้าย · Final countdown</p>}
-        {!confirmed && <p role="status" className="mt-2 text-xs">กำลังยืนยันเวลาเซิร์ฟเวอร์ · Syncing server time</p>}
-        {!clean && <>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {!live && !roomPlaying && <button ref={previewToggle} type="button" className={control} disabled={!confirmed} onClick={previewing ? () => setPreviewStart(null) : () => startPreview()}>
-              <Sparkles size={15} aria-hidden />
-              {previewing ? "หยุด · Stop" : ended ? "เล่นย้อนหลัง · Replay" : "ชมตัวอย่าง · Preview"}
-            </button>}
-            <Link className={control} href={destination}>เปลี่ยนสถานที่ · Locations</Link>
-            <button type="button" aria-haspopup="dialog" onClick={() => setInvitationOrigin(window.location.origin)}
-              className="festival-button festival-button-secondary min-h-11 px-3 text-sm">
-              ชวนเพื่อนเคานต์ดาวน์ด้วยกัน · Countdown Together
-            </button>
-            <ShareButton key={locationId} url={countdownHref(locationId, {})}
-              title="พลุปีใหม่ · New Year Fireworks" label="แชร์โชว์พลุ · Share fireworks" />
-          </div>
-          <p className="mt-1 text-xs text-[var(--muted)]">เปิดลิงก์เพื่อชมโชว์เดียวกัน ณ สถานที่นี้ตามเวลาไทย · Watch the same synchronized celebration here, on Bangkok time.</p>
-          {multiplayer.room && !invitationOrigin &&
-            <CountdownRoomStatus connectionState={multiplayer.connectionState} count={multiplayer.count} />}
-          {roomCue && !roomPlaying && <p role="status" className="mt-1 text-xs">กำลังรอจุดพลุ · Fireworks queued</p>}
-          {multiplayer.sendError && <p role="status" className="mt-1 text-xs">ส่งพลุไม่ได้ในขณะนี้ ลองอีกครั้ง · Could not send fireworks. Try again shortly.</p>}
-          <div className="mt-2 flex flex-wrap items-start gap-x-4 text-xs text-[var(--muted)]">
-            <label className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={event => setLessMotion(event.currentTarget.checked)} />
-              ลดเอฟเฟกต์ · Reduce effects
-            </label>
-          </div>
-          {!live && !roomPlaying && (!previewing || connected) && <form className="mt-2 grid gap-2" onSubmit={event => { event.preventDefault(); startPreview(true); }}>
-            <label htmlFor="firework-message" className="text-sm font-semibold">เขียนข้อความพลุของคุณ · Your Fireworks Message</label>
-            <textarea id="firework-message" aria-describedby="firework-message-limit"
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--night)] p-2 text-sm" rows={2}
-              placeholder="พิมพ์ข้อความให้สว่างบนฟ้า · Turn your words into fireworks"
-              maxLength={MAX_FIREWORK_TEXT} value={message}
-              onChange={event => setMessage(event.currentTarget.value.split("\n").slice(0, 3).join("\n"))} />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p id="firework-message-limit" className="text-xs text-[var(--muted)]">
-                {message.length}/{MAX_FIREWORK_TEXT} · ไทย / English
-              </p>
-              <button className="festival-button festival-button-primary min-h-11 px-3 text-xs"
-                disabled={!confirmed || multiplayer.sending || !readFireworkText(message)} type="submit">
-                {connected ? "จุดพลุให้ห้อง · Launch Message Fireworks" : "ทดลองแสดงพลุข้อความ · Preview Message Fireworks"}
-              </button>
+      <section aria-label="เคาท์ดาวน์ปีใหม่ · New Year countdown" data-collapsed={collapsed}
+        className={`relative z-10 w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--night)]/90 shadow-xl ${styles.panel}`}>
+        <button ref={grabber} type="button" className={styles.grabber}
+          aria-label={collapsed ? "ขยายแผงเคานต์ดาวน์ · Expand countdown panel" : "ย่อแผงเคานต์ดาวน์ · Collapse countdown panel"}
+          aria-expanded={!collapsed} aria-controls={controlsId}
+          onClick={event => {
+            if (!dragged.current || event.detail === 0) setCollapsed(value => !value);
+            dragged.current = false;
+          }}
+          onPointerDown={event => {
+            if (!event.isPrimary || event.button !== 0) return;
+            dragged.current = false;
+            gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerUp={event => {
+            const start = gesture.current;
+            if (start?.id !== event.pointerId) return;
+            gesture.current = null;
+            const dx = event.clientX - start.x;
+            const dy = event.clientY - start.y;
+            dragged.current = Math.hypot(dx, dy) >= 24;
+            if (Math.abs(dy) >= 24 && Math.abs(dy) > Math.abs(dx)) setCollapsed(dy > 0);
+          }}
+          onLostPointerCapture={() => { gesture.current = null; }}>
+          <span aria-hidden="true" />
+        </button>
+        <div className={styles.panelBody} id={controlsId} inert={collapsed} aria-hidden={collapsed}>
+          <div className={styles.panelClip}>
+            <div className={`px-4 pb-4 sm:px-6 sm:pb-6 ${styles.panelContent}`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h2 className="font-display text-xl font-bold text-[var(--text)]">{locationName} <span lang="en" className="text-sm text-[var(--muted)]">· {locationEnglish}</span></h2>
+                <p className="text-xs text-[var(--action)]">เวลาไทย · Bangkok (UTC+7)</p>
+              </div>
+              {roomPlaying && <p role="status" data-room-event={roomCue?.id} className="mt-1 text-xs text-[var(--action)]">
+                พลุข้อความในห้อง · Room message fireworks
+              </p>}
+              {previewing && !live && !roomPlaying && <p role="status" className="mt-1 w-fit rounded-full bg-[var(--raised)] px-2 py-1 text-xs text-[var(--action)]">
+                {messageOnly ? "พลุข้อความส่วนตัว · Message preview" : ended ? "เล่นย้อนหลัง · Replay" : "ตัวอย่างโชว์ · Preview"}
+              </p>}
+              {remaining > 0 ? <dl data-countdown={remaining} className="mt-3 grid grid-cols-4 gap-1.5 text-center sm:gap-2">
+                {units.map(([value, label]) => <div key={label} className="flex flex-col-reverse gap-1 rounded-lg bg-[var(--raised)] p-1.5 sm:p-2">
+                  <dt className="text-xs text-[var(--muted)]">{label}</dt>
+                  <dd className="text-2xl font-countdown tabular-nums text-[var(--action)] sm:text-3xl">{String(value).padStart(2, "0")}</dd>
+                </div>)}
+              </dl> : <p role="status" className="mt-2 text-sm text-[var(--action)]">
+                {live ? "โชว์สดกำลังเล่น · Live celebration" : ended ? "โชว์สดจบแล้ว · Live show ended" : "กำลังยืนยันเวลา · Confirming time"}
+              </p>}
+              {remaining > 0 && remaining <= 10 && <p data-final-countdown className="mt-2 text-center text-lg text-[var(--action)]">นับถอยหลังครั้งสุดท้าย · Final countdown</p>}
+              {!confirmed && <p role="status" className="mt-2 text-xs">กำลังยืนยันเวลาเซิร์ฟเวอร์ · Syncing server time</p>}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {!live && !roomPlaying && <button ref={previewToggle} type="button" className={control} disabled={!confirmed} onClick={previewing ? () => setPreviewStart(null) : () => startPreview()}>
+                  <Sparkles size={15} aria-hidden />
+                  {previewing ? "หยุด · Stop" : ended ? "เล่นย้อนหลัง · Replay" : "ชมตัวอย่าง · Preview"}
+                </button>}
+                <Link className={control} href={destination}>เปลี่ยนสถานที่ · Locations</Link>
+                <button type="button" aria-haspopup="dialog" onClick={() => setInvitationOrigin(window.location.origin)}
+                  className="festival-button festival-button-secondary min-h-11 px-3 text-sm">
+                  ชวนเพื่อนเคานต์ดาวน์ด้วยกัน · Countdown Together
+                </button>
+              </div>
+              {multiplayer.room && !invitationOrigin &&
+                <CountdownRoomStatus connectionState={multiplayer.connectionState} count={multiplayer.count} />}
+              {roomCue && !roomPlaying && <p role="status" className="mt-1 text-xs">กำลังรอจุดพลุ · Fireworks queued</p>}
+              {multiplayer.sendError && <p role="status" className="mt-1 text-xs">ส่งพลุไม่ได้ในขณะนี้ ลองอีกครั้ง · Could not send fireworks. Try again shortly.</p>}
+              <div className="mt-2 flex flex-wrap items-start gap-x-4 text-xs text-[var(--muted)]">
+                <label className="flex min-h-11 items-center gap-2">
+                  <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={event => setLessMotion(event.currentTarget.checked)} />
+                  ลดเอฟเฟกต์ · Reduce effects
+                </label>
+              </div>
+              {!live && !roomPlaying && (!previewing || connected) && <form className="mt-2 grid gap-2" onSubmit={event => { event.preventDefault(); startPreview(true); }}>
+                <label htmlFor="firework-message" className="text-sm font-semibold">เขียนข้อความพลุของคุณ · Your Fireworks Message</label>
+                <textarea id="firework-message" aria-describedby="firework-message-limit"
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--night)] p-2 text-sm" rows={2}
+                  placeholder="พิมพ์ข้อความให้สว่างบนฟ้า · Turn your words into fireworks"
+                  maxLength={MAX_FIREWORK_TEXT} value={message}
+                  onChange={event => setMessage(event.currentTarget.value.split("\n").slice(0, 3).join("\n"))} />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p id="firework-message-limit" className="text-xs text-[var(--muted)]">
+                    {message.length}/{MAX_FIREWORK_TEXT} · ไทย / English
+                  </p>
+                  <button className="festival-button festival-button-primary min-h-11 px-3 text-xs"
+                    disabled={!confirmed || multiplayer.sending || !readFireworkText(message)} type="submit">
+                    {connected ? "จุดพลุให้ห้อง · Launch Message Fireworks" : "ทดลองแสดงพลุข้อความ · Preview Message Fireworks"}
+                  </button>
+                </div>
+              </form>}
             </div>
-          </form>}
-        </>}
-      </section>}
+          </div>
+        </div>
+      </section>
       {fullscreenError && <span role="status" className="sr-only">เปิดเต็มจอไม่ได้ · Fullscreen unavailable</span>}
     </main>
     {invitationOrigin && <CountdownInvitationDialog
