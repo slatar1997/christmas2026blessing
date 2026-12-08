@@ -65,7 +65,7 @@ export function createTextSoundEvents(cue: FireworkTextCue, start: number, seed:
   const finale = cue.text === FINALE_TEXT;
   const duration = cue.durationMs ?? TEXT_FIREWORK_MS;
   // The center of the text formation bursts first; its outer lanes follow.
-  const ascent = still ? 0 : duration * textFireworkBurstProgress(0, .5);
+  const ascent = still || cue.formedOnStart ? 0 : duration * textFireworkBurstProgress(0, .5);
   const add = forShell(cue.seed ?? seed, .5, events);
   if (ascent > 0) {
     add("launch", launch, .26, 8000, ascent / 1000, true);

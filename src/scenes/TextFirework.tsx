@@ -1,84 +1,110 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { BufferAttribute, Color, DynamicDrawUsage, Vector4, type BufferGeometry, type ShaderMaterial } from "three";
-import { FINALE_TEXT, TEXT_FIREWORK_MS, textFireworkBurstProgress, type FireworkTextCue } from "./fireworkTextCues";
+import { FINALE_TEXT, TEXT_FIREWORK_MS, textFireworkAge, textFireworkBurstProgress, type FireworkTextCue } from "./fireworkTextCues";
 
-import { BASE_FONT_SIZE, MASK_LINE_WIDTH, layoutFireworkText } from "./fireworkTextLayout";
+import { fireworkTypography, layoutFireworkText, loadFireworkFonts } from "./fireworkTextLayout";
 
-import { fireworkForeground, fireworkProjection, positionFireworkForeground, type FireworkSceneSpace } from "./fireworkSceneSpace";
+import { FIREWORK_OVERSCAN, fireworkForeground, fireworkProjection, positionFireworkForeground, type FireworkSceneSpace } from "./fireworkSceneSpace";
 
-const COUNT = 2200;
+const COUNT = 3200;
 const TAILS = Math.ceil(COUNT / 3);
 const noise = (seed: number) => {
   const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
   return value - Math.floor(value);
 };
 
-function textMask(text: string, seed = 0) {
+function textFrame(visibleWidth: number, visibleHeight: number, space: FireworkSceneSpace | undefined, overScene: boolean | undefined) {
+  if (space) {
+    const left = Math.max(0, space.frame.x);
+    const right = Math.min(visibleWidth, space.frame.x + space.frame.width);
+    const top = Math.max(0, space.frame.y);
+    const bottom = Math.min(visibleHeight, space.frame.y + space.textSky);
+    if (right > left && bottom > top) return {
+      width: Math.min(space.frame.width * .82, (right - left) * .92),
+      height: (bottom - top) * .76,
+      x: (left + right) / 2,
+      y: top + (bottom - top) * .55,
+    };
+  }
+  return {
+    width: visibleWidth * .82, height: visibleHeight * .42,
+    x: visibleWidth / 2, y: visibleHeight * (overScene ? .33 : .46),
+  };
+}
+
+function textMask(text: string, seed: number, lineRatio: number) {
   const canvas = document.createElement("canvas");
-  canvas.width = 760;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
-  text = text.replace(/\r\n?/gu, "\n").split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 3).join("\n");
-  const family = '"Noto Sans Thai", Arial, sans-serif';
-  ctx.font = `800 ${BASE_FONT_SIZE}px ${family}`;
-  const greeting = text === FINALE_TEXT || /^Happy New Year 2027$/iu.test(text);
-  const layout = greeting ? layoutFireworkText("HAPPY NEW\nYEAR 2027", ctx) : layoutFireworkText(text, ctx);
-  const lines = layout.lines;
-  const fontSize = BASE_FONT_SIZE * Math.min(1, MASK_LINE_WIDTH / Math.max(1, layout.width));
-  const font = `800 ${fontSize}px ${family}`;
-  ctx.font = font;
-  ctx.textBaseline = "alphabetic";
-  const spacing = fontSize * (greeting ? 1.04 : 1.27);
-  // Size the sampling raster from the actual ink, including Thai marks.
-  // This raster only supplies destinations and never masks a visible particle.
-  const rows = lines.map((line, index) => {
-    const ink = ctx.measureText(line);
-    const baseline = index * spacing;
-    return { line, baseline, top: baseline - ink.actualBoundingBoxAscent, bottom: baseline + ink.actualBoundingBoxDescent };
-  });
-  const top = Math.min(...rows.map(row => row.top));
-  const bottom = Math.max(...rows.map(row => row.bottom));
+  const greeting = /^Happy New Year 2027$/iu.test(text);
+  const { inkHeight, measure } = fireworkTypography(text, ctx);
+  const lines = greeting ? FINALE_TEXT.replace("NEW ", "NEW\n").split("\n")
+    : layoutFireworkText(text, line => measure(line).width, inkHeight * lineRatio);
+  const rows = lines.map(measure);
+  const width = Math.max(...rows.map(row => row.width));
+  const spacing = inkHeight * .22;
+  const height = rows.reduce((sum, row) => sum + row.height, 0) + spacing * (rows.length - 1);
+  if (!width || !height) return;
   const padding = 12;
-  canvas.height = Math.max(1, Math.ceil(bottom - top + padding * 2));
-  ctx.font = font;
-  ctx.textAlign = "center";
+  const rasterScale = Math.min(1, 1120 / (width + padding * 2));
+  canvas.width = Math.ceil((width + padding * 2) * rasterScale);
+  canvas.height = Math.ceil((height + padding * 2) * rasterScale);
+  ctx.scale(rasterScale, rasterScale);
+  ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#fff";
-  for (const row of rows) ctx.fillText(row.line, canvas.width / 2, row.baseline - top + padding);
+  let rowTop = padding;
+  for (const row of rows) {
+    const x = padding + (width - row.width) / 2 - row.left;
+    for (const run of row.runs) {
+      ctx.font = run.font;
+      ctx.fillText(run.text, x + run.x, rowTop - row.top + run.baseline);
+    }
+    rowTop += row.height + spacing;
+  }
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const points: [number, number][] = [];
   let minX = canvas.width, maxX = 0, minY = canvas.height, maxY = 0;
-  for (let y = 0; y < canvas.height; y += 3) for (let x = 0; x < canvas.width; x += 3) {
+  for (let y = 0; y < canvas.height; y += 2) for (let x = 0; x < canvas.width; x += 2) {
     if (pixels[(y * canvas.width + x) * 4 + 3] < 105) continue;
     points.push([x, y]);
     minX = Math.min(x, minX); maxX = Math.max(x, maxX);
     minY = Math.min(y, minY); maxY = Math.max(y, maxY);
   }
   if (!points.length) return;
-  const width = Math.max(maxX - minX, 130);
+  const inkWidth = Math.max(maxX - minX, 1);
   const centerX = (maxX + minX) / 2;
   const centerY = (maxY + minY) / 2;
-  const stride = Math.max(1, points.length / COUNT);
+  // Sample by ink area while reserving enough points for narrow strokes and marks.
+  const budget = Math.min(points.length, COUNT, Math.max(640, Math.ceil(points.length * .76)));
+  const stride = points.length / budget;
   return {
-    points: points.filter((_, index) => Math.floor(index / stride) > Math.floor((index - 1) / stride))
-      .slice(0, COUNT).map(([x, y], i) => {
-        const px = (x - centerX) / width;
-        const lane = Math.round(px * 9) / 9;
-        const direction = noise(i + 43 + seed) * Math.PI * 2;
-        return { x: px, y: (centerY - y) / width, lane, vx: Math.cos(direction), vy: Math.sin(direction),
-          burstTime: textFireworkBurstProgress(lane, noise(i + 19 + seed)) };
-      }),
-    ratio: (maxY - minY) / width,
+    points: Array.from({ length: budget }, (_, i) => {
+      const [x, y] = points[Math.floor((i + noise(i + 207 + seed)) * stride)];
+      const px = (x - centerX) / inkWidth;
+      const lane = Math.round(px * 9) / 9;
+      const direction = noise(i + 43 + seed) * Math.PI * 2;
+      return { x: px, y: (centerY - y) / inkWidth, lane, vx: Math.cos(direction), vy: Math.sin(direction),
+        burstTime: textFireworkBurstProgress(lane, noise(i + 19 + seed)) };
+    }),
+    ratio: (maxY - minY) / inkWidth,
   };
 }
 
 export function TextFirework({ cues, overScene, readClock = Date.now, space, still }: { cues: FireworkTextCue[]; overScene?: boolean; readClock?: () => number; space?: FireworkSceneSpace; still?: boolean }) {
   const geometry = useRef<BufferGeometry>(null);
   const material = useRef<ShaderMaterial>(null);
-  const masks = useRef(new Map<FireworkTextCue, ReturnType<typeof textMask>>());
+  const masks = useRef(new Map<string, ReturnType<typeof textMask>>());
+  const size = useThree(state => state.size);
+  const frame = textFrame(Math.max(1, size.width - 2 * FIREWORK_OVERSCAN),
+    Math.max(1, size.height - 2 * FIREWORK_OVERSCAN), space, overScene);
+  // Fit roughly two full-height lines before reducing the glyph scale. Quantize
+  // this input so small viewport changes don't rebuild the particle masks.
+  const lineRatio = Math.max(4.5, Math.min(9.5, Math.round(frame.width / frame.height * 4.6) / 2));
+  const entries = useMemo(() => cues.map(cue => ({ cue, key: JSON.stringify([cue.text, cue.seed, lineRatio]) })), [cues, lineRatio]);
   const buffers = useMemo(() => ({
     position: new BufferAttribute(new Float32Array((COUNT + TAILS) * 3), 3).setUsage(DynamicDrawUsage),
     alpha: new BufferAttribute(new Float32Array(COUNT + TAILS), 1).setUsage(DynamicDrawUsage),
@@ -88,19 +114,23 @@ export function TextFirework({ cues, overScene, readClock = Date.now, space, sti
 
   useEffect(() => {
     let cancelled = false;
-    void document.fonts.load('800 120px "Noto Sans Thai"', cues.map(cue => cue.text).join(" "))
-      .catch(() => []).then(() => {
-        if (!cancelled) masks.current = new Map(cues.map(cue => [cue, textMask(cue.text, cue.seed)]));
-      });
+    void loadFireworkFonts(cues.map(cue => cue.text).join(" ")).then(() => {
+      if (cancelled) return;
+      const previous = masks.current;
+      masks.current = new Map(entries.map(({ cue, key }) =>
+        [key, previous.get(key) ?? textMask(cue.text, cue.seed ?? 0, lineRatio)]));
+    }).catch(() => {});
     return () => { cancelled = true; };
-  }, [cues]);
+  }, [cues, entries, lineRatio]);
 
   useFrame(({ viewport, size, gl }) => {
     const mesh = geometry.current;
     if (!mesh || !size.width || !size.height) return;
     const now = readClock();
-    const cue = cues.find(({ startedAt, durationMs = TEXT_FIREWORK_MS }) => now >= startedAt && now < startedAt + durationMs);
-    const mask = cue && masks.current.get(cue);
+    const entry = entries.find(({ cue: { startedAt, durationMs = TEXT_FIREWORK_MS } }) =>
+      now >= startedAt && now < startedAt + durationMs);
+    const cue = entry?.cue;
+    const mask = entry && masks.current.get(entry.key);
     if (!cue || !mask) {
       mesh.setDrawRange(0, 0);
       return;
@@ -111,26 +141,11 @@ export function TextFirework({ cues, overScene, readClock = Date.now, space, sti
       if (last?.cue === cue && last.width === size.width && last.height === size.height && last.space === space && last.dpr === dpr) return;
       lastStill.current = { cue, width: size.width, height: size.height, space, dpr };
     }
-    const age = still ? .58 : (now - cue.startedAt) / (cue.durationMs ?? TEXT_FIREWORK_MS);
+    const age = still ? .58 : textFireworkAge(cue, now);
     const projection = fireworkProjection(viewport, size);
-    const { visibleWidth, visibleHeight, scale } = projection;
-    let widthLimit = visibleWidth * .82;
-    let heightLimit = visibleHeight * .42;
-    let centerX = 0;
-    let centerY = visibleHeight * scale * (overScene ? .17 : .04);
-    if (space) {
-      const left = Math.max(0, space.frame.x);
-      const right = Math.min(visibleWidth, space.frame.x + space.frame.width);
-      const top = Math.max(0, space.frame.y);
-      const bottom = Math.min(visibleHeight, space.frame.y + space.textSky);
-      if (right > left && bottom > top) {
-        widthLimit = Math.min(space.frame.width * .63, (right - left) * .9);
-        heightLimit = (bottom - top) * .76;
-        centerX = projection.x((left + right) / 2);
-        centerY = projection.y(top + (bottom - top) * .55);
-      }
-    }
-    const width = scale * Math.min(widthLimit, heightLimit / Math.max(mask.ratio, .12));
+    const centerX = projection.x(frame.x);
+    const centerY = projection.y(frame.y);
+    const width = projection.scale * Math.min(frame.width, frame.height / Math.max(mask.ratio, .12));
     const position = mesh.getAttribute("position");
     const alpha = mesh.getAttribute("alpha");
     uniforms.tint.value.set(cue.color);
