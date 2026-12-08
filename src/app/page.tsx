@@ -8,10 +8,11 @@ import { HeaderMusicSlot } from "@/components/ui/HomeMusicPlayer";
 import { LandingBackground } from "@/features/landing/LandingBackground";
 import { LandingSnow } from "@/components/ui/LandingSnow";
 import { getServerClockSnapshot } from "@/lib/server/time";
+import { FESTIVAL_SCENE_COUNT } from "@/config/locations";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = publicPage("/", "คริสต์มาสและปีใหม่ · Christmas & Happy New Year 2027", "ประดับต้นคริสต์มาสและฉลองปีใหม่ใน 96 ฉาก · Decorate Christmas trees and count down to New Year 2027.");
+export const metadata = publicPage("/", "คริสต์มาสและปีใหม่ · Christmas & Happy New Year 2027", `ประดับต้นคริสต์มาสและฉลองปีใหม่ใน ${FESTIVAL_SCENE_COUNT} ฉาก · Decorate Christmas trees and count down to New Year 2027.`);
 
 export default function HomePage() {
   return (

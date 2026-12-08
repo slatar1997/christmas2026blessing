@@ -20,7 +20,12 @@ export interface FestivalLocation {
     protectedTreeBounds?: NonNullable<FestivalLocation["treeBounds"]>;
   };
   extendedScene?: FestivalLocation["decorateLandscape"];
-  portraitFraming?: { aspect: number; treeBounds: NonNullable<FestivalLocation["treeBounds"]>; protectedTreeBounds?: NonNullable<FestivalLocation["treeBounds"]> };
+  portraitFraming?: {
+    aspect: number;
+    treeBounds: NonNullable<FestivalLocation["treeBounds"]>;
+    protectedTreeBounds?: NonNullable<FestivalLocation["treeBounds"]>;
+    anchors?: FestivalLocation["ornamentAnchorPoints"];
+  };
   previewImage: string | null;
   /** Crop-safe tree bounds in percentages of the square scene image. */
   treeBounds?: [left: number, top: number, width: number, height: number];
@@ -2149,8 +2154,152 @@ export const LOCATIONS: FestivalLocation[] = [
       ]
     },
     "previewImage": "/assets/scenes/canada-preview.webp"
+  },
+  {
+    "id": "bangkok-wat-arun",
+    "scope": "thai",
+    "nameTh": "กรุงเทพฯ · วัดอรุณ",
+    "nameEn": "Bangkok · Wat Arun",
+    "lng": 100.4889,
+    "lat": 13.7437,
+    "landmark": "วัดอรุณราชวราราม · แม่น้ำเจ้าพระยา",
+    "searchAliases": ["วัดแจ้ง", "พระปรางค์วัดอรุณ", "เจ้าพระยา", "Wat Arun Ratchawararam", "Temple of Dawn", "Chao Phraya River", "Bangkok riverside"],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/bangkok-decorate-wide.webp",
+    decorateLandscape: {
+      image: "/assets/scenes/bangkok-decorate-wide.webp",
+      aspect: 1.776833156217,
+      treeBounds: [51, 13, 30, 75],
+      protectedTreeBounds: [48.5, 9, 35, 81],
+      anchors: [[0.464, 0.22], [0.6464, 0.34], [0.3696, 0.4], [0.5537, 0.49], [0.7512, 0.56], [0.2798, 0.64], [0.5098, 0.76], [0.8302, 0.84], [0.53, 0.11], [0.523, 0.34], [0.4002, 0.52], [0.6742, 0.47]],
+    },
+    extendedScene: {
+      image: "/assets/scenes/bangkok-wat-arun-panorama.webp",
+      aspect: 2.306206896552,
+      treeBounds: [60.2, 26.653, 20.5, 62.95],
+      protectedTreeBounds: [57.5, 20.683, 25.5, 72.814],
+      anchors: [[0.464, 0.22], [0.6464, 0.34], [0.3696, 0.4], [0.5537, 0.49], [0.7512, 0.56], [0.2798, 0.64], [0.5098, 0.76], [0.8302, 0.84], [0.53, 0.11], [0.523, 0.34], [0.4002, 0.52], [0.6742, 0.47]],
+    },
+    "previewImage": "/assets/scenes/bangkok-wat-arun-preview.webp",
+    "portraitImage": "/assets/scenes/bangkok-portrait-2k.webp",
+    portraitFraming: {
+      aspect: 0.666666666667,
+      treeBounds: [38, 25, 46, 50],
+      protectedTreeBounds: [35.5, 18.3, 51, 60.7],
+      anchors: [[0.454, 0.22], [0.6364, 0.34], [0.3596, 0.4], [0.5437, 0.49], [0.7412, 0.56], [0.2698, 0.64], [0.4998, 0.76], [0.8202, 0.84], [0.52, 0.11], [0.513, 0.34], [0.3902, 0.52], [0.6642, 0.47]],
+    },
+  },
+  {
+    "id": "bangkok-centralworld",
+    "scope": "thai",
+    "nameTh": "กรุงเทพฯ · เซ็นทรัลเวิลด์",
+    "nameEn": "Bangkok · CentralWorld",
+    "lng": 100.5392,
+    "lat": 13.7465,
+    "landmark": "ลานเซ็นทรัลเวิลด์ · ราชประสงค์",
+    "searchAliases": ["เซ็นทรัลเวิลด์", "เซ็นทรัลเวิล์ด", "ราชประสงค์", "ต้นคริสต์มาสเซ็นทรัลเวิลด์", "Central World", "CentralWorld Christmas", "Ratchaprasong"],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/bangkok-centralworld-landscape.webp",
+    decorateLandscape: {
+      image: "/assets/scenes/bangkok-centralworld-landscape.webp",
+      aspect: 1.776833156217,
+      treeBounds: [48, 40, 20, 46],
+      protectedTreeBounds: [45.5, 33.3, 25, 56.7],
+      anchors: [[0.414, 0.22], [0.5964, 0.34], [0.3196, 0.4], [0.5037, 0.49], [0.7012, 0.56], [0.2298, 0.64], [0.4598, 0.76], [0.7802, 0.84], [0.48, 0.11], [0.473, 0.34], [0.3502, 0.52], [0.6242, 0.47]],
+    },
+    "previewImage": "/assets/scenes/bangkok-centralworld-preview.webp",
+    "portraitImage": "/assets/scenes/bangkok-centralworld-portrait.webp",
+    portraitFraming: {
+      aspect: 0.562799043062,
+      treeBounds: [44, 45, 38, 28],
+      protectedTreeBounds: [41.5, 38.3, 43, 38.7],
+      anchors: [[0.424, 0.22], [0.6064, 0.34], [0.3296, 0.4], [0.5137, 0.49], [0.7112, 0.56], [0.2398, 0.64], [0.4698, 0.76], [0.7902, 0.84], [0.49, 0.11], [0.483, 0.34], [0.3602, 0.52], [0.6342, 0.47]],
+    },
+  },
+  {
+    "id": "loei-phu-ruea",
+    "scope": "thai",
+    "nameTh": "เลย · ลานคริสต์มาสภูเรือ",
+    "nameEn": "Loei · Phu Ruea Christmas Field",
+    "lng": 101.3642,
+    "lat": 17.4579,
+    "landmark": "ลานต้นคริสต์มาส · ภูเรือ",
+    "searchAliases": ["ภูเรือ", "ลานต้นคริสต์มาสภูเรือ", "ทุ่งคริสต์มาสภูเรือ", "สวนต้นคริสต์มาส", "คริสต์มาสเมืองเลย", "Phu Ruea", "Phu Rua", "poinsettia", "Loei Christmas Tree Field"],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/loei-phu-ruea-landscape.webp",
+    decorateLandscape: {
+      image: "/assets/scenes/loei-phu-ruea-landscape.webp",
+      aspect: 1.776833156217,
+      treeBounds: [46.5, 37.5, 22.5, 43],
+      protectedTreeBounds: [44.0, 30.8, 27.5, 53.7],
+      anchors: [[0.444, 0.22], [0.6264, 0.34], [0.3496, 0.4], [0.5337, 0.49], [0.7312, 0.56], [0.2598, 0.64], [0.4898, 0.76], [0.8102, 0.84], [0.51, 0.11], [0.503, 0.34], [0.3802, 0.52], [0.6542, 0.47]],
+    },
+    "previewImage": "/assets/scenes/loei-phu-ruea-preview.webp",
+    "portraitImage": "/assets/scenes/loei-phu-ruea-portrait.webp",
+    portraitFraming: {
+      aspect: 0.562200956938,
+      treeBounds: [42, 45, 42, 29],
+      protectedTreeBounds: [39.5, 38.3, 47, 39.7],
+      anchors: [[0.424, 0.22], [0.6064, 0.34], [0.3296, 0.4], [0.5137, 0.49], [0.7112, 0.56], [0.2398, 0.64], [0.4698, 0.76], [0.7902, 0.84], [0.49, 0.11], [0.483, 0.34], [0.3602, 0.52], [0.6342, 0.47]],
+    },
+  },
+  {
+    "id": "pathum-thani-future-park",
+    "scope": "thai",
+    "nameTh": "ปทุมธานี · ฟิวเจอร์พาร์ค รังสิต",
+    "nameEn": "Pathum Thani · Future Park Rangsit",
+    "lng": 100.6185,
+    "lat": 13.9891,
+    "landmark": "ฟิวเจอร์พาร์คและสเปลล์ · รังสิต",
+    "searchAliases": ["ฟิวเจอร์พาร์ครังสิต", "ฟิวเจอร์พาร์ค", "ฟิวเจอร์รังสิต", "สเปลล์", "รังสิต", "Future Park", "Future Park Rangsit & Zpell", "Zpell", "Rangsit"],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/pathum-thani-future-park-landscape.webp",
+    decorateLandscape: {
+      image: "/assets/scenes/pathum-thani-future-park-landscape.webp",
+      aspect: 1.776833156217,
+      treeBounds: [48, 40, 21, 45.5],
+      protectedTreeBounds: [45.5, 33.3, 26, 56.2],
+      anchors: [[0.444, 0.22], [0.6264, 0.34], [0.3496, 0.4], [0.5337, 0.49], [0.7312, 0.56], [0.2598, 0.64], [0.4898, 0.76], [0.8102, 0.84], [0.51, 0.11], [0.503, 0.34], [0.3802, 0.52], [0.6542, 0.47]],
+    },
+    "previewImage": "/assets/scenes/pathum-thani-future-park-preview.webp",
+    "portraitImage": "/assets/scenes/pathum-thani-future-park-portrait.webp",
+    portraitFraming: {
+      aspect: 0.562799043062,
+      treeBounds: [46.5, 42, 42, 29],
+      protectedTreeBounds: [44.0, 35.3, 47, 39.7],
+      anchors: [[0.414, 0.22], [0.5964, 0.34], [0.3196, 0.4], [0.5037, 0.49], [0.7012, 0.56], [0.2298, 0.64], [0.4598, 0.76], [0.7802, 0.84], [0.48, 0.11], [0.473, 0.34], [0.3502, 0.52], [0.6242, 0.47]],
+    },
+  },
+  {
+    "id": "germany-nuremberg",
+    "scope": "world",
+    "nameTh": "เยอรมนี · ตลาดคริสต์มาสนูเรมเบิร์ก",
+    "nameEn": "Germany · Nürnberger Christkindlesmarkt",
+    "lng": 11.0777,
+    "lat": 49.4543,
+    "landmark": "Nürnberger Christkindlesmarkt · Hauptmarkt",
+    "searchAliases": ["นูเรมเบิร์ก", "เนือร์นแบร์ก", "ตลาดคริสต์มาสเยอรมนี", "คริสต์คินเดิลส์มาร์คท์", "Nuremberg", "Nurnberg", "Nuernberg", "Nuremberg Christmas Market", "Christkindlesmarkt", "Hauptmarkt", "Bavaria"],
+    "hasScene": true,
+    "sceneImage": "/assets/scenes/germany-nuremberg-landscape.webp",
+    decorateLandscape: {
+      image: "/assets/scenes/germany-nuremberg-landscape.webp",
+      aspect: 1.776833156217,
+      treeBounds: [46, 38, 25, 52],
+      protectedTreeBounds: [43.5, 31.3, 30, 62.7],
+      anchors: [[0.444, 0.22], [0.6264, 0.34], [0.3496, 0.4], [0.5337, 0.49], [0.7312, 0.56], [0.2598, 0.64], [0.4898, 0.76], [0.8102, 0.84], [0.51, 0.11], [0.503, 0.34], [0.3802, 0.52], [0.6542, 0.47]],
+    },
+    "previewImage": "/assets/scenes/germany-nuremberg-preview.webp",
+    "portraitImage": "/assets/scenes/germany-nuremberg-portrait.webp",
+    portraitFraming: {
+      aspect: 0.562799043062,
+      treeBounds: [41.5, 46.5, 41, 28],
+      protectedTreeBounds: [39.0, 39.8, 46, 38.7],
+      anchors: [[0.434, 0.22], [0.6164, 0.34], [0.3396, 0.4], [0.5237, 0.49], [0.7212, 0.56], [0.2498, 0.64], [0.4798, 0.76], [0.8002, 0.84], [0.5, 0.11], [0.493, 0.34], [0.3702, 0.52], [0.6442, 0.47]],
+    },
   }
 ];
+
+export const FESTIVAL_SCENE_COUNT = LOCATIONS.filter(location => location.hasScene).length;
 
 export const LOCATION_BY_ID: Record<string, FestivalLocation> = Object.fromEntries(
   LOCATIONS.map((loc) => [loc.id, loc])
