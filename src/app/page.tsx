@@ -1,4 +1,4 @@
-import { publicPage } from "@/lib/siteMetadata";
+import { festivalDescription, publicPage } from "@/lib/siteMetadata";
 import Link from "next/link";
 import { Suspense } from "react";
 import { FestivalCounters, FestivalCountersWithData } from "@/components/ui/FestivalCounters";
@@ -11,7 +11,11 @@ import { getServerClockSnapshot } from "@/lib/server/time";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = publicPage("/", "คริสต์มาสและปีใหม่ · Christmas & Happy New Year 2027", "ประดับต้นคริสต์มาสและฉลองปีใหม่ใน 96 ฉาก · Decorate Christmas trees and count down to New Year 2027.");
+export const metadata = publicPage(
+  "/",
+  "คริสต์มาสและปีใหม่ · Christmas & Happy New Year 2027",
+  festivalDescription,
+);
 
 export default function HomePage() {
   return (

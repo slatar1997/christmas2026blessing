@@ -3,14 +3,13 @@ import "./globals.css";
 import { getServerClockSnapshot } from "@/lib/server/time";
 import { connection } from "next/server";
 import { FestivalRetention } from "@/components/ui/FestivalRetention";
-import { festivalName, siteUrl } from "@/lib/siteMetadata";
+import { festivalDescription, festivalName, siteUrl } from "@/lib/siteMetadata";
 import { FestivalMusic } from "@/components/ui/HomeMusicPlayer";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
   title: festivalName,
-  description:
-    "เว็บเทศกาลคริสต์มาสและปีใหม่ 2027 — เลือกสถานที่ ประดับต้นคริสต์มาส ส่งกล่องของขวัญ และเคาท์ดาวน์พร้อมกันทั่วไทยและทั่วโลก",
+  description: festivalDescription,
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
   },
@@ -19,8 +18,7 @@ export const metadata: Metadata = {
     locale: "th_TH",
     siteName: festivalName,
     title: festivalName,
-    description:
-      `เว็บเทศกาลคริสต์มาสและปีใหม่ 2027 — เลือกสถานที่ ทั่วไทยและต่างประเทศ ประดับต้นคริสต์มาส ส่งกล่องของขวัญ และเคาท์ดาวน์พร้อมกัน`,
+    description: festivalDescription,
     images: [
       {
         url: "/assets/ui/christmas-santa-share.jpg",
@@ -34,8 +32,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: festivalName,
-    description:
-      `เลือกสถานที่ ทั่วไทยและต่างประเทศ ประดับต้นคริสต์มาส ส่งกล่องของขวัญ และเคาท์ดาวน์ปีใหม่ 2027 พร้อมกัน`,
+    description: festivalDescription,
     images: ["/assets/ui/christmas-santa-share.jpg"],
   },
 };
