@@ -117,7 +117,7 @@ export function TextFirework({ cues, overScene, readClock = Date.now, space, sti
     let widthLimit = visibleWidth * .82;
     let heightLimit = visibleHeight * .42;
     let centerX = 0;
-    let centerY = visibleHeight * scale * (overScene ? .22 : .04);
+    let centerY = visibleHeight * scale * (overScene ? .17 : .04);
     if (space) {
       const left = Math.max(0, space.frame.x);
       const right = Math.min(visibleWidth, space.frame.x + space.frame.width);
@@ -127,7 +127,7 @@ export function TextFirework({ cues, overScene, readClock = Date.now, space, sti
         widthLimit = Math.min(space.frame.width * .63, (right - left) * .9);
         heightLimit = (bottom - top) * .76;
         centerX = projection.x((left + right) / 2);
-        centerY = projection.y(top + (bottom - top) * .46);
+        centerY = projection.y(top + (bottom - top) * .55);
       }
     }
     const width = scale * Math.min(widthLimit, heightLimit / Math.max(mask.ratio, .12));
