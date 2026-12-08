@@ -11,7 +11,7 @@ export type RepeatMode = "off" | "all" | "one";
 
 export const MUSIC_DEFAULTS = {
   track: 0, volume: 35, muted: false, shuffle: false,
-  repeat: "all" as RepeatMode, position: 0, effectsVolume: 60,
+  autoplay: true, repeat: "one" as RepeatMode, position: 0, effectsVolume: 60,
 };
 
 export type MusicPreferences = typeof MUSIC_DEFAULTS;
@@ -26,7 +26,9 @@ export function readMusicPreferences(): MusicPreferences {
       muted: saved?.muted === true,
       effectsVolume: Number.isFinite(saved?.effectsVolume) ? Math.max(0, Math.min(100, saved.effectsVolume)) : MUSIC_DEFAULTS.effectsVolume,
       shuffle: saved?.shuffle === true,
-      repeat: saved?.repeat === "off" || saved?.repeat === "one" ? saved.repeat : "all",
+      autoplay: saved?.autoplay !== false,
+      repeat: saved?.repeat === "off" || saved?.repeat === "all" || saved?.repeat === "one"
+        ? saved.repeat : MUSIC_DEFAULTS.repeat,
       position: Number.isFinite(saved?.position) ? Math.max(0, Math.min(MUSIC_TRACKS[track].duration, saved.position)) : 0,
     };
   } catch {
