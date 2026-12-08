@@ -4,6 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { AdditiveBlending, type CanvasTexture, DoubleSide, Matrix4, PerspectiveCamera, Shape, SRGBColorSpace, type Group, type InstancedMesh } from "three";
 import type { GraphicsQuality } from "@/features/graphics/GraphicsQuality";
+import { festivalTitleFont, loadFestivalTitleFonts } from "@/lib/client/festivalCanvasFont";
 import { ActivityCanvas } from "@/features/graphics/ActivityCanvas";
 import { SnowParticles } from "./SnowParticles";
 import { createEvergreenGeometry } from "./evergreenGeometry";
@@ -233,7 +234,7 @@ function EngravedPlate({ text }: { text: string }) {
     let active = true;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const draw = () => {
+    const draw = (engraving: string) => {
       if (!active) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const gold = ctx.createLinearGradient(0, 0, 0, 156);
@@ -244,23 +245,25 @@ function EngravedPlate({ text }: { text: string }) {
       for (const x of [35, 733]) {
         ctx.fillStyle = "#6d4a30"; ctx.beginPath(); ctx.arc(x, 78, 5, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = "#3b271b";
-      ctx.font = '600 52px "Noto Sans Thai", sans-serif';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      if (ctx.measureText(text).width <= 656) ctx.fillText(text, 384, 82);
-      else {
-        const glyphs = Array.from(new Intl.Segmenter("th", { granularity: "grapheme" }).segment(text), item => item.segment);
-        const middle = Math.ceil(glyphs.length / 2);
-        ctx.font = '600 43px "Noto Sans Thai", sans-serif';
-        ctx.fillText(glyphs.slice(0, middle).join("").trim(), 384, 59, 656);
-        ctx.fillText(glyphs.slice(middle).join("").trim(), 384, 104, 656);
+      if (engraving) {
+        ctx.fillStyle = "#3b271b";
+        ctx.font = festivalTitleFont(52);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        if (ctx.measureText(engraving).width <= 656) ctx.fillText(engraving, 384, 82);
+        else {
+          const glyphs = Array.from(new Intl.Segmenter("th", { granularity: "grapheme" }).segment(engraving), item => item.segment);
+          const middle = Math.ceil(glyphs.length / 2);
+          ctx.font = festivalTitleFont(43);
+          ctx.fillText(glyphs.slice(0, middle).join("").trim(), 384, 59, 656);
+          ctx.fillText(glyphs.slice(middle).join("").trim(), 384, 104, 656);
+        }
       }
       if (texture.current) texture.current.needsUpdate = true;
       invalidate();
     };
-    draw();
-    void document.fonts.load('600 52px "Noto Sans Thai"', text).then(draw).catch(() => {});
+    draw("");
+    void loadFestivalTitleFonts().then(() => draw(text)).catch(() => {});
     return () => { active = false; };
   }, [canvas, invalidate, text]);
   return <mesh position={[0, -.9, 0]}>

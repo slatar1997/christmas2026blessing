@@ -135,7 +135,7 @@
 .panelHeader h2 { font-weight: 700; font-size: 1.25rem; color: #f6d9a0; }
 .editor { display: grid; min-width: 0; gap: 1rem; }
 .editor fieldset { min-width: 0; }
-.editor legend { font-weight: 650; color: #f7e4c2; }
+.editor legend { font-weight: 700; color: #f7e4c2; }
 .editor legend span { color: var(--muted); font-weight: 400; }
 .catalog { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; }
 .option, .secondary {

@@ -69,7 +69,7 @@ export function GiftCountdown({ token, openDay, nowMs }: { token: string; openDa
         const value = Math.floor(seconds / unit) % cycle;
         return <div key={unit} className="rounded-lg border border-[var(--border)] bg-[var(--panel)] py-2">
           <dt className="text-[.65rem] text-[var(--muted)]">{label}</dt>
-          <dd className="text-xl font-semibold tabular-nums text-[var(--action)]">{String(value).padStart(2,"0")}</dd>
+          <dd className="text-xl font-countdown tabular-nums text-[var(--action)]">{String(value).padStart(2,"0")}</dd>
         </div>;
       })}
     </dl>

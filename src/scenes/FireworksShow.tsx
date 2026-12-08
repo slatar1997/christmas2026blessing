@@ -275,7 +275,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
         {remaining > 0 ? <dl data-countdown={remaining} className="mt-3 grid grid-cols-4 gap-1.5 text-center sm:gap-2">
           {units.map(([value, label]) => <div key={label} className="flex flex-col-reverse gap-1 rounded-lg bg-[var(--raised)] p-1.5 sm:p-2">
             <dt className="text-[.65rem] text-[var(--muted)]">{label}</dt>
-            <dd className="text-2xl font-semibold tabular-nums text-[var(--action)] sm:text-3xl">{String(value).padStart(2, "0")}</dd>
+            <dd className="text-2xl font-countdown tabular-nums text-[var(--action)] sm:text-3xl">{String(value).padStart(2, "0")}</dd>
           </div>)}
         </dl> : <p role="status" className="mt-2 text-sm text-[var(--action)]">
           {live ? "โชว์สดกำลังเล่น · Live celebration" : ended ? "โชว์สดจบแล้ว · Live show ended" : "กำลังยืนยันเวลา · Confirming time"}
