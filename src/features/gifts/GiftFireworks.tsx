@@ -14,7 +14,7 @@ export function GiftFireworks({ onClose }: { onClose: () => void }) {
   const reduced = useReducedMotion();
   const [startedAt] = useState(() => Date.now());
   const cues = useMemo(() => [{ text: greeting, startedAt, color: "#ffc775" }], [startedAt]);
-  useFireworksAudio(startedAt, reduced ? 1100 : TEXT_FIREWORK_MS);
+  useFireworksAudio(cues[0], reduced ? 1100 : TEXT_FIREWORK_MS, reduced);
 
   useEffect(() => {
     const timer = window.setTimeout(onClose, reduced ? 1100 : TEXT_FIREWORK_MS);

@@ -11,7 +11,8 @@ import { CountdownInvitationDialog, CountdownRoomStatus } from "./CountdownInvit
 import { countdownLocationsHref } from "./countdownNavigation";
 import { useFireworkAudioPreferences } from "@/lib/client/fireworkAudioPreferences";
 import { beginFireworkShow } from "./fireworkAudio";
-import { createSoundEvents, enablePremiumAudio, schedulePremiumAudio, setPremiumVolume } from "./premiumFireworkAudio";
+import { createSoundEvents, createTextSoundEvents } from "./fireworkSoundCues";
+import { enablePremiumAudio, preloadFireworkSounds, schedulePremiumAudio, setPremiumVolume } from "./premiumFireworkAudio";
 import { FINALE_TEXT, FINALE_TEXT_START_MS, FINALE_TEXT_DURATION_MS, MESSAGE_DURATION_MS, MAX_FIREWORK_TEXT, PREVIEW_MESSAGE_OFFSET_MS, readFireworkText } from "./fireworkTextCues";
 import { sceneFireworkSeed } from "./fireworkTiming";
 import { createNewYearCues } from "./newYearCues";
@@ -76,44 +77,55 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
 
   useEffect(() => {
     if (!audible) return;
-    const unlock = () => enablePremiumAudio(volume / 100);
-    document.addEventListener("pointerup", unlock, { once: true });
-    document.addEventListener("keydown", unlock, { once: true });
+    preloadFireworkSounds();
+    document.addEventListener("pointerup", enablePremiumAudio, { once: true });
+    document.addEventListener("keydown", enablePremiumAudio, { once: true });
+    window.addEventListener("online", preloadFireworkSounds);
     return () => {
-      document.removeEventListener("pointerup", unlock);
-      document.removeEventListener("keydown", unlock);
+      document.removeEventListener("pointerup", enablePremiumAudio);
+      document.removeEventListener("keydown", enablePremiumAudio);
+      window.removeEventListener("online", preloadFireworkSounds);
     };
-  }, [audible, volume]);
+  }, [audible]);
 
   useEffect(() => {
     setPremiumVolume(sound ? volume / 100 : 0);
   }, [sound, volume]);
-
-  useEffect(() => {
-    if (audible && startedAt !== null) return schedulePremiumAudio(audioEvents, () => readNewYearClock() - startedAt);
-  }, [audioEvents, audible, startedAt]);
 
   const showing = startedAt !== null;
   useEffect(() => {
     if (showing) return beginFireworkShow();
   }, [showing]);
 
+  const roomText = stageRoomCue?.message;
+  const roomSeed = stageRoomCue?.seed;
+  const roomStart = stageRoomCue?.startedAt;
   const textCues = useMemo(() => {
-    if (stageRoomCue) return [{
-      text: stageRoomCue.message, color: "#ffce92", seed: stageRoomCue.seed,
-      startedAt: stageRoomCue.startedAt + MESSAGE_START_MS, durationMs: MESSAGE_DURATION_MS,
+    if (roomText && roomStart !== undefined) return [{
+      text: roomText, color: "#ffce92", seed: roomSeed,
+      startedAt: roomStart + MESSAGE_START_MS, durationMs: MESSAGE_DURATION_MS,
     }];
-    if (startedAt === null) return [];
+    if (stageStart === null) return [];
     if (!live && previewMessage) return [{
       text: previewMessage, color: "#ffce92",
-      startedAt: startedAt + (messageOnly ? MESSAGE_START_MS : PREVIEW_MESSAGE_OFFSET_MS),
+      startedAt: stageStart + (messageOnly ? MESSAGE_START_MS : PREVIEW_MESSAGE_OFFSET_MS),
       durationMs: MESSAGE_DURATION_MS,
     }];
     return [{
       text: FINALE_TEXT, color: "#ffd990",
-      startedAt: startedAt + FINALE_TEXT_START_MS, durationMs: FINALE_TEXT_DURATION_MS,
+      startedAt: stageStart + FINALE_TEXT_START_MS, durationMs: FINALE_TEXT_DURATION_MS,
     }];
-  }, [startedAt, live, previewMessage, messageOnly, stageRoomCue]);
+  }, [stageStart, live, previewMessage, messageOnly, roomText, roomStart, roomSeed]);
+
+  useEffect(() => {
+    if (!audible || stageStart === null) return;
+    const duration = !live && (roomStart !== undefined || messageOnly) ? MESSAGE_START_MS + MESSAGE_DURATION_MS : FIREWORKS_DURATION_MS;
+    const events = [
+      ...audioEvents.filter(event => event.time < duration),
+      ...textCues.flatMap(cue => createTextSoundEvents(cue, stageStart, seed, reduced)),
+    ].sort((a, b) => a.time - b.time);
+    return schedulePremiumAudio(events, () => readNewYearClock() - stageStart);
+  }, [audioEvents, audible, live, messageOnly, reduced, roomStart, seed, stageStart, textCues]);
 
   useEffect(() => {
     const update = () => setFullscreen(document.fullscreenElement === root.current);
@@ -146,6 +158,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
     if (!started || live) return;
     const text = custom ? readFireworkText(message) : "";
     if (custom && !text) return;
+    if (audible) enablePremiumAudio();
     if (custom && connected) {
       void multiplayer.launch(text);
       return;

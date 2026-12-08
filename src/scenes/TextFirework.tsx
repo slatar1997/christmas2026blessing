@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { BufferAttribute, Color, DynamicDrawUsage, Vector4, type BufferGeometry, type ShaderMaterial } from "three";
-import { FINALE_TEXT, TEXT_FIREWORK_MS, type FireworkTextCue } from "./fireworkTextCues";
+import { FINALE_TEXT, TEXT_FIREWORK_MS, textFireworkBurstProgress, type FireworkTextCue } from "./fireworkTextCues";
 
 import { BASE_FONT_SIZE, MASK_LINE_WIDTH, layoutFireworkText } from "./fireworkTextLayout";
 
@@ -69,7 +69,7 @@ function textMask(text: string, seed = 0) {
         const lane = Math.round(px * 9) / 9;
         const direction = noise(i + 43 + seed) * Math.PI * 2;
         return { x: px, y: (centerY - y) / width, lane, vx: Math.cos(direction), vy: Math.sin(direction),
-          burstTime: .19 + Math.abs(lane) * .13 + noise(i + 19 + seed) * .035 };
+          burstTime: textFireworkBurstProgress(lane, noise(i + 19 + seed)) };
       }),
     ratio: (maxY - minY) / width,
   };

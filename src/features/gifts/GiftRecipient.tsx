@@ -1,6 +1,6 @@
 "use client";
 
-import { wakeFireworkAudio } from "@/scenes/fireworkAudio";
+import { enablePremiumAudio, preloadFireworkSounds } from "@/scenes/premiumFireworkAudio";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Gift, Lock, Sparkles } from "lucide-react";
 import { useReducedMotion } from "@/features/graphics/useReducedMotion";
@@ -29,13 +29,14 @@ export function GiftRecipient({ appearance, openable, openDay, token, nowMs, pho
   const dismissFireworks = useCallback(() => setFireworks(false), []);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => { if (openable) preloadFireworkSounds(); }, [openable]);
   useEffect(() => {
     if (state === "opened" && !fireworks) content.current?.focus({ preventScroll: true });
   }, [state, fireworks]);
 
   function openGift() {
     if (!openable || state === "opening") return;
-    wakeFireworkAudio();
+    enablePremiumAudio();
     setOpenedAt(Date.now());
     setState("opening");
     timer.current = window.setTimeout(() => {
@@ -77,7 +78,7 @@ export function GiftRecipient({ appearance, openable, openDay, token, nowMs, pho
           <button type="button" onClick={openGift} className="mr-2 min-h-11 rounded-xl border border-[var(--border)] px-4 text-sm">
             เล่นการเปิดอีกครั้ง · Replay opening
           </button>
-          <button type="button" onClick={() => { wakeFireworkAudio(); setFireworks(true); }}
+          <button type="button" onClick={() => { enablePremiumAudio(); setFireworks(true); }}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-4 text-sm font-semibold">
             <Sparkles size={17} aria-hidden="true" /> เล่นพลุปีใหม่ซ้ำ · Replay fireworks
           </button>

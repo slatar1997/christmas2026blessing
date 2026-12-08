@@ -11,6 +11,10 @@ export const MAX_FIREWORK_TEXT = 64;
 
 export type FireworkTextCue = { text: string; startedAt: number; durationMs?: number; color: string; seed?: number };
 
+export function textFireworkBurstProgress(lane: number, jitter: number) {
+  return .19 + Math.abs(lane) * .13 + jitter * .035;
+}
+
 export function readFireworkText(value: unknown) {
   return typeof value === "string" ? value.replace(/\r\n?/gu, "\n").normalize("NFC").replace(/[^\p{Script=Thai}\p{Script=Latin}0-9\s.,!?&+\-:]/gu, "").slice(0, MAX_FIREWORK_TEXT).split("\n")
       .map((line) => line.replace(/\s+/gu, " ").trim()).filter(Boolean).slice(0, 3).join("\n") : "";

@@ -2,7 +2,7 @@
 
 import { RetentionNotice } from "@/components/ui/FestivalRetention";
 
-import { wakeFireworkAudio } from "@/scenes/fireworkAudio";
+import { enablePremiumAudio, preloadFireworkSounds } from "@/scenes/premiumFireworkAudio";
 import { Feedback } from "@/components/ui/FestivalControls";
 import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
 import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
@@ -61,6 +61,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
   },[photoDraft]);
   const photoDraftRef = useRef(draftPhotos);
   useEffect(() => { photoDraftRef.current = draftPhotos; },[draftPhotos]);
+  useEffect(() => { preloadFireworkSounds(); }, []);
   const [photoUi,setPhotoUi] = useState([emptyPhoto, emptyPhoto]);
   const [draftId,setDraftId] = useDraftField(draftKey,"draftId","");
   const draftIdRef = useRef("");
@@ -241,7 +242,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
   }
 
   function handleOpenGift() {
-    wakeFireworkAudio();
+    enablePremiumAudio();
     if (isLocked || openedAt !== null) return;
     setOpenedAt(Date.now());
     openingTimer.current = window.setTimeout(() => {
@@ -484,7 +485,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
                 </label>
                 <button
                     type="button"
-                    onClick={() => { wakeFireworkAudio(); setFireworks(true); }}
+                    onClick={() => { enablePremiumAudio(); setFireworks(true); }}
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--action)]/70 bg-[var(--raised)] text-xs font-bold text-[var(--action)]"
                   >
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -576,7 +577,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
                 <SongAttachment source={song?.value} />
                   <button
                     type="button"
-                    onClick={() => { wakeFireworkAudio(); setFireworks(true); }}
+                    onClick={() => { enablePremiumAudio(); setFireworks(true); }}
                     className="mt-1 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-3 text-xs font-bold text-[var(--action)]"
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
