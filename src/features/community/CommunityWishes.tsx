@@ -251,7 +251,7 @@ export function CommunityWishes({ locationId, anchorIndex, readerSignal, initial
         {selected.sender_name && <p className="mt-1 text-xs text-[var(--action)]">จาก {selected.sender_name}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
           {!onPreview && <Link className={readerButton} href={wishSceneHref(selected)} prefetch={false}>หาบนต้นไม้ · Locate</Link>}
-          <ShareButton url={wishSceneHref(selected)} label="แชร์ · Share" />
+          <ShareButton url={wishSceneHref(selected)} />
           <WishReport wishId={selected.id} />
         </div>
       </article>}

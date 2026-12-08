@@ -105,11 +105,11 @@ export function OrnamentWishPreview({ id, wish, count, anchor }: {
       <span className="size-8 shrink-0"><OrnamentArt value={wish.ornament_type} /></span>
       <div className="min-w-0">
         <p className="text-xs font-bold text-[#ffda9a]" dir="auto">{wish.sender_name || "ไม่ระบุชื่อ · Anonymous"}</p>
-        {!Number.isNaN(date.getTime()) && <time className="text-[.67rem] text-[#ecdcc3]" dateTime={wish.created_at}>{submittedAt.format(date)} น.</time>}
+        {!Number.isNaN(date.getTime()) && <time className="text-xs text-[#ecdcc3]" dateTime={wish.created_at}>{submittedAt.format(date)} น.</time>}
       </div>
     </div>
     <p className="whitespace-pre-wrap text-sm leading-relaxed" dir="auto">{wish.message}</p>
-    <p className="mt-2 border-t border-[#edc57b40] pt-2 text-[.68rem] text-[#f5d598]">{count} คำอวยพรบนกิ่ง · {count} on this branch</p>
-    <p className="text-[.68rem] text-[#ecdcc3]">กดเพื่อเปิดอ่าน · Open wish reader</p>
+    <p className="mt-2 border-t border-[#edc57b40] pt-2 text-xs text-[#f5d598]">{count} คำอวยพรบนกิ่ง · {count} on this branch</p>
+    <p className="text-xs text-[#ecdcc3]">กดเพื่อเปิดอ่าน · Open wish reader</p>
   </div>;
 }

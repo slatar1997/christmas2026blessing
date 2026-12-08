@@ -24,7 +24,7 @@ export function OrnamentPicker({ value, disabled, onChange }: {
           const thumbnail = active ? value : ornamentValue(shape, firstColor);
           return <button key={shape.id} type="button" aria-pressed={active} aria-label={shape.th + " · " + shape.en}
             title={shape.en} onClick={() => { if (!active) onChange(thumbnail); }}
-            className={"festival-button min-w-0 flex-col gap-1 rounded-lg border px-1 py-1.5 text-center text-[0.7rem] leading-tight " +
+            className={"festival-button min-w-0 flex-col gap-1 rounded-lg border px-1 py-1.5 text-center text-xs leading-tight " +
               (active ? "border-[var(--action)] bg-[var(--action)]/15 text-[var(--action)]" : "border-[var(--border)] bg-[var(--raised)]")}>
             <span className="block size-8" aria-hidden="true"><OrnamentArt value={thumbnail} /></span>
             <span className="break-words">{shape.th}</span>

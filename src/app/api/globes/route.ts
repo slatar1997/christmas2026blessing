@@ -1,7 +1,7 @@
 import { restrictFestivalContent } from "@/lib/server/festivalAccess";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { canPlace, GLOBE_BASES, GLOBE_LIMIT, readGlobeLayout, readSnowColor } from "@/features/globes/globeLayout";
+import { GLOBE_FLOOR_RADIUS, maxGlobeScale, GLOBE_BASES, GLOBE_LIMIT, readGlobeLayout, readSnowColor } from "@/features/globes/globeLayout";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 import { bodyError, boundedBody, establishLetterOwner, isForeignWrite, LETTER_PRIVATE, LETTER_TOKEN, letterOwner } from "@/lib/server/letterProtection";
 import { isLetterRequestKey, letterDigest } from "@/lib/server/letterFields";
@@ -63,12 +63,12 @@ export async function POST(req: NextRequest) {
     if (objects.some(item => !item || typeof item !== "object" ||
       typeof item.key !== "string" || !/^[a-z0-9-]{1,48}$/.test(item.key) ||
       ![item.x, item.z, item.yaw, item.scale].every(Number.isFinite) ||
-      Math.hypot(item.x, item.z) > .72000001 || Math.abs(item.yaw) > 180 || item.scale < .55 || item.scale > 1.2)) {
+      Math.hypot(item.x, item.z) > GLOBE_FLOOR_RADIUS + 1e-8 || Math.abs(item.yaw) > 180 || item.scale < 0)) {
       return reply({ error: "ตำแหน่งวัตถุไม่ถูกต้อง · Invalid placement" }, 400);
     }
     const layout = readGlobeLayout(objects);
-    if (layout.length !== objects.length || layout.some(object => !canPlace(object, layout))) {
-      return reply({ error: "ชิ้นงานซ้อนกันหรืออยู่นอกฐาน · Pieces overlap or are outside the base" }, 400);
+    if (layout.length !== objects.length || layout.some(object => object.scale > maxGlobeScale(object) + 1e-8)) {
+      return reply({ error: "ชิ้นงานอยู่นอกลูกแก้ว · Piece outside the globe" }, 400);
     }
     input = { base: baseStyle, appearance: { objects: layout, snowColor: readSnowColor(snowColor) }, engraving: message.trim() || null, visibility };
   }

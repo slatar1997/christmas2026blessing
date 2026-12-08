@@ -8,7 +8,8 @@ import { SiteHeader } from "@/components/ui/SiteHeader";
 import { useReducedMotion } from "@/features/graphics/useReducedMotion";
 import { FIREWORKS_DURATION_MS, FIREWORKS_END_MS, NEW_YEAR_2027_MS } from "@/lib/server/time";
 import { CountdownInvitationDialog, CountdownRoomStatus } from "./CountdownInvitationDialog";
-import { countdownLocationsHref } from "./countdownNavigation";
+import { ShareButton } from "@/components/ui/ShareButton";
+import { countdownHref, countdownLocationsHref } from "./countdownNavigation";
 import { useFireworkAudioPreferences } from "@/lib/client/fireworkAudioPreferences";
 import { useDraftField } from "@/lib/client/workshopDraft";
 import { beginFireworkShow } from "./fireworkAudio";
@@ -279,7 +280,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
         </p>}
         {remaining > 0 ? <dl data-countdown={remaining} className="mt-3 grid grid-cols-4 gap-1.5 text-center sm:gap-2">
           {units.map(([value, label]) => <div key={label} className="flex flex-col-reverse gap-1 rounded-lg bg-[var(--raised)] p-1.5 sm:p-2">
-            <dt className="text-[.65rem] text-[var(--muted)]">{label}</dt>
+            <dt className="text-xs text-[var(--muted)]">{label}</dt>
             <dd className="text-2xl font-countdown tabular-nums text-[var(--action)] sm:text-3xl">{String(value).padStart(2, "0")}</dd>
           </div>)}
         </dl> : <p role="status" className="mt-2 text-sm text-[var(--action)]">
@@ -298,6 +299,8 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
               className="festival-button festival-button-secondary min-h-11 px-3 text-sm">
               ชวนเพื่อนเคานต์ดาวน์ด้วยกัน · Countdown Together
             </button>
+            <ShareButton key={locationId} url={countdownHref(locationId, {})}
+              title="พลุปีใหม่ · New Year Fireworks" label="แชร์โชว์พลุ · Share fireworks" />
           </div>
           <p className="mt-1 text-xs text-[var(--muted)]">เปิดลิงก์เพื่อชมโชว์เดียวกัน ณ สถานที่นี้ตามเวลาไทย · Watch the same synchronized celebration here, on Bangkok time.</p>
           {multiplayer.room && !invitationOrigin &&

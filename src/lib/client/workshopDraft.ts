@@ -70,3 +70,17 @@ export function captureWorkshopDraft(workshop: string) {
     }
   };
 }
+
+// Refresh a creation receipt when the same tab changes the saved item's visibility or deletes it.
+export function updateWorkshopReceipt(workshop: "letter" | "globe" | "gift", token: string, visibility?: string) {
+  const key = namespace + workshop + ".receipt";
+  try {
+    const raw = sessionStorage.getItem(key);
+    const receipt: unknown = raw === null ? null : JSON.parse(raw);
+    if (typeof receipt === "string" && receipt.split(":")[0] === token) {
+      writeField(key, visibility ? token + ":" + visibility : "", "");
+    }
+  } catch {
+    // The owner library remains available when session storage is unavailable.
+  }
+}

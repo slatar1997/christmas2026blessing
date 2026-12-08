@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+}
+
 @font-face {
   font-family: "Noto Sans Thai";
   src: url("/assets/fonts/noto-sans-thai.woff2") format("woff2");
@@ -13,6 +18,7 @@
   src: url("/assets/fonts/mountains-of-christmas-regular.woff2") format("woff2");
   font-weight: 400 600;
   font-display: swap;
+  size-adjust: 115%;
 }
 
 @font-face {
@@ -20,6 +26,7 @@
   src: url("/assets/fonts/mountains-of-christmas-bold.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
+  size-adjust: 115%;
 }
 
 :root {
@@ -343,7 +350,9 @@ body {
   border-radius: var(--space-2);
   background: var(--night);
   color: var(--text);
-  font-size: 12px;
+  font-size: 0.875rem;
+  max-width: min(16rem, 80vw);
+  white-space: normal;
   pointer-events: none;
   visibility: hidden;
 }

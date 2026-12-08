@@ -4,7 +4,7 @@ import { RetentionNotice } from "@/components/ui/FestivalRetention";
 
 import { enablePremiumAudio, preloadFireworkSounds } from "@/scenes/premiumFireworkAudio";
 import { Feedback } from "@/components/ui/FestivalControls";
-import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
+import { captureWorkshopDraft, updateWorkshopReceipt, useDraftField } from "@/lib/client/workshopDraft";
 import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
 
 import Link from "next/link";
@@ -76,13 +76,14 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
     return { ...state,...saved, previewUrl: state.previewUrl || "/api/gifts/photo?" + query };
   });
   const [creatingLink, setCreatingLink] = useState(false);
-  const [shareUrl, setShareUrl] = useState("");
+  const [receipt, setReceipt] = useDraftField(draftKey, "receipt", "", { enabled: !initial });
+  const [receiptToken, receiptVisibility] = receipt.split(":");
+  const shareUrl = receiptVisibility === "link" ? "/gifts/" + receiptToken : "";
   const [openDay, setOpenDay] = useDraftField(draftKey,"openDay",initial?.open_day ?? "");
   const [release, setRelease] = useDraftField(draftKey,"release",initial?.open_day ? "scheduled" : "instant");
   const [visibility,setVisibility] = useDraftField(draftKey,"visibility",initial?.visibility ?? "link");
   const [letterLink, setLetterLink] = useDraftField(draftKey,"letterLink",initial?.letterToken ?? "");
   const [globeLink, setGlobeLink] = useDraftField(draftKey,"globeLink",initial?.globeToken ?? "");
-  const [saved, setSaved] = useState(false);
   const [linkError, setLinkError] = useState("");
   const savingLink = useRef(false);
 
@@ -174,15 +175,13 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
   const markDraftSaved = useUnsavedDraft(draft);
 
   async function handleCreateShareLink() {
-    if (savingLink.current || photos.some((photo) => photo.busy)) return;
+    if (savingLink.current || receiptToken || photos.some((photo) => photo.busy)) return;
     if (songUrl.trim() && !song) {
       setLinkError("ใช้ลิงก์ YouTube หรือไฟล์เสียง HTTPS · Use YouTube or HTTPS audio");
       return;
     }
     savingLink.current = true;
     setLinkError("");
-    setSaved(false);
-    setShareUrl("");
     setCreatingLink(true);
     try {
       const payload = {
@@ -206,10 +205,10 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
       });
       const data = await res.json().catch(() => null);
       if (res.ok && typeof data?.token === "string") {
-        setSaved(true);
-        setShareUrl(visibility === "link" ? window.location.origin + "/gifts/" + data.token : "");
         markDraftSaved(draft);
         clearSavedDraft();
+        if (initial) updateWorkshopReceipt("gift", data.token, visibility);
+        setReceipt(data.token + ":" + visibility);
         onSaved?.();
       } else {
         setLinkError(res.status === 503 ? "ระบบสร้างลิงก์ยังไม่พร้อม กรุณาลองใหม่ · Service unavailable. Try again." : data?.error || (res.status === 429 ? "ส่งคำขอถี่เกินไป กรุณาลองใหม่ภายหลัง · Too many requests. Try again later." : `สร้างลิงก์ไม่สำเร็จ (${res.status}) กรุณาลองใหม่`));
@@ -235,7 +234,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
     setPhotoDraft(startingPhotos); setPhotoUi([emptyPhoto,emptyPhoto]);
     clearPhotoPreview(0); clearPhotoPreview(1);
     setDraftId(""); draftIdRef.current = "";
-    setSubmission(""); setSaved(false); setLinkError(""); setShareUrl("");
+    setSubmission(""); setLinkError(""); setReceipt("");
     markDraftSaved(JSON.stringify([appearance.shape,appearance.paper,appearance.ribbon,initial?.sender_name ?? "",
       initial?.sky_name ?? "",initial?.wish_text ?? "",initial?.song_url ?? "",startingPhotos,initial?.open_day ?? "",
       startingRelease,initial?.letterToken ?? "",initial?.globeToken ?? "",initial?.visibility ?? "link"]));
@@ -271,7 +270,13 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
             : !initial && <Link className="inline-flex min-h-11 items-center text-sm text-[var(--action)]" href="/gifts/mine">ของขวัญของฉัน · My Gifts</Link>}
         </div>
 
-        {mode === "create" ? (
+        {mode === "create" && receiptToken ? <div className="grid min-w-0 gap-3">
+          <Feedback tone="success">บันทึกแล้ว · Gift saved</Feedback>
+          {shareUrl && <ShareButton title="กล่องของขวัญ · Christmas gift" url={shareUrl} showLink />}
+          <button type="button" className="festival-button festival-button-secondary" onClick={resetDraft}>
+            สร้างของขวัญใหม่ · New gift
+          </button>
+        </div> : mode === "create" ? (
           <>
             <ol className="grid grid-cols-3 border-b border-[var(--border)] text-center text-xs font-bold">
               {["แต่งกล่อง · Box", "ของข้างใน · Contents", "ตั้งวันเปิด · Delivery"].map((label, idx) => (
@@ -499,12 +504,10 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
                   onClick={handleCreateShareLink}
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--raised)] text-xs font-bold text-[var(--text)] hover:border-[var(--action)]"
                 >
-                  {creatingLink ? "กำลังบันทึก… · Saving…" : initial ? "บันทึกการแก้ไข · Save changes" : "สร้างลิงก์ส่งให้เพื่อน · Save and share"}
+                  {creatingLink ? "กำลังบันทึก… · Saving…" : initial ? "บันทึกการแก้ไข · Save changes" : visibility === "link" ? "สร้างลิงก์ · Generate Link" : "บันทึกของขวัญ · Save gift"}
                 </button>
 
                 {linkError && <Feedback tone="error">{linkError}</Feedback>}
-                {saved && <Feedback tone="success">บันทึกแล้ว · Gift saved</Feedback>}
-                {shareUrl && <ShareButton title="กล่องของขวัญ · Christmas gift" label="แชร์ลิงก์ · Share" url={shareUrl} />}
               </div>
             )}
 

@@ -78,7 +78,7 @@ export function WishActivity({ locationId, signal, connection, offline, onOpen }
   return <section aria-label="กิจกรรมล่าสุด · Recent activity" className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--night)]/65 p-2.5">
     <div className="flex flex-wrap items-center justify-between gap-1">
       <h4 className="text-sm font-bold">กิจกรรมล่าสุด <span lang="en" className="text-xs font-normal">· Recent activity</span></h4>
-      {connection === "connected" && !offline && !error && <span className="rounded-full border border-[var(--success)]/50 px-1.5 text-[0.65rem] font-semibold text-[var(--success)]">LIVE</span>}
+      {connection === "connected" && !offline && !error && <span className="rounded-full border border-[var(--success)]/50 px-1.5 text-xs font-semibold text-[var(--success)]">LIVE</span>}
     </div>
     {offline ? <p role="status" className="text-xs text-[var(--muted)]">ออฟไลน์ · Offline</p> : <>
       {loading && visible.length === 0 && <p role="status" className="text-xs">กำลังโหลด · Loading</p>}
@@ -96,11 +96,11 @@ export function WishActivity({ locationId, signal, connection, offline, onOpen }
               <span className="block size-8 shrink-0"><OrnamentArt value={wish.ornament_type} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-xs font-bold">{wish.sender_name || "ไม่ระบุชื่อ · Anonymous"}</span>
-                <span className="block text-[0.65rem] leading-tight text-[var(--muted)]">
+                <span className="block text-xs leading-tight text-[var(--muted)]">
                   {variant?.shape.th ?? wish.ornament_type}{variant?.color && " · " + ORNAMENT_COLORS[variant.color].th} · กิ่ง {wish.anchor_index + 1}
                 </span>
               </span>
-              <time dateTime={wish.created_at} className="max-w-12 shrink-0 text-right text-[0.65rem] leading-tight text-[var(--muted)]">{since(wish.created_at, now)}</time>
+              <time dateTime={wish.created_at} className="max-w-12 shrink-0 text-right text-xs leading-tight text-[var(--muted)]">{since(wish.created_at, now)}</time>
             </button>
           </li>;
         })}

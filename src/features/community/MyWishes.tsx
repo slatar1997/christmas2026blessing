@@ -156,7 +156,7 @@ export function MyWishes({ locationId, revision, onOpen, onRecover, onChange }: 
                     <button type="button" className={button} onClick={() => onOpen(item, false)}>อ่าน · View</button>
                     <button type="button" className={button} onClick={() => onOpen(item, true)}>หาบนต้นไม้ · Locate</button>
                   </> : <Link href={wishSceneHref(item)} prefetch={false} className={button}>อ่านและหาบนต้นไม้ · View &amp; Locate</Link>)}
-                  {saved && item.status === "published" && <ShareButton url={wishSceneHref(item)} label="แชร์ · Share" />}
+                  {saved && item.status === "published" && <ShareButton url={wishSceneHref(item)} />}
                   {canEdit && saved && <button type="button" className={button} onClick={() => setActive({ wish: item, action: "edit" })}>แก้ไข · Edit</button>}
                   {saved && <button type="button" className={button} onClick={() => setActive({ wish: item, action: "delete" })}>ลบ · Delete</button>}
                   {canEdit && !saved && item.status === "failed" && (id === locationId

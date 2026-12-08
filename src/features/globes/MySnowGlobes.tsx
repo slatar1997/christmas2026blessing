@@ -5,6 +5,7 @@ import { useFestivalPhase } from "@/components/ui/FestivalRetention";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Feedback } from "@/components/ui/FestivalControls";
+import { updateWorkshopReceipt } from "@/lib/client/workshopDraft";
 import { ShareButton } from "@/components/ui/ShareButton";
 import { forgetGiftItem, rememberGiftItem } from "@/features/gifts/giftLibrary";
 import { readGlobeAppearance, readGlobeBase, type GlobeVisibility } from "./globeLayout";
@@ -62,6 +63,7 @@ export function MySnowGlobes() {
       if (!response.ok) throw new Error((await response.json()).error || failed);
       deleteAttempt.current = null;
       forgetGiftItem("globes", token);
+      updateWorkshopReceipt("globe", token);
       setPage(0);
       choose("");
     } catch (problem) {

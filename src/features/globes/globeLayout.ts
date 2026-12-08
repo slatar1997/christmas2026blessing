@@ -1,3 +1,5 @@
+import { globeHulls } from "./globeHulls";
+
 export const GLOBE_OBJECTS = [
   { id: "tree", label: "ต้นคริสต์มาส", english: "Christmas tree" },
   { id: "cabin", label: "บ้านหิมะ", english: "Snow cabin" },
@@ -40,11 +42,6 @@ export function readGlobeAppearance(value: unknown) {
   return { initialObjects: readGlobeLayout(value), initialSnowColor: DEFAULT_SNOW_COLOR };
 }
 
-export function positionInGlobe(x: number, z: number) {
-  const scale = Math.max(1, Math.hypot(x, z) / 0.72);
-  return { x: x / scale, z: z / scale };
-}
-
 export function readGlobeLayout(value: unknown, fallback: unknown = "tree"): GlobeObject[] {
   const items: unknown[] = Array.isArray(value) ? value : [{ id: fallback }];
   const objects: GlobeObject[] = [];
@@ -58,39 +55,66 @@ export function readGlobeLayout(value: unknown, fallback: unknown = "tree"): Glo
     const z = "z" in item && typeof item.z === "number" && Number.isFinite(item.z) ? item.z : 0;
     const yaw = "yaw" in item && typeof item.yaw === "number" && Number.isFinite(item.yaw) ? item.yaw % 360 : 0;
     const scale = "scale" in item && typeof item.scale === "number" && Number.isFinite(item.scale)
-      ? Math.max(.55, Math.min(1.2, item.scale)) : 1;
-    objects.push({ id, key, ...positionInGlobe(x, z), yaw, scale });
+      ? Math.max(0, item.scale) : 1;
+    objects.push({ id, key, x, z, yaw, scale });
   }
   return objects;
 }
 
-function footprint(object: GlobeObject) {
-  return (object.id === "cabin" ? .25 : object.id === "tree" ? .21 : .13) * object.scale;
+export const GLOBE_RADIUS = 1.1;
+export const GLOBE_FLOOR_RADIUS = .847;
+export const FIGURINE_Y = -.587;
+export const FIGURINE_SCALE = .83;
+
+// Leave enough clearance for the rounded hull coordinates and glass tessellation.
+const innerRadius = GLOBE_RADIUS - .003;
+
+export function maxGlobeScale({ id, x, z, yaw }: GlobeObject) {
+  const angle = yaw * Math.PI / 180;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const clearance = innerRadius ** 2 - (x * x + z * z + FIGURINE_Y ** 2);
+  let limit = Infinity;
+
+  for (const [px, py, pz] of globeHulls[id]) {
+    const length = px * px + py * py + pz * pz;
+    if (!length) continue;
+    const dot = x * (px * cos + pz * sin) + FIGURINE_Y * py + z * (pz * cos - px * sin);
+    const root = (Math.sqrt(dot * dot + length * Math.max(0, clearance)) - dot) / length;
+    limit = Math.min(limit, root);
+  }
+  return limit / FIGURINE_SCALE;
 }
 
-export function canPlace(object: GlobeObject, objects: GlobeObject[]) {
-  const radius = footprint(object);
-  return Math.hypot(object.x, object.z) <= Math.min(.72, .84 - radius) &&
-    objects.every(other => other.key === object.key ||
-      Math.hypot(other.x - object.x, other.z - object.z) >= radius + footprint(other));
+export function clampGlobeTransform(previous: GlobeObject, patch: Partial<GlobeObject>): GlobeObject {
+  const next = { ...previous, ...patch };
+  if (patch.x !== undefined || patch.z !== undefined) {
+    const fits = (candidate: GlobeObject) => Math.hypot(candidate.x, candidate.z) <= GLOBE_FLOOR_RADIUS &&
+      candidate.scale <= maxGlobeScale(candidate);
+    if (fits(next)) return next;
+    let low = 0;
+    let high = 1;
+    for (let step = 0; step < 14; step++) {
+      const fraction = (low + high) / 2;
+      const candidate = {
+        ...previous,
+        x: previous.x + (next.x - previous.x) * fraction,
+        z: previous.z + (next.z - previous.z) * fraction,
+      };
+      if (fits(candidate)) low = fraction;
+      else high = fraction;
+    }
+    return { ...previous, x: previous.x + (next.x - previous.x) * low, z: previous.z + (next.z - previous.z) * low };
+  }
+  return { ...next, scale: Math.min(next.scale, maxGlobeScale(next)) };
 }
 
 export function nextPlacement(id: GlobeObjectId, key: string, objects: GlobeObject[]) {
-  const start: GlobeObject = { id, key, scale: 1, yaw: 0, x: 0, z: 0 };
   if (objects.length >= GLOBE_LIMIT) return null;
   const preferred: Partial<Record<GlobeObjectId, [number, number]>> = {
     tree: [-.34, -.21], cabin: [.36, -.19], reindeer: [-.36, .32], snowman: [.34, .34],
   };
   const [x, z] = preferred[id] ?? [0, 0];
-  const arrangement = { ...start, x, z };
-  if (canPlace(arrangement, objects)) return arrangement;
-  if (canPlace(start, objects)) return start;
-  for (const radius of [.36, .52, .59]) {
-    for (let slot = 0; slot < 12; slot++) {
-      const angle = slot * Math.PI / 6;
-      const candidate = { ...start, x: Math.cos(angle) * radius, z: Math.sin(angle) * radius };
-      if (canPlace(candidate, objects)) return candidate;
-    }
-  }
-  return null;
+  const object = { id, key, scale: 1, yaw: 0, x, z };
+  return clampGlobeTransform(object, {});
 }

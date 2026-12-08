@@ -5,6 +5,7 @@ import { useFestivalPhase } from "@/components/ui/FestivalRetention";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
+import { updateWorkshopReceipt } from "@/lib/client/workshopDraft";
 import { ShareButton } from "@/components/ui/ShareButton";
 import { GiftWorkshop } from "./GiftWorkshop";
 import type { GiftOwned, GiftSummary } from "./giftOwned";
@@ -62,6 +63,7 @@ export function MyGifts() {
       });
       if (!response.ok) throw new Error((await response.json()).error || unavailable);
       pending.current = null;
+      updateWorkshopReceipt("gift", token);
       show("");
       setPage(0);
       setNotice("ลบของขวัญแล้ว · Gift deleted");

@@ -3,7 +3,7 @@
 import { RetentionNotice } from "@/components/ui/FestivalRetention";
 
 import { GraphicsQualitySelect, type GraphicsQuality } from "@/features/graphics/GraphicsQuality";
-import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
+import { captureWorkshopDraft, updateWorkshopReceipt, useDraftField } from "@/lib/client/workshopDraft";
 import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
 
 import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
@@ -18,7 +18,7 @@ import styles from "./snow-globe.module.css";
 
 import { useReducedMotion } from "@/features/graphics/useReducedMotion";
 import {
-  canPlace, DEFAULT_SNOW_COLOR, GLOBE_BASES, GLOBE_LIMIT, GLOBE_OBJECTS, nextPlacement,
+  clampGlobeTransform, maxGlobeScale, DEFAULT_SNOW_COLOR, GLOBE_BASES, GLOBE_LIMIT, GLOBE_OBJECTS, nextPlacement,
   readGlobeLayout, type GlobeBase, type GlobeObject, type GlobeObjectId, type GlobeVisibility,
 } from "./globeLayout";
 import { globeWrite } from "./globeRequest";
@@ -68,7 +68,6 @@ export function SnowGlobeWorkshop({
   const [visibility, setVisibility] = useDraftField(draftKey, "visibility", initialVisibility, options);
   const [submission, setSubmission] = useDraftField(draftKey, "submission", "", options);
   const [notice, setNotice] = useState("");
-  const [placement, setPlacement] = useState("");
   const [spinning, setSpinning] = useState(false);
   const [dragAngle, setDragAngle] = useState<number | null>(null);
   const [pitch, setPitch] = useState(6);
@@ -80,18 +79,20 @@ export function SnowGlobeWorkshop({
   const [shaking, setShaking] = useState(false);
   const saveLock = useRef(false);
   const [saving, setSaving] = useState(false);
-  const [shareUrl, setShareUrl] = useState("");
+  const [receipt, setReceipt] = useDraftField(draftKey, "receipt", "", { enabled: !readOnly && !initialToken });
+  const [receiptToken, receiptVisibility] = receipt.split(":");
+  const shareUrl = receiptVisibility === "link" ? "/globes/" + receiptToken : "";
+  const completed = !!receiptToken && !initialToken;
 
   const draft = JSON.stringify({ baseStyle: base, objects, message, snowColor, visibility });
   const markDraftSaved = useUnsavedDraft(draft, !readOnly);
 
   async function handleCreateLink() {
-    if (saveLock.current) return;
+    if (saveLock.current || completed) return;
     saveLock.current = true;
     setSaving(true);
     setError("");
     setNotice("");
-    setShareUrl("");
     try {
       let previous: { draft?: string; key?: string } = {};
       try { previous = JSON.parse(submission || "{}"); } catch { /* New request. */ }
@@ -106,10 +107,11 @@ export function SnowGlobeWorkshop({
       if (!res.ok || !data.token) throw new Error(data.error || "บันทึกไม่ได้ · Could not save");
       if (visibility === "private") forgetGiftItem("globes", data.token);
       else rememberGiftItem("globes", data.token, message || "ลูกแก้วหิมะ · Snow globe");
-      if (visibility === "link") setShareUrl(window.location.origin + "/globes/" + data.token);
       setNotice("บันทึกลูกแก้วแล้ว · Snow globe saved");
       markDraftSaved(draft);
       clearSavedDraft();
+      if (initialToken) updateWorkshopReceipt("globe", data.token, visibility);
+      setReceipt(data.token + ":" + visibility);
     } catch (problem) {
       setError(problem instanceof Error && !(problem instanceof TypeError)
         ? problem.message
@@ -151,13 +153,8 @@ export function SnowGlobeWorkshop({
   }
 
   function editObject(patch: Partial<GlobeObject>) {
-    if (!selected || saving) return;
-    const next = { ...selected, ...patch };
-    if (!canPlace(next, objects)) {
-      setPlacement("พื้นที่ไม่พอ ลองขยับหรือย่อชิ้นงาน · Make room or reduce the size");
-      return;
-    }
-    setPlacement("");
+    if (!selected || saving || completed) return;
+    const next = clampGlobeTransform(selected, patch);
     setSerializedObjects(JSON.stringify(objects.map(object => object.key === next.key ? next : object)));
   }
 
@@ -167,17 +164,13 @@ export function SnowGlobeWorkshop({
 
   function addObject(objectId: GlobeObjectId) {
     const next = nextPlacement(objectId, crypto.randomUUID(), objects);
-    if (!next) {
-      setPlacement("พื้นที่ไม่พอ · No room for another piece");
-      return;
-    }
-    setPlacement("");
+    if (!next) return;
     setSerializedObjects(JSON.stringify([...objects, next]));
     setSelectedId(next.key);
   }
 
-  const moveMode = moving && !!selected && !readOnly && !saving;
-  const availableObjects = GLOBE_OBJECTS.filter(({ id }) => nextPlacement(id, "candidate", objects));
+  const moveMode = moving && !!selected && !readOnly && !saving && !completed;
+  const availableObjects = objects.length < GLOBE_LIMIT ? GLOBE_OBJECTS : [];
 
   function addRandomObject() {
     const choice = availableObjects[Math.floor(Math.random() * availableObjects.length)];
@@ -326,7 +319,7 @@ export function SnowGlobeWorkshop({
           <h2>แต่งลูกแก้วหิมะ</h2>
           <Link href="/globes/mine" className="inline-flex min-h-11 items-center text-sm text-[var(--action)]">ลูกแก้วของฉัน · My globes</Link>
         </div>
-        <fieldset disabled={saving} className={styles.editor}>
+        {!completed && <fieldset disabled={saving} className={styles.editor}>
           <fieldset>
             <legend>ของตกแต่ง · Decorations <span> {objects.length}/{GLOBE_LIMIT}</span></legend>
             <div className={styles.catalog}>
@@ -343,7 +336,7 @@ export function SnowGlobeWorkshop({
           {objects.length > 0 && <fieldset>
             <legend>จัดวาง · Arrange</legend>
             <label className={styles.label}>ชิ้นที่เลือก · Selected piece
-              <select value={selectedId ?? ""} onChange={event => { setSelectedId(event.target.value || null); setPlacement(""); }}>
+              <select value={selectedId ?? ""} onChange={event => { setSelectedId(event.target.value || null); }}>
                 <option value="">เลือกชิ้นงาน · Select a piece</option>
                 {objects.map((object, index) => <option key={object.key} value={object.key}>{index + 1}. {GLOBE_OBJECTS.find(item => item.id === object.id)?.label}</option>)}
               </select>
@@ -355,7 +348,7 @@ export function SnowGlobeWorkshop({
                 </button>
                 <button type="button" className={styles.secondary} onClick={() => {
                   setSerializedObjects(JSON.stringify(objects.filter(object => object.key !== selectedId)));
-                  setSelectedId(null); setMoving(false); setPlacement("");
+                  setSelectedId(null); setMoving(false);
                 }}>ลบ · Remove</button>
               </div>
               <div className={styles.objectControls}>
@@ -364,11 +357,10 @@ export function SnowGlobeWorkshop({
               </div>
               <label className={styles.label}>หมุน · Rotation <input type="range" min="-180" max="180" step="5" value={selected.yaw}
                 onChange={event => editObject({ yaw: Number(event.target.value) })} /></label>
-              <label className={styles.label}>ขนาด · Size <input type="range" min=".55" max="1.2" step=".05" value={selected.scale}
+              <label className={styles.label}>ขนาด · Size <input type="range" min="0" max={maxGlobeScale(selected)} step="any" value={selected.scale}
                 onChange={event => editObject({ scale: Number(event.target.value) })} /></label>
             </>}
           </fieldset>}
-          {placement && <p role="status" className={styles.hint}>{placement}</p>}
           <fieldset>
             <legend>ฐานและหิมะ · Base & snow</legend>
             <div className={styles.catalog}>
@@ -391,13 +383,19 @@ export function SnowGlobeWorkshop({
           </label>
           <RetentionNotice className="basis-full" />
           <button type="button" className="festival-button festival-button-primary min-h-12 w-full" onClick={() => void handleCreateLink()}>
-            {saving && <LoadingSpinner />}{saving ? "กำลังบันทึก · Saving…" : initialToken ? "บันทึกการแก้ไข · Save changes" : "บันทึกลูกแก้ว · Save globe"}
+            {saving && <LoadingSpinner />}{saving ? "กำลังบันทึก · Saving…" : initialToken ? "บันทึกการแก้ไข · Save changes" : visibility === "link" ? "สร้างลิงก์ · Generate Link" : "บันทึกลูกแก้ว · Save globe"}
           </button>
-        </fieldset>
+        </fieldset>}
         {error && <Feedback tone="error">{error}</Feedback>}
         {notice && <Feedback tone="success">{notice}</Feedback>}
-        {shareUrl && <ShareButton url={shareUrl} title="ลูกแก้วหิมะ · Snow globe" />}
-        {notice && visibility !== "private" && <Link href="/gifts/new" className={styles.secondary}>ใส่ในของขวัญ · Attach to gift</Link>}
+        {shareUrl && <ShareButton url={shareUrl} title="ลูกแก้วหิมะ · Snow globe" showLink />}
+        {completed && <button type="button" className={styles.secondary} onClick={() => {
+          setReceipt(""); setNotice(""); setError(""); setSubmission("");
+          setSerializedObjects("[]"); setSelectedId(null); setMoving(false);
+          setBase("bronze"); setMessage(""); setSnowColor(DEFAULT_SNOW_COLOR); setVisibility("link");
+          markDraftSaved(JSON.stringify({ baseStyle: "bronze", objects: [], message: "", snowColor: DEFAULT_SNOW_COLOR, visibility: "link" }));
+        }}>สร้างลูกแก้วใหม่ · New globe</button>}
+        {receiptToken && receiptVisibility !== "private" && <Link href="/gifts/new" className={styles.secondary}>ใส่ในของขวัญ · Attach to gift</Link>}
       </section>}
     </div>
   );

@@ -76,7 +76,7 @@ export function LocationPreview({ location, destination, wishes, expanded, respo
         {wishes !== undefined && <p className="flex items-center gap-2 text-xs text-[var(--text)]">
           <MessageCircle size={15} aria-hidden="true" /> {wishes.toLocaleString("th-TH")} คำอวยพรสาธารณะ
         </p>}
-        {location.hasScene && <ShareButton key={destination} url={destination} title={location.nameTh} label="แชร์สถานที่" />}
+        {location.hasScene && <ShareButton key={destination} url={destination} title={location.nameTh} label="แชร์สถานที่ · Share location" />}
       </div>
       {location.hasScene ? <Link href={destination} prefetch={false} onClick={onEnter}
         className="festival-button festival-button-primary mt-2 w-full gap-2 px-3 text-sm">

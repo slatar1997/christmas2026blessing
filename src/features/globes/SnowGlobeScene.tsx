@@ -11,7 +11,7 @@ import { createEvergreenGeometry } from "./evergreenGeometry";
 import { ChristmasDoll } from "./ChristmasDoll";
 import { Gingerbread, Heart, HolidayFigure, Reindeer, Snowman } from "./WinterFigurines";
 import { BASE_PROFILE, GLASS_FRAGMENT, GLASS_UNIFORMS, GLASS_VERTEX, SHADOW_FRAGMENT, SHADOW_VERTEX, WINDOW_GLOW_FRAGMENT, applyWoodGrain } from "./globeMaterials";
-import type { GlobeObject, GlobeObjectId } from "./globeLayout";
+import { FIGURINE_SCALE, FIGURINE_Y, GLOBE_FLOOR_RADIUS, GLOBE_RADIUS, type GlobeObject, type GlobeObjectId } from "./globeLayout";
 
 const BASE_COLORS = { bronze: "#55301e", wood: "#825032", gold: "#ba8740" };
 const star = new Shape();
@@ -309,7 +309,7 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
       </mesh>
       <group position={[0, 0.19, 0]}>
         <GlobeTurntable angleRef={angleRef} dragAngle={dragAngle} spinning={spinning} reduced={reduced}>
-          <mesh position={[0, -0.66, 0]} scale={[0.847, 0.092, 0.847]}>
+          <mesh position={[0, -0.66, 0]} scale={[GLOBE_FLOOR_RADIUS, 0.092, GLOBE_FLOOR_RADIUS]}>
             <sphereGeometry args={[1, 48, 18]} />
             <meshStandardMaterial color="#edf1f3" roughness={0.87} />
           </mesh>
@@ -327,7 +327,7 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
                 <circleGeometry args={[0.24, 24]} />
                 <shaderMaterial transparent depthWrite={false} vertexShader={SHADOW_VERTEX} fragmentShader={SHADOW_FRAGMENT} />
               </mesh>
-              <group position={[0, 0.035, 0]} rotation-y={yaw * Math.PI / 180} scale={scale * .83}>
+              <group position={[0, FIGURINE_Y + .622, 0]} rotation-y={yaw * Math.PI / 180} scale={scale * FIGURINE_SCALE}>
                 <Figurine id={id} />
               </group>
             </group>
@@ -335,7 +335,7 @@ export default function SnowGlobeScene({ objects, base, angleRef, dragAngle, spi
         </GlobeTurntable>
         <SnowParticles shake={shake} reduced={reduced} color={snowColor} angleRef={angleRef} pitch={pitch} />
         <mesh renderOrder={2}>
-          <sphereGeometry args={[1.1, 48, 32]} />
+          <sphereGeometry args={[GLOBE_RADIUS, 48, 32]} />
           <shaderMaterial
             transparent depthWrite={false}
             uniforms={GLASS_UNIFORMS}

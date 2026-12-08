@@ -71,7 +71,7 @@ export function CountdownStrip({ initialNowMs, presentation = "compact" }: { ini
                 <dl className="mt-1 grid grid-cols-4">
                   {units.map((unit, index) => (
                     <div key={unit} className="flex min-w-0 flex-col-reverse">
-                      <dt className="text-[0.625rem] leading-snug text-[var(--muted)] sm:text-xs">{unit}</dt>
+                      <dt className="text-xs leading-snug text-[var(--muted)] sm:text-xs">{unit}</dt>
                       <dd className="text-base font-countdown leading-tight tabular-nums sm:text-2xl">{String(values[index]).padStart(2, "0")}</dd>
                     </div>
                   ))}

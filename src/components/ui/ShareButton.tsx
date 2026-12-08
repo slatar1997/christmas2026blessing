@@ -1,35 +1,37 @@
 "use client";
 
-import { ToastNotification } from "@/components/ui/FestivalControls";
-import { useEffect, useRef, useState } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 
-export function ShareButton({ title = "Christmas & Happy New Year 2027", url, label = "แชร์ลิงก์", resolveUrl }: {
+const subscribe = () => () => {};
+const browserOrigin = () => window.location.origin;
+const serverOrigin = () => "";
+
+export function ShareButton({ title = "Christmas & Happy New Year 2027", url, label = "สร้างลิงก์ · Generate Link", showLink = false }: {
   title?: string;
-  url?: string;
+  url: string;
   label?: string;
-  resolveUrl?: () => string;
+  showLink?: boolean;
 }) {
-  const [manual, setManual] = useState("");
-  const [copied, setCopied] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const id = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [generated, setGenerated] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const origin = useSyncExternalStore(subscribe, browserOrigin, serverOrigin);
+  const link = (showLink || generated) && origin ? new URL(url, origin).href : "";
 
-  useEffect(() => {
-    if (manual) {
-      input.current?.focus();
-      input.current?.select();
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setFeedback("คัดลอกลิงก์แล้ว · Link copied");
+    } catch {
+      field.current?.focus();
+      field.current?.select();
+      setFeedback("คัดลอกลิงก์จากช่องด้านบน · Copy the selected link manually");
     }
-  }, [manual]);
+  }
 
-  useEffect(() => {
-    if (!copied) return;
-    const timeout = window.setTimeout(() => setCopied(false), 3000);
-    return () => window.clearTimeout(timeout);
-  }, [copied]);
-
-  async function share() {
-    const link = new URL(resolveUrl?.() ?? url ?? window.location.href, window.location.href).href;
-    setCopied(false);
-    setManual("");
+  async function shareLink() {
+    setFeedback("");
     if (navigator.share) {
       try {
         await navigator.share({ title, url: link });
@@ -38,26 +40,25 @@ export function ShareButton({ title = "Christmas & Happy New Year 2027", url, la
         if (error instanceof DOMException && error.name === "AbortError") return;
       }
     }
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      setManual(link);
-    }
+    await copyLink();
   }
 
-  return (
-    <div className="min-w-0">
-      <button type="button" onClick={share} className="festival-button festival-button-secondary px-3 text-sm">
-        {label}
+  if (!link) return <button type="button" className="festival-button festival-button-secondary px-3 text-sm"
+    onClick={() => setGenerated(true)}>{label}</button>;
+
+  return <div className="grid min-w-0 w-full gap-2">
+    <label htmlFor={id} className="text-sm">ลิงก์สำหรับแชร์ · Share link</label>
+    <textarea id={id} ref={field} readOnly value={link} dir="ltr" rows={2}
+      onFocus={event => event.currentTarget.select()}
+      className="w-full min-w-0 resize-none break-all rounded-lg border border-[var(--border)] bg-[var(--night)] px-3 py-2 font-mono text-sm" />
+    <div className="flex flex-wrap gap-2">
+      <button type="button" onClick={copyLink} className="festival-button festival-button-secondary px-3 text-sm">
+        คัดลอกลิงก์ · Copy Link
       </button>
-      {copied && <ToastNotification>คัดลอกแล้ว</ToastNotification>}
-      {manual && (
-        <label className="mt-2 flex flex-col gap-1 text-sm">
-          คัดลอกอัตโนมัติไม่ได้ กรุณาคัดลอกลิงก์จากช่องนี้
-          <input ref={input} value={manual} readOnly className="min-h-11 w-full min-w-0 rounded border px-2" />
-        </label>
-      )}
+      <button type="button" onClick={shareLink} className="festival-button festival-button-secondary px-3 text-sm">
+        แชร์ลิงก์ · Share Link
+      </button>
     </div>
-  );
+    {feedback && <p role="status" className="text-sm text-[var(--action)]">{feedback}</p>}
+  </div>;
 }

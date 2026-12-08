@@ -2,7 +2,7 @@
 
 import { RetentionNotice } from "@/components/ui/FestivalRetention";
 
-import { captureWorkshopDraft, useDraftField } from "@/lib/client/workshopDraft";
+import { captureWorkshopDraft, updateWorkshopReceipt, useDraftField } from "@/lib/client/workshopDraft";
 import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
 
 import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
@@ -72,13 +72,16 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
   const [firstPath, setFirstPath] = useDraftField(draftKey, "photo1", initial?.photoPath ?? "");
   const [secondPath, setSecondPath] = useDraftField(draftKey, "photo2", initial?.secondPhotoPath ?? "");
   const [submission, setSubmission] = useDraftField(draftKey, "submission", "");
+  const [receipt, setReceipt] = useDraftField(draftKey, "receipt", "");
   const [songUrl, setSongUrl] = useDraftField(draftKey, "songUrl", initialSong);
   const objectUrls = useRef(new Map<number, string>());
 
   const draftPaths = [firstPath, secondPath];
   const saveLock = useRef(false);
   const [saving, setSaving] = useState(false);
-  const [savedLetter, setSavedLetter] = useState<{ token: string; url: string; envelope: string; appearance: typeof customization } | null>(null);
+  const [savedLetter, setSavedLetter] = useState<{ token: string; envelope: string; appearance: typeof customization } | null>(null);
+  const [receiptToken, receiptVisibility] = receipt.split(":");
+  const receiptUrl = receiptVisibility === "link" || receiptVisibility === "public" ? "/letters/" + receiptToken : "";
   const [savedNotice, setSavedNotice] = useState("");
 
   const draft = JSON.stringify([paper, envelope, sender, recipient, message, visibility, draftPaths, sticker, songUrl, appearance]);
@@ -178,7 +181,7 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!message.trim() || saveLock.current || uploading || hasPhotoError || (songUrl.trim() && !song)) return;
+    if (receipt || !message.trim() || saveLock.current || uploading || hasPhotoError || (songUrl.trim() && !song)) return;
     saveLock.current = true;
     setSaving(true);
     setSavedNotice("");
@@ -212,15 +215,16 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
         if (visibility === "private") forgetGiftItem("letters", data.token);
         else rememberGiftItem("letters", data.token, recipient.trim() ? `ถึง ${recipient.trim()}` : message);
         if (initial) {
+          updateWorkshopReceipt("letter", data.token, visibility);
           markDraftSaved(draft);
           clearSavedDraft();
           onSaved?.();
           return;
         }
-        const url = `${window.location.origin}/letters/${data.token}`;
-        setSavedLetter({ token: data.token, url: visibility === "gift_only" || visibility === "private" ? "" : url, envelope, appearance: customization });
+        setSavedLetter({ token: data.token, envelope, appearance: customization });
         clearSavedDraft();
         resetFields();
+        setReceipt(data.token + ":" + visibility);
         setSavedNotice(visibility === "private" ? "บันทึกจดหมายส่วนตัวแล้ว · Private letter saved" : visibility === "gift_only" ? "สร้างลิงก์จดหมายสำหรับแนบของขวัญแล้ว · Ready to attach" : "สร้างลิงก์จดหมายแล้ว · Letter link created");
       } else {
         setSavedNotice(data.error || "บันทึกจดหมายไม่สำเร็จ");
@@ -236,7 +240,7 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
   return (
     <div className="mx-auto grid w-full max-w-7xl flex-1 items-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)] lg:px-8">
       {/* Live Envelope & Paper Stage */}
-      <div role="group" aria-label="มุมมองจดหมาย" className="flex gap-2 lg:hidden">
+      <div role="group" aria-label="มุมมองจดหมาย" className={receipt ? "hidden" : "flex flex-wrap gap-2 lg:hidden"}>
         <button type="button" aria-pressed={mobileView === "write"} onClick={() => setMobileView("write")} className="festival-tab px-4">เขียน · Write</button>
         <button type="button" aria-pressed={mobileView === "preview"} onClick={() => setMobileView("preview")} className="festival-tab px-4">ดูตัวอย่าง · Preview</button>
       </div>
@@ -251,9 +255,9 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
       {/* Form Workshop */}
       <form
         onSubmit={handleSave}
-        className={`${mobileView === "write" ? "flex" : "hidden lg:flex"} min-w-0 flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-xl`}
+        className={`${receipt || mobileView === "write" ? "flex" : "hidden lg:flex"} min-w-0 flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-xl`}
       >
-        <fieldset disabled={saving} className="min-w-0 space-y-4">
+        <fieldset hidden={!!receipt} disabled={saving || !!receipt} className="min-w-0 space-y-4">
         <div>
           <h2 className="font-display text-3xl font-bold text-[var(--action)]">{initial ? "แก้ไขจดหมาย · Edit letter" : "เขียนจดหมายซานต้า"}</h2>
           {!initial && <Link href="/letters/mine" className="inline-flex min-h-11 items-center font-semibold text-[var(--action)]">จดหมายของฉัน · My Letters</Link>}
@@ -421,7 +425,7 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
               </button>
             ))}
           </div>
-          <p className="mt-1.5 text-[11px] text-[var(--muted)]">
+          <p className="mt-1.5 text-xs text-[var(--muted)]">
             {visibility === "private" ? "เปิดได้จากเบราว์เซอร์ที่สร้างเท่านั้น · Only this browser can open it" : visibility === "public"
               ? "จดหมายสาธารณะเปิดอ่านได้ด้วยลิงก์ · Public link"
               : visibility === "gift_only"
@@ -438,7 +442,7 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
         >
           <Send className="h-4 w-4" aria-hidden="true" />
           {saving && <LoadingSpinner />}
-          <span>{saving ? "กำลังบันทึก… · Saving…" : initial ? "บันทึกการแก้ไข · Save changes" : "บันทึกจดหมาย · Save letter"}</span>
+          <span>{saving ? "กำลังบันทึก… · Saving…" : initial ? "บันทึกการแก้ไข · Save changes" : visibility === "link" || visibility === "public" ? "สร้างลิงก์ · Generate Link" : "บันทึกจดหมาย · Save letter"}</span>
         </button>
 
         <button type="button" className="festival-button festival-button-secondary min-h-11 w-full" disabled={uploading}
@@ -447,8 +451,16 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
         {savedLetter && <LetterSendSequence key={savedLetter.token} envelope={savedLetter.envelope} appearance={savedLetter.appearance}>
           <Feedback tone="success">{savedNotice}</Feedback>
           <Link href="/letters/mine" className="inline-flex min-h-11 items-center text-[var(--action)]">จดหมายของฉัน · My Letters</Link>
-          {savedLetter.url && <ShareButton title="จดหมายซานต้า" url={savedLetter.url} />}
         </LetterSendSequence>}
+
+        {receiptToken && <div className="grid min-w-0 gap-2">
+          {receiptUrl && <ShareButton title="จดหมายซานต้า · Santa letter" url={receiptUrl} showLink />}
+          {!savedLetter && <Link href="/letters/mine" className="min-h-11 text-[var(--action)]">จดหมายของฉัน · My Letters</Link>}
+          <button type="button" className="festival-button festival-button-secondary"
+            onClick={() => { setReceipt(""); setSavedLetter(null); setSavedNotice(""); }}>
+            เขียนจดหมายใหม่ · New letter
+          </button>
+        </div>}
 
         {savedNotice && !savedLetter && (
           <Feedback tone={savedNotice.startsWith("สร้างลิงก์จดหมาย") ? "success" : "error"}>{savedNotice}</Feedback>

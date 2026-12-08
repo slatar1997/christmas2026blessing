@@ -62,7 +62,7 @@
   border: 1px solid var(--border);
   border-radius: 0.6rem;
   text-align: center;
-  font-size: 0.83rem;
+  font-size: .875rem;
   overflow-wrap: anywhere;
 }
 
@@ -91,7 +91,7 @@
 .hint {
   margin-top: 0.35rem;
   color: var(--muted);
-  font-size: 0.81rem;
+  font-size: .875rem;
   text-align: center;
 }
 
@@ -106,7 +106,7 @@
   background: color-mix(in srgb, var(--night) 84%, #a48354);
 }
 
-.panel legend { margin-bottom: 0.55rem; font-size: 0.84rem; }
+.panel legend { margin-bottom: 0.55rem; font-size: .875rem; }
 .objectControls { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.65rem; }
 
 @media (min-width: 900px) {
@@ -117,7 +117,7 @@
 .engraving {
   margin: .6rem 0 .2rem;
   color: #f3d9a5;
-  font-size: .85rem;
+  font-size: .875rem;
   text-align: center;
   overflow-wrap: anywhere;
   max-width: 100%;
@@ -146,7 +146,7 @@
   color: #f7e9d1;
   background: #14253b;
   overflow-wrap: anywhere;
-  font-size: .78rem;
+  font-size: .875rem;
 }
 .option { display: grid; justify-items: center; align-content: center; text-align: center; }
 .option small { color: #c6d0de; }
@@ -154,7 +154,7 @@
 .option:disabled, .secondary:disabled { opacity: .48; }
 .secondary { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; margin-top: .35rem; }
 .swatch { width: 1.1rem; aspect-ratio: 1; border-radius: 50%; border: 1px solid #ffe4ac; }
-.label { display: grid; gap: .3rem; margin-top: .5rem; color: #decfb5; font-size: .78rem; min-width: 0; }
+.label { display: grid; gap: .3rem; margin-top: .5rem; color: #decfb5; font-size: .875rem; min-width: 0; }
 .label :is(input,select) {
   min-height: 44px;
   min-width: 0;
@@ -168,7 +168,7 @@
 .label input[type="range"] { accent-color: #e9c27b; }
 @media (min-width: 900px) { .layout:not(.reader) .preview { position: sticky; top: 4.75rem; } }
 
-.fallbackLabel { position: absolute; inset: auto .75rem .75rem; text-align: center; font-size: .75rem; color: #cfdae8; }
+.fallbackLabel { position: absolute; inset: auto .75rem .75rem; text-align: center; font-size: .875rem; color: #cfdae8; }
 .stage:has(canvas) .fallbackLabel { display: none; }
 .preview:has(canvas) .engraving {
   position: absolute;
