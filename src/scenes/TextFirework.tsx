@@ -91,6 +91,7 @@ function textMask(text: string, seed: number, lineRatio: number) {
         burstTime: textFireworkBurstProgress(lane, noise(i + 19 + seed)) };
     }),
     ratio: (maxY - minY) / inkWidth,
+    lineHeight: Math.max(...rows.map(row => row.height)) * rasterScale / inkWidth,
   };
 }
 
@@ -103,7 +104,7 @@ export function TextFirework({ cues, overScene, readClock = Date.now, space, sti
     Math.max(1, size.height - 2 * FIREWORK_OVERSCAN), space, overScene);
   // Fit roughly two full-height lines before reducing the glyph scale. Quantize
   // this input so small viewport changes don't rebuild the particle masks.
-  const lineRatio = Math.max(4.5, Math.min(9.5, Math.round(frame.width / frame.height * 4.6) / 2));
+  const lineRatio = Math.max(4.5, Math.min(7, Math.round(frame.width / frame.height * 4.6) / 2));
   const entries = useMemo(() => cues.map(cue => ({ cue, key: JSON.stringify([cue.text, cue.seed, lineRatio]) })), [cues, lineRatio]);
   const buffers = useMemo(() => ({
     position: new BufferAttribute(new Float32Array((COUNT + TAILS) * 3), 3).setUsage(DynamicDrawUsage),
@@ -145,7 +146,9 @@ export function TextFirework({ cues, overScene, readClock = Date.now, space, sti
     const projection = fireworkProjection(viewport, size);
     const centerX = projection.x(frame.x);
     const centerY = projection.y(frame.y);
-    const width = projection.scale * Math.min(frame.width, frame.height / Math.max(mask.ratio, .12));
+    // Match the scale of a greeting line even when a short message fits on one row.
+    const width = projection.scale * Math.min(frame.width, frame.height / Math.max(mask.ratio, .12),
+      frame.height * .55 / mask.lineHeight);
     const position = mesh.getAttribute("position");
     const alpha = mesh.getAttribute("alpha");
     uniforms.tint.value.set(cue.color);
