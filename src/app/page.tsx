@@ -5,6 +5,7 @@ import { FestivalCounters, FestivalCountersWithData } from "@/components/ui/Fest
 import { ArrowRight, TreePine } from "lucide-react";
 import { CountdownStrip } from "@/components/ui/CountdownStrip";
 import { HeaderMusicSlot } from "@/components/ui/HomeMusicPlayer";
+import { LandingBackground } from "@/features/landing/LandingBackground";
 import { LandingSnow } from "@/components/ui/LandingSnow";
 import { getServerClockSnapshot } from "@/lib/server/time";
 
@@ -15,16 +16,7 @@ export const metadata = publicPage("/", "คริสต์มาสและป
 export default function HomePage() {
   return (
     <main className="landing relative isolate flex min-h-dvh flex-col overflow-clip bg-[var(--night)] px-4 sm:px-8">
-      <picture className="pointer-events-none absolute inset-0">
-        <source media="(max-width: 660px) and (min-resolution: 2dppx)" srcSet="/assets/ui/christmas-village-portrait-2k.webp" />
-        <source media="(max-width: 660px)" srcSet="/assets/ui/christmas-village-portrait.webp" />
-        <img
-          src="/assets/ui/christmas-village.webp"
-          alt=""
-          fetchPriority="high"
-          className="h-full w-full object-cover object-[50%_40%] sm:object-center"
-        />
-      </picture>
+      <LandingBackground />
       <div className="landing-shade pointer-events-none absolute inset-0" aria-hidden="true" />
       <LandingSnow />
 
