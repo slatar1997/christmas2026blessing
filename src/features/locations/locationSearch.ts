@@ -13,8 +13,8 @@ export type Region = keyof typeof regions;
 // Six geographical regions used by the Royal Society of Thailand's gazetteer.
 const provinceGroups: Record<Region, string> = {
   north: "chiang-rai nan phayao chiang-mai mae-hong-son phrae lampang lamphun uttaradit",
-  northeast: "bueng-kan nong-khai nakhon-phanom sakon-nakhon udon-thani nong-bua-lam-phu loei mukdahan kalasin khon-kaen amnat-charoen yasothon roi-et maha-sarakham chaiyaphum nakhon-ratchasima buri-ram surin si-sa-ket ubon-ratchathani",
-  central: "bangkok phitsanulok sukhothai phetchabun phichit kamphaeng-phet nakhon-sawan lop-buri chai-nat uthai-thani sing-buri ang-thong saraburi phra-nakhon-si-ayutthaya suphan-buri nakhon-nayok pathum-thani nonthaburi nakhon-pathom samut-prakan samut-sakhon samut-songkhram",
+  northeast: "bueng-kan nong-khai nakhon-phanom sakon-nakhon udon-thani nong-bua-lam-phu loei loei-phu-ruea mukdahan kalasin khon-kaen amnat-charoen yasothon roi-et maha-sarakham chaiyaphum nakhon-ratchasima buri-ram surin si-sa-ket ubon-ratchathani",
+  central: "bangkok bangkok-wat-arun bangkok-centralworld phitsanulok sukhothai phetchabun phichit kamphaeng-phet nakhon-sawan lop-buri chai-nat uthai-thani sing-buri ang-thong saraburi phra-nakhon-si-ayutthaya suphan-buri nakhon-nayok pathum-thani pathum-thani-future-park nonthaburi nakhon-pathom samut-prakan samut-sakhon samut-songkhram",
   east: "sa-kaeo prachin-buri chachoengsao chon-buri rayong chanthaburi trat",
   west: "tak kanchanaburi ratchaburi phetchaburi prachuap-khiri-khan",
   south: "chumphon ranong surat-thani phangnga phuket krabi nakhon-si-thammarat trang phatthalung satun songkhla pattani yala narathiwat",
@@ -25,6 +25,7 @@ const countryOverrides: Record<string, readonly [string, string]> = {
   "tower-bridge": ["สหราชอาณาจักร", "United Kingdom"],
   "london-eye": ["สหราชอาณาจักร", "United Kingdom"],
   "italy-venice": ["อิตาลี", "Italy"],
+  "germany-nuremberg": ["เยอรมนี", "Germany"],
 };
 
 export function locationArea(location: FestivalLocation) {
