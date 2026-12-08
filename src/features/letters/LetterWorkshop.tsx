@@ -6,6 +6,7 @@ import { captureWorkshopDraft, updateWorkshopReceipt, useDraftField } from "@/li
 import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
 
 import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
+import { GiftAttachLink } from "@/features/gifts/GiftAttachLink";
 import { ShareButton } from "@/components/ui/ShareButton";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -51,7 +52,7 @@ function letterRequest(url: string, init: RequestInit) {
 
 type Photo = { url?: string; path?: string; error?: string; busy?: boolean };
 
-export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; onSaved?: () => void }) {
+export function LetterWorkshop({ initial, onSaved, giftDraft }: { initial?: OwnedLetter; onSaved?: () => void; giftDraft?: string }) {
   const draftKey = initial ? "letter-edit." + initial.token : "letter";
   const initialAppearance = initial?.customization ? JSON.stringify(initial.customization) : "";
   const storedSong = readSongAttachment(initial?.songUrl);
@@ -454,6 +455,8 @@ export function LetterWorkshop({ initial, onSaved }: { initial?: OwnedLetter; on
         </LetterSendSequence>}
 
         {receiptToken && <div className="grid min-w-0 gap-2">
+          {receiptVisibility !== "private" && <GiftAttachLink kind="letters" token={receiptToken} gift={giftDraft}
+            className="festival-button festival-button-secondary" />}
           {receiptUrl && <ShareButton title="จดหมายซานต้า · Santa letter" url={receiptUrl} showLink />}
           {!savedLetter && <Link href="/letters/mine" className="min-h-11 text-[var(--action)]">จดหมายของฉัน · My Letters</Link>}
           <button type="button" className="festival-button festival-button-secondary"

@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { AdditiveBlending, type CanvasTexture, DoubleSide, Matrix4, PerspectiveCamera, Shape, SRGBColorSpace, type Group, type InstancedMesh } from "three";
 import type { GraphicsQuality } from "@/features/graphics/GraphicsQuality";
-import { festivalTitleFont, loadFestivalTitleFonts } from "@/lib/client/festivalCanvasFont";
+import { globeEngravingFont } from "@/lib/client/festivalCanvasFont";
 import { ActivityCanvas } from "@/features/graphics/ActivityCanvas";
 import { SnowParticles } from "./SnowParticles";
 import { createEvergreenGeometry } from "./evergreenGeometry";
@@ -247,14 +247,14 @@ function EngravedPlate({ text }: { text: string }) {
       }
       if (engraving) {
         ctx.fillStyle = "#3b271b";
-        ctx.font = festivalTitleFont(52);
+        ctx.font = globeEngravingFont(52);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         if (ctx.measureText(engraving).width <= 656) ctx.fillText(engraving, 384, 82);
         else {
           const glyphs = Array.from(new Intl.Segmenter("th", { granularity: "grapheme" }).segment(engraving), item => item.segment);
           const middle = Math.ceil(glyphs.length / 2);
-          ctx.font = festivalTitleFont(43);
+          ctx.font = globeEngravingFont(43);
           ctx.fillText(glyphs.slice(0, middle).join("").trim(), 384, 59, 656);
           ctx.fillText(glyphs.slice(middle).join("").trim(), 384, 104, 656);
         }
@@ -263,7 +263,7 @@ function EngravedPlate({ text }: { text: string }) {
       invalidate();
     };
     draw("");
-    void loadFestivalTitleFonts().then(() => draw(text)).catch(() => {});
+    void document.fonts.load(globeEngravingFont(52), text).then(() => draw(text)).catch(() => {});
     return () => { active = false; };
   }, [canvas, invalidate, text]);
   return <mesh position={[0, -.9, 0]}>

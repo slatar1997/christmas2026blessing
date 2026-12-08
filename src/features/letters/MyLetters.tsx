@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
 import { updateWorkshopReceipt } from "@/lib/client/workshopDraft";
 import { ShareButton } from "@/components/ui/ShareButton";
-import { forgetGiftItem, rememberGiftItem } from "@/features/gifts/giftLibrary";
+import { GiftAttachLink } from "@/features/gifts/GiftAttachLink";
+import { forgetGiftItem } from "@/features/gifts/giftLibrary";
 import { LetterReader } from "./LetterReader";
 import { LetterWorkshop } from "./LetterWorkshop";
 import type { OwnedLetter, OwnedLetterSummary } from "./letterOwned";
@@ -140,8 +141,7 @@ export function MyLetters() {
       <div className="flex flex-wrap gap-2">
         {canEdit && <button type="button" disabled={busy} onClick={() => setEditing(true)} className="festival-button festival-button-primary min-h-11">แก้ไข · Edit</button>}
         {(letter.visibility === "link" || letter.visibility === "public") && <ShareButton title="จดหมายซานต้า" url={"/letters/" + letter.token} />}
-        {canEdit && letter.visibility !== "private" && <Link href="/gifts/new" onClick={() => rememberGiftItem("letters", letter.token, letter.recipientName || letter.message)}
-          className="festival-button festival-button-secondary min-h-11">ใส่ในของขวัญ · Attach to gift</Link>}
+        {canEdit && letter.visibility !== "private" && <GiftAttachLink kind="letters" token={letter.token} title={letter.recipientName || letter.message} className="festival-button festival-button-secondary min-h-11" />}
         <button type="button" disabled={busy} onClick={() => setConfirm(true)} className="festival-button festival-button-secondary min-h-11">ลบจดหมาย · Delete letter</button>
       </div>
       {confirm && <section aria-label="ยืนยันลบ · Confirm deletion" className="rounded-xl border border-[var(--border)] p-4">

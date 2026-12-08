@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { Feedback } from "@/components/ui/FestivalControls";
 import { updateWorkshopReceipt } from "@/lib/client/workshopDraft";
 import { ShareButton } from "@/components/ui/ShareButton";
-import { forgetGiftItem, rememberGiftItem } from "@/features/gifts/giftLibrary";
+import { GiftAttachLink } from "@/features/gifts/GiftAttachLink";
+import { forgetGiftItem } from "@/features/gifts/giftLibrary";
 import { readGlobeAppearance, readGlobeBase, type GlobeVisibility } from "./globeLayout";
 import { globeWrite } from "./globeRequest";
 import { SnowGlobeWorkshop } from "./SnowGlobeWorkshop";
@@ -112,8 +113,8 @@ export function MySnowGlobes() {
             setEditing(!editing);
           }}>{editing ? "กลับไปดู · View" : "แก้ไข · Edit"}</button>}
         {!editing && globe.visibility === "link" && <ShareButton url={"/globes/" + globe.share_token} title="ลูกแก้วหิมะ · Snow globe" />}
-        {canEdit && !editing && globe.visibility !== "private" && <Link href="/gifts/new" className="festival-button festival-button-secondary min-h-11"
-          onClick={() => rememberGiftItem("globes", globe.share_token, globe.message || "ลูกแก้วหิมะ · Snow globe")}>ใส่ในของขวัญ · Attach</Link>}
+        {canEdit && !editing && globe.visibility !== "private" && <GiftAttachLink kind="globes" token={globe.share_token} title={globe.message || "ลูกแก้วหิมะ · Snow globe"}
+          className="festival-button festival-button-secondary min-h-11" />}
         {!editing && <button type="button" disabled={pending} className="festival-button festival-button-secondary min-h-11"
           onClick={() => setConfirm(true)}>ลบลูกแก้ว · Delete globe</button>}
       </div>

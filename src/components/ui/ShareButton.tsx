@@ -50,7 +50,7 @@ export function ShareButton({ title = "Christmas & Happy New Year 2027", url, la
     <label htmlFor={id} className="text-sm">ลิงก์สำหรับแชร์ · Share link</label>
     <textarea id={id} ref={field} readOnly value={link} dir="ltr" rows={2}
       onFocus={event => event.currentTarget.select()}
-      className="w-full min-w-0 resize-none break-all rounded-lg border border-[var(--border)] bg-[var(--night)] px-3 py-2 font-mono text-sm" />
+      className="w-full min-w-0 resize-none break-all rounded-lg border border-[var(--border)] bg-[var(--night)] px-3 py-2 text-sm" />
     <div className="flex flex-wrap gap-2">
       <button type="button" onClick={copyLink} className="festival-button festival-button-secondary px-3 text-sm">
         คัดลอกลิงก์ · Copy Link

@@ -31,7 +31,7 @@
 
 :root {
   color-scheme: dark;
-  --festival-font: "Mountains of Christmas", "Noto Sans Thai", system-ui, sans-serif;
+  --festival-font: "Noto Sans Thai", system-ui, sans-serif;
   --night: #08172e;
   --panel: #14283f;
   --raised: #1d354f;
@@ -68,6 +68,11 @@ body {
   font-family: var(--festival-font);
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
+}
+
+.landing {
+  --festival-font: "Mountains of Christmas", "Noto Sans Thai", system-ui, sans-serif;
+  font-family: var(--festival-font);
 }
 
 :where(input, select, textarea, button), body .maplibregl-map {

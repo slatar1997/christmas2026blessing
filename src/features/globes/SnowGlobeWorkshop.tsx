@@ -7,6 +7,7 @@ import { captureWorkshopDraft, updateWorkshopReceipt, useDraftField } from "@/li
 import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
 
 import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
+import { GiftAttachLink } from "@/features/gifts/GiftAttachLink";
 import { ShareButton } from "@/components/ui/ShareButton";
 import Link from "next/link";
 import { forgetGiftItem, rememberGiftItem } from "@/features/gifts/giftLibrary";
@@ -36,6 +37,7 @@ interface SnowGlobeWorkshopProps {
   initialMessage?: string;
   initialSnowColor?: string;
   readOnly?: boolean;
+  giftDraft?: string;
 }
 
 export function SnowGlobeWorkshop({
@@ -46,6 +48,7 @@ export function SnowGlobeWorkshop({
   initialVisibility = "link",
   initialSnowColor = DEFAULT_SNOW_COLOR,
   readOnly = false,
+  giftDraft,
 }: SnowGlobeWorkshopProps) {
   const id = useId();
   const draftKey = initialToken ? "globe-edit-" + initialToken : "globe";
@@ -395,7 +398,7 @@ export function SnowGlobeWorkshop({
           setBase("bronze"); setMessage(""); setSnowColor(DEFAULT_SNOW_COLOR); setVisibility("link");
           markDraftSaved(JSON.stringify({ baseStyle: "bronze", objects: [], message: "", snowColor: DEFAULT_SNOW_COLOR, visibility: "link" }));
         }}>สร้างลูกแก้วใหม่ · New globe</button>}
-        {receiptToken && receiptVisibility !== "private" && <Link href="/gifts/new" className={styles.secondary}>ใส่ในของขวัญ · Attach to gift</Link>}
+        {receiptToken && receiptVisibility !== "private" && <GiftAttachLink kind="globes" token={receiptToken} gift={giftDraft} className={styles.secondary} />}
       </section>}
     </div>
   );

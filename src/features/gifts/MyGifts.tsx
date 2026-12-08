@@ -3,6 +3,7 @@
 import { useFestivalPhase } from "@/components/ui/FestivalRetention";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
 import { updateWorkshopReceipt } from "@/lib/client/workshopDraft";
@@ -13,19 +14,19 @@ import { giftRequest } from "./giftRequest";
 
 const unavailable = "เปิดข้อมูลไม่ได้ · Could not load your gifts";
 
-export function MyGifts() {
+export function MyGifts({ initialToken = "", initialEditing = false }: { initialToken?: string; initialEditing?: boolean }) {
+  const router = useRouter();
   const [list, setList] = useState<{ gifts: GiftSummary[]; more: boolean } | null>(null);
   const [gift, setGift] = useState<GiftOwned | null>(null);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(initialToken);
   const [page, setPage] = useState(0);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [editRequested, setEditing] = useState(false);
   const canEdit = useFestivalPhase() === "active";
-  const editing = canEdit && editRequested;
+  const editing = canEdit && initialEditing;
   const pending = useRef<{ token: string; revision: number; key: string } | null>(null);
   const lock = useRef(false);
 
@@ -44,7 +45,7 @@ export function MyGifts() {
   },[selected,page,version]);
 
   function show(token: string) {
-    setSelected(token); setList(null); setGift(null); setError(""); setNotice(""); setEditing(false); setConfirm(false);
+    setSelected(token); setList(null); setGift(null); setError(""); setNotice(""); setConfirm(false);
   }
 
   async function remove() {
@@ -64,7 +65,8 @@ export function MyGifts() {
       if (!response.ok) throw new Error((await response.json()).error || unavailable);
       pending.current = null;
       updateWorkshopReceipt("gift", token);
-      show("");
+      if (initialToken) router.replace("/gifts/mine");
+      else show("");
       setPage(0);
       setNotice("ลบของขวัญแล้ว · Gift deleted");
     } catch (problem) {
@@ -80,7 +82,7 @@ export function MyGifts() {
     <p className="text-sm text-[var(--muted)]">สิทธิ์จัดการอยู่ในเบราว์เซอร์นี้ การล้างคุกกี้จะทำให้เสียสิทธิ์ · Clearing this browser’s site data removes your editing access.</p>
     <div className="flex flex-wrap gap-2">
       <Link href="/gifts/new" className="festival-button festival-button-primary min-h-11">สร้างของขวัญ · Create</Link>
-      {selected && <button type="button" disabled={deleting} onClick={() => show("")}
+      {selected && <button type="button" disabled={deleting} onClick={() => { if (initialToken) router.replace("/gifts/mine"); else show(""); }}
         className="festival-button festival-button-secondary min-h-11">กลับไปรายการ · Back to list</button>}
     </div>
     {notice && <Feedback tone="success">{notice}</Feedback>}
@@ -113,7 +115,7 @@ export function MyGifts() {
       <p className="text-sm text-[var(--muted)]">{gift.open_day ? "เปิดตามเวลาไทย · " + gift.open_day : "เปิดได้ทันที · Open anytime"}</p>
       <div className="flex flex-wrap gap-2">
         <Link href={"/gifts/" + gift.share_token} className="festival-button festival-button-primary min-h-11">ดูของขวัญ · View</Link>
-        {canEdit && <button type="button" className="festival-button festival-button-secondary min-h-11" onClick={() => {setConfirm(false);setEditing(true);}}>แก้ไข · Edit</button>}
+        {canEdit && <Link href={"/gifts/mine?edit=" + gift.share_token} className="festival-button festival-button-secondary min-h-11">แก้ไข · Edit</Link>}
         {gift.visibility === "link" && <ShareButton url={"/gifts/" + gift.share_token} title="กล่องของขวัญ · Christmas gift" />}
         <button type="button" className="festival-button festival-button-secondary min-h-11" onClick={() => setConfirm(true)}>ลบ · Delete</button>
       </div>
@@ -126,9 +128,9 @@ export function MyGifts() {
       </div>}
     </section>}
     {gift && editing && <>
-      <button type="button" className="festival-button festival-button-secondary min-h-11" onClick={() => setEditing(false)}>กลับไปดู · Back to gift</button>
+      <Link href={"/gifts/mine?gift=" + gift.share_token} className="festival-button festival-button-secondary min-h-11">กลับไปดู · Back to gift</Link>
       <GiftWorkshop key={gift.share_token + ":" + gift.revision} initial={gift} onSaved={() => {
-        setEditing(false);setGift(null);setNotice("บันทึกการแก้ไขแล้ว · Changes saved");setVersion(v => v+1);
+        router.replace("/gifts/mine?gift=" + gift.share_token);
       }} />
     </>}
   </main>;

@@ -5,7 +5,6 @@ import { RetentionNotice } from "@/components/ui/FestivalRetention";
 import { enablePremiumAudio, preloadFireworkSounds } from "@/scenes/premiumFireworkAudio";
 import { Feedback } from "@/components/ui/FestivalControls";
 import { captureWorkshopDraft, updateWorkshopReceipt, useDraftField } from "@/lib/client/workshopDraft";
-import { useUnsavedDraft } from "@/lib/client/useUnsavedDraft";
 
 import Link from "next/link";
 import { giftRequest } from "./giftRequest";
@@ -30,10 +29,14 @@ import { GIFT_PHOTO_BYTES, isGiftPhotoPath } from "./giftPhotos";
 type GiftPhoto = { path: string; previewUrl: string; name: string; busy: boolean; error: string };
 const emptyPhoto: GiftPhoto = { path: "", previewUrl: "", name: "", busy: false, error: "" };
 
+function useGiftDraftField(workshop: string, field: string, initial: string, enabled = true) {
+  return useDraftField(workshop, field, initial, { enabled, persistent: true });
+}
+
 export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSaved?: () => void }) {
   const draftKey = initial ? "gift-edit-" + initial.share_token : "gift";
   const appearance = readGiftAppearance(initial?.box_shape,initial?.paper_color,initial?.ribbon_color);
-  const [stepValue, setStepValue] = useDraftField(draftKey,"step","0");
+  const [stepValue, setStepValue] = useGiftDraftField(draftKey,"step","0");
   const step = (stepValue === "1" ? 1 : stepValue === "2" ? 2 : 0);
   const panelHeading = useRef<HTMLHeadingElement>(null);
   const setStep = (next: number) => {
@@ -44,15 +47,15 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
     });
   };
   const [mode, setMode] = useState<"create" | "receive">("create");
-  const [shape, setShape] = useDraftField(draftKey,"shape",appearance.shape);
-  const [paper, setPaper] = useDraftField(draftKey,"paper",appearance.paper);
-  const [ribbon, setRibbon] = useDraftField(draftKey,"ribbon",appearance.ribbon);
-  const [senderName, setSenderName] = useDraftField(draftKey,"sender",initial?.sender_name ?? "");
-  const [skyName, setSkyName] = useDraftField(draftKey,"skyName",initial?.sky_name ?? "");
-  const [wish, setWish] = useDraftField(draftKey,"wish",initial?.wish_text ?? "");
-  const [songUrl, setSongUrl] = useDraftField(draftKey,"songUrl",initial?.song_url ?? "");
+  const [shape, setShape] = useGiftDraftField(draftKey,"shape",appearance.shape);
+  const [paper, setPaper] = useGiftDraftField(draftKey,"paper",appearance.paper);
+  const [ribbon, setRibbon] = useGiftDraftField(draftKey,"ribbon",appearance.ribbon);
+  const [senderName, setSenderName] = useGiftDraftField(draftKey,"sender",initial?.sender_name ?? "");
+  const [skyName, setSkyName] = useGiftDraftField(draftKey,"skyName",initial?.sky_name ?? "");
+  const [wish, setWish] = useGiftDraftField(draftKey,"wish",initial?.wish_text ?? "");
+  const [songUrl, setSongUrl] = useGiftDraftField(draftKey,"songUrl",initial?.song_url ?? "");
   const song = readSongAttachment(songUrl);
-  const [photoDraft,setPhotoDraft] = useDraftField(draftKey,"photos",JSON.stringify((initial?.photos ?? []).map(path => ({path,name:""}))));
+  const [photoDraft,setPhotoDraft] = useGiftDraftField(draftKey,"photos",JSON.stringify((initial?.photos ?? []).map(path => ({path,name:""}))));
   const draftPhotos = useMemo(() => {
     try {
       const data = JSON.parse(photoDraft) as { path: string; name: string }[];
@@ -63,9 +66,9 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
   useEffect(() => { photoDraftRef.current = draftPhotos; },[draftPhotos]);
   useEffect(() => { preloadFireworkSounds(); }, []);
   const [photoUi,setPhotoUi] = useState([emptyPhoto, emptyPhoto]);
-  const [draftId,setDraftId] = useDraftField(draftKey,"draftId","");
+  const [draftId,setDraftId] = useGiftDraftField(draftKey,"draftId","");
   const draftIdRef = useRef("");
-  const [submission,setSubmission] = useDraftField(draftKey,"request","");
+  const [submission,setSubmission] = useGiftDraftField(draftKey,"request","");
   const photos = photoUi.map((state,index) => {
     const saved = draftPhotos[index];
     if (!saved?.path) return state;
@@ -76,14 +79,14 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
     return { ...state,...saved, previewUrl: state.previewUrl || "/api/gifts/photo?" + query };
   });
   const [creatingLink, setCreatingLink] = useState(false);
-  const [receipt, setReceipt] = useDraftField(draftKey, "receipt", "", { enabled: !initial });
+  const [receipt, setReceipt] = useGiftDraftField(draftKey, "receipt", "", !initial);
   const [receiptToken, receiptVisibility] = receipt.split(":");
   const shareUrl = receiptVisibility === "link" ? "/gifts/" + receiptToken : "";
-  const [openDay, setOpenDay] = useDraftField(draftKey,"openDay",initial?.open_day ?? "");
-  const [release, setRelease] = useDraftField(draftKey,"release",initial?.open_day ? "scheduled" : "instant");
-  const [visibility,setVisibility] = useDraftField(draftKey,"visibility",initial?.visibility ?? "link");
-  const [letterLink, setLetterLink] = useDraftField(draftKey,"letterLink",initial?.letterToken ?? "");
-  const [globeLink, setGlobeLink] = useDraftField(draftKey,"globeLink",initial?.globeToken ?? "");
+  const [openDay, setOpenDay] = useGiftDraftField(draftKey,"openDay",initial?.open_day ?? "");
+  const [release, setRelease] = useGiftDraftField(draftKey,"release",initial?.open_day ? "scheduled" : "instant");
+  const [visibility,setVisibility] = useGiftDraftField(draftKey,"visibility",initial?.visibility ?? "link");
+  const [letterLink, setLetterLink] = useGiftDraftField(draftKey,"letterLink",initial?.letterToken ?? "");
+  const [globeLink, setGlobeLink] = useGiftDraftField(draftKey,"globeLink",initial?.globeToken ?? "");
   const [linkError, setLinkError] = useState("");
   const savingLink = useRef(false);
 
@@ -171,9 +174,6 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
     }
   }
 
-  const draft = JSON.stringify([shape,paper,ribbon,senderName,skyName,wish,songUrl,photoDraft,openDay,release,letterLink,globeLink,visibility]);
-  const markDraftSaved = useUnsavedDraft(draft);
-
   async function handleCreateShareLink() {
     if (savingLink.current || receiptToken || photos.some((photo) => photo.busy)) return;
     if (songUrl.trim() && !song) {
@@ -188,8 +188,8 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
         shape, paper, ribbon, skyName, senderName, wishText: wish, visibility,
         songUrl: song?.value,
         photoPaths: photos.map(photo => photo.path).filter(Boolean),
-        letterToken: initial && !initial.letterToken && !letterLink.trim() ? undefined : readGiftAttachmentToken(letterLink,"letters",window.location.origin),
-        globeToken: initial && !initial.globeToken && !globeLink.trim() ? undefined : readGiftAttachmentToken(globeLink,"globes",window.location.origin),
+        letterToken: initial && (initial.letterToken ?? "") === letterLink.trim() ? undefined : readGiftAttachmentToken(letterLink,"letters",window.location.origin),
+        globeToken: initial && (initial.globeToken ?? "") === globeLink.trim() ? undefined : readGiftAttachmentToken(globeLink,"globes",window.location.origin),
         openDay: release === "scheduled" ? openDay || "2027-01-01" : null,
         draftId: getDraftId(),
         ...(initial && {action:"edit",token:initial.share_token,revision:initial.revision}),
@@ -199,13 +199,12 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
       try { previous = JSON.parse(submission || "{}"); } catch { /* New request. */ }
       const key = previous.payload === serialized && previous.key ? previous.key : crypto.randomUUID();
       setSubmission(JSON.stringify({payload:serialized,key}));
-      const clearSavedDraft = captureWorkshopDraft(draftKey);
+      const clearSavedDraft = captureWorkshopDraft(draftKey, true);
       const res = await giftRequest("/api/gifts",{
         method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,idempotencyKey:key}),
       });
       const data = await res.json().catch(() => null);
       if (res.ok && typeof data?.token === "string") {
-        markDraftSaved(draft);
         clearSavedDraft();
         if (initial) updateWorkshopReceipt("gift", data.token, visibility);
         setReceipt(data.token + ":" + visibility);
@@ -235,9 +234,6 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
     clearPhotoPreview(0); clearPhotoPreview(1);
     setDraftId(""); draftIdRef.current = "";
     setSubmission(""); setLinkError(""); setReceipt("");
-    markDraftSaved(JSON.stringify([appearance.shape,appearance.paper,appearance.ribbon,initial?.sender_name ?? "",
-      initial?.sky_name ?? "",initial?.wish_text ?? "",initial?.song_url ?? "",startingPhotos,initial?.open_day ?? "",
-      startingRelease,initial?.letterToken ?? "",initial?.globeToken ?? "",initial?.visibility ?? "link"]));
   }
 
   function handleOpenGift() {
@@ -273,6 +269,9 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
         {mode === "create" && receiptToken ? <div className="grid min-w-0 gap-3">
           <Feedback tone="success">บันทึกแล้ว · Gift saved</Feedback>
           {shareUrl && <ShareButton title="กล่องของขวัญ · Christmas gift" url={shareUrl} showLink />}
+          <Link href={"/gifts/mine?edit=" + receiptToken} className="festival-button festival-button-secondary">
+            แก้ไขของขวัญ · Edit gift
+          </Link>
           <button type="button" className="festival-button festival-button-secondary" onClick={resetDraft}>
             สร้างของขวัญใหม่ · New gift
           </button>
@@ -432,8 +431,8 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
                     ))}
                   </div>
                 </fieldset>
-                <GiftItemPicker kind="letters" value={letterLink} onChange={setLetterLink} />
-                <GiftItemPicker kind="globes" value={globeLink} onChange={setGlobeLink} />
+                <GiftItemPicker gift={initial?.share_token} kind="letters" value={letterLink} onChange={setLetterLink} />
+                <GiftItemPicker gift={initial?.share_token} kind="globes" value={globeLink} onChange={setGlobeLink} />
               </div>
             )}
 
