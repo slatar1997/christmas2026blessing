@@ -77,8 +77,8 @@ export function MyGifts({ initialToken = "", initialEditing = false }: { initial
     }
   }
 
-  return <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6 sm:px-8">
-    <h1 className="text-2xl font-bold text-[var(--action)]">ของขวัญของฉัน · My Gifts</h1>
+  return <main className="festival-container w-full space-y-4 py-8">
+    <h2 className="text-xl font-bold">ของขวัญของฉัน · My Gifts</h2>
     <p className="text-sm text-[var(--muted)]">สิทธิ์จัดการอยู่ในเบราว์เซอร์นี้ การล้างคุกกี้จะทำให้เสียสิทธิ์ · Clearing this browser’s site data removes your editing access.</p>
     <div className="flex flex-wrap gap-2">
       <Link href="/gifts/new" className="festival-button festival-button-primary min-h-11">สร้างของขวัญ · Create</Link>
@@ -93,11 +93,11 @@ export function MyGifts({ initialToken = "", initialEditing = false }: { initial
     </div>}
     {!error && (selected ? !gift : !list) && <p role="status" className="flex gap-2"><LoadingSpinner /> กำลังโหลด · Loading…</p>}
     {!selected && list && <>
-      {list.gifts.length === 0 && <p className="rounded-xl border border-[var(--border)] p-5">ยังไม่มีของขวัญในเบราว์เซอร์นี้ · No gifts in this browser</p>}
+      {list.gifts.length === 0 && <p className="festival-editor-panel">ยังไม่มีของขวัญในเบราว์เซอร์นี้ · No gifts in this browser</p>}
       <ul className="grid gap-2">
         {list.gifts.map(item => <li key={item.share_token}>
           <button type="button" onClick={() => show(item.share_token)}
-            className="flex min-h-12 w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-4 py-2 text-left">
+            className="flex min-h-12 w-full flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-2 py-3 text-left hover:bg-[var(--panel)]">
             <span className="break-all font-semibold">{item.sky_name || "กล่องของขวัญ · Gift"}</span>
             <span className="text-sm text-[var(--muted)]">{item.visibility === "private" ? "ส่วนตัว · Private" : "ผ่านลิงก์ · Link"}{item.open_day && " · " + item.open_day}</span>
           </button>

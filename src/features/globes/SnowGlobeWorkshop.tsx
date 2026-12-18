@@ -293,11 +293,6 @@ export function SnowGlobeWorkshop({
         </div>
         {message.trim() && <p className={styles.engraving} dir="auto"><span className="sr-only">ข้อความสลัก · Engraving </span>{message.trim()}</p>}
         <div className={styles.controls}>
-          <div role="group" aria-label="ซูมลูกแก้ว" className={styles.zoomControls}>
-            <button type="button" aria-label="ซูมออก · Zoom out" onClick={() => changeZoom(1 / 1.18)} disabled={zoom <= MIN_ZOOM}><Minus size={17} /></button>
-            <button type="button" aria-label="ซูมเข้า · Zoom in" onClick={() => changeZoom(1.18)} disabled={zoom >= MAX_ZOOM}><Plus size={17} /></button>
-            <button type="button" aria-label="คืนมุมมองเดิม · Reset view" onClick={resetView}><RotateCcw size={16} /></button>
-          </div>
           <button
           type="button"
           onClick={triggerShake}
@@ -306,12 +301,20 @@ export function SnowGlobeWorkshop({
           <Sparkles className="h-4 w-4" aria-hidden="true" />
           เขย่าลูกแก้ว · Shake
           </button>
+        </div>
+        <details className="festival-disclosure mt-2 w-full max-w-sm px-2">
+          <summary className="text-sm">มุมมองและเอฟเฟกต์ · View and effects</summary>
+          <div role="group" aria-label="ซูมลูกแก้ว" className={styles.zoomControls}>
+            <button type="button" aria-label="ซูมออก · Zoom out" onClick={() => changeZoom(1 / 1.18)} disabled={zoom <= MIN_ZOOM}><Minus size={17} /></button>
+            <button type="button" aria-label="ซูมเข้า · Zoom in" onClick={() => changeZoom(1.18)} disabled={zoom >= MAX_ZOOM}><Plus size={17} /></button>
+            <button type="button" aria-label="คืนมุมมองเดิม · Reset view" onClick={resetView}><RotateCcw size={16} /></button>
+          </div>
           <label className="flex min-h-11 items-center gap-2 text-xs text-[var(--muted)]">
             <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={(event) => setLessMotion(event.target.checked)} />
             ลดเอฟเฟกต์ · Reduce motion
           </label>
-        </div>
         <div className="text-center"><GraphicsQualitySelect quality={quality} onChange={setQuality} /></div>
+        </details>
         <p id={id + "-interaction"} className={styles.hint}>
           {moveMode ? "ลากเพื่อย้าย · Drag to move" : spinning ? "แตะเพื่อหยุด · Tap to stop" : "ลากเพื่อหมุน กางสองนิ้วเพื่อซูม · Drag to orbit, pinch to zoom"}
         </p>
@@ -325,7 +328,7 @@ export function SnowGlobeWorkshop({
         {!completed && <fieldset disabled={saving} className={styles.editor}>
           <fieldset>
             <legend>ของตกแต่ง · Decorations <span> {objects.length}/{GLOBE_LIMIT}</span></legend>
-            <div className={styles.catalog}>
+            <div className={`${styles.catalog} ${styles.decorations}`}>
               {GLOBE_OBJECTS.map(object => <button key={object.id} type="button"
                 className={styles.option}
                 onClick={() => addObject(object.id)} disabled={objects.length >= GLOBE_LIMIT}>
@@ -364,8 +367,9 @@ export function SnowGlobeWorkshop({
                 onChange={event => editObject({ scale: Number(event.target.value) })} /></label>
             </>}
           </fieldset>}
-          <fieldset>
-            <legend>ฐานและหิมะ · Base & snow</legend>
+          <details className="festival-disclosure">
+            <summary>ฐานและหิมะ · Base &amp; snow</summary>
+          <fieldset className="pb-3">
             <div className={styles.catalog}>
               {GLOBE_BASES.map(item => <button key={item.id} type="button" className={styles.option}
                 aria-pressed={base === item.id} onClick={() => setBase(item.id)}>
@@ -377,6 +381,7 @@ export function SnowGlobeWorkshop({
             </label>
             <label className={styles.label}>สีหิมะ · Snow color<input type="color" value={snowColor} onChange={event => setSnowColor(event.target.value)} /></label>
           </fieldset>
+          </details>
           <label className={styles.label}>การมองเห็น · Visibility
             <select value={visibility} onChange={event => setVisibility(event.target.value)}>
               <option value="link">ทุกคนที่มีลิงก์ · Anyone with link</option>

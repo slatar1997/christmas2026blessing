@@ -447,7 +447,7 @@ function SceneExperienceStage({
         data-scene-viewport
         onPointerDown={hover.close}
         aria-label={`ฉาก ${location.nameTh}`}
-        className="absolute inset-0 overflow-hidden bg-gradient-to-b from-[#254b75] via-[#283d3c] to-[#392f2c] [container-type:size]"
+        className="festival-scene-photo absolute inset-0 overflow-hidden [container-type:size]"
       >
         {frame && <div
           data-scene-frame
@@ -464,6 +464,7 @@ function SceneExperienceStage({
             sizes={imageSizes}
             loading="eager"
             fetchPriority="high"
+            onLoad={event => event.currentTarget.setAttribute("data-loaded", "")}
             className="object-contain"
           />
 
@@ -670,7 +671,7 @@ function SceneExperienceStage({
             hidden={photo}
             ref={storyRef}
             data-scene-story
-            className={`pointer-events-none absolute left-4 z-10 max-w-[calc(100%-2rem)] sm:left-10 sm:max-w-md ${compact ? "bottom-[calc(env(safe-area-inset-bottom)+6.25rem)]" : "bottom-16"}`}
+            className={`festival-scene-story pointer-events-none absolute left-4 z-10 max-w-[calc(100%-2rem)] sm:left-10 sm:max-w-md ${compact ? "bottom-[calc(env(safe-area-inset-bottom)+6.25rem)]" : "bottom-16"}`}
             style={compact && drawerOpen ? { bottom: compactStoryBottom } : undefined}
           >
             <p className="mb-1 text-sm font-medium text-[var(--action-hover)]">
@@ -678,7 +679,7 @@ function SceneExperienceStage({
             </p>
             <h2
               lang="en"
-              className={`font-display font-bold leading-[0.95] [overflow-wrap:anywhere] text-[var(--text)] drop-shadow-[0_4px_24px_rgba(8,21,18,0.85)] ${compact && viewport.height < 540 ? "text-3xl" : "text-5xl sm:text-7xl"}`}
+              className={`font-display font-bold leading-[0.95] [overflow-wrap:anywhere] text-[var(--text)] drop-shadow-[0_4px_24px_rgba(8,21,18,0.85)] ${compact && viewport.height < 540 ? "text-3xl" : "text-4xl sm:text-6xl"}`}
             >
               Christmas
               <br />
@@ -694,17 +695,12 @@ function SceneExperienceStage({
                   setMode("decorate");
                   setDrawerOpen(true);
                 }}
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[var(--action)] px-5 text-sm font-bold text-[var(--action-ink)] shadow-lg transition hover:bg-[var(--action-hover)]"
+                className="festival-button festival-button-primary min-h-12 text-sm"
               >
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
                 <span>ประดับต้นคริสต์มาส</span>
               </button>
-              <Link
-                href="/gifts/new"
-                className="inline-flex min-h-12 items-center rounded-xl border border-[var(--border)] bg-[var(--panel)]/90 px-4 text-sm font-semibold text-[var(--text)] backdrop-blur-md hover:border-[var(--action)]"
-              >
-                สร้างกล่องของขวัญ
-              </Link>
+
             </div>}
           </div>
         )}
@@ -739,26 +735,6 @@ function SceneExperienceStage({
         </div>
 
         <div className="flex items-center gap-2">
-          {growth && (
-            <span
-              data-growth-badge="true"
-              className={`hidden min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold backdrop-blur-md sm:inline-flex ${
-                growth.level === 6
-                  ? "border-[var(--action)] bg-[var(--night)]/95 text-[var(--action)] shadow-[0_0_14px_rgba(242,197,114,0.3)]"
-                  : "border-[var(--border)] bg-[var(--night)]/90 text-[var(--text)]"
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[var(--action)]" aria-hidden="true" />
-              <span>
-                ระดับ {growth.level}/6 · {growth.totalHangs} คำอวยพร
-              </span>
-            </span>
-          )}
-          <span title={CONNECTION_LABELS[connection][1]} aria-label={CONNECTION_LABELS[connection].join(" · ")}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--night)]/90 px-2.5 text-xs text-[var(--muted)]">
-            {connection === "connected" ? <Users size={15} aria-hidden="true" /> : <WifiOff size={15} aria-hidden="true" />}
-            <span>{CONNECTION_LABELS[connection][0]}{onlineCount !== null ? ` · ${onlineCount} เบราว์เซอร์` : ""}</span>
-          </span>
           <SceneSettings preferences={preferences} quality={quality} onSave={save} fullscreen={fullscreen}
             onFullscreen={onFullscreen} onPhoto={onPhoto} suspended={photo} />
         </div>
@@ -789,10 +765,10 @@ function SceneExperienceStage({
         aria-label="แผงกิจกรรม"
         aria-hidden={!drawerOpen}
         inert={!drawerOpen}
-        className={`absolute z-30 flex min-h-0 flex-col overflow-hidden border border-[var(--border)] bg-[var(--panel)]/90 shadow-2xl backdrop-blur-sm motion-safe:transition-[translate,opacity] motion-safe:duration-300 motion-safe:ease-out ${
+        className={`absolute z-30 flex min-h-0 flex-col overflow-hidden border border-[var(--border)] bg-[var(--panel)]/98 shadow-xl motion-safe:transition-[translate,opacity] motion-safe:duration-300 motion-safe:ease-out ${
           compact
             ? `bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] rounded-2xl ${compactSideWidth ? "left-3" : "inset-x-3 mx-auto max-w-lg"}`
-            : "left-4 top-[7.5rem] rounded-3xl"
+            : "left-4 top-[7.5rem] rounded-xl"
         } ${drawerOpen ? "opacity-100" : `pointer-events-none opacity-0 ${compact ? "translate-y-[calc(100%+1rem)]" : "-translate-x-[calc(100%+1rem)]"}`}`}
         style={compact
           ? {
@@ -802,7 +778,7 @@ function SceneExperienceStage({
           : {
             width: sidebarWidth,
             maxHeight: mode === "scene"
-              ? `calc(100% - ${172 + storyHeight}px)`
+              ? `calc(100% - ${196 + storyHeight}px)`
               : "calc(100% - 8.5rem)",
           }}
       >
@@ -838,10 +814,7 @@ function SceneExperienceStage({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-4">
-          {growth && <TreeProgress growth={growth} lockedOccupied={lockedOccupied} />}
-          <RetentionNotice />
-
-          <div className="mb-4 grid grid-cols-3 border-b border-[var(--border)]">
+                    <div className="mb-2 grid grid-cols-3 border-b border-[var(--border)]">
             <button
               type="button"
               onClick={() => { setPreview(null); setMode(canDecorate ? "decorate" : "scene"); }}
@@ -871,6 +844,17 @@ function SceneExperienceStage({
               ของฉัน <span className="sr-only">· My Wishes</span>
             </button>
           </div>
+          <details className="festival-disclosure mb-4">
+            <summary className="text-sm">สถานะต้นไม้และชุมชน</summary>
+          <div title={CONNECTION_LABELS[connection][1]}
+            className="flex min-w-0 items-center gap-2 py-1 text-xs text-[var(--muted)]">
+            {connection === "connected" ? <Users size={15} aria-hidden="true" /> : <WifiOff size={15} aria-hidden="true" />}
+            <span>{CONNECTION_LABELS[connection][0]}{onlineCount !== null ? ` · ${onlineCount} เบราว์เซอร์` : ""}</span>
+          </div>
+            {growth && <TreeProgress growth={growth} lockedOccupied={lockedOccupied} />}
+            <RetentionNotice />
+          </details>
+
 
           {mode === "mine" ? (
             <MyWishes locationId={location.id} revision={readerSignal.revision} onOpen={openWish} onRecover={recoverDraft} onChange={retryTree} />
@@ -976,6 +960,10 @@ function SceneExperienceStage({
                 className="min-h-11 self-start text-xs text-[var(--muted)] underline">ล้างร่าง · Clear draft</button>}
             </form>
           ) : null}
+          {canDecorate && <Link href="/gifts/new" prefetch={false}
+            className="mt-3 inline-flex min-h-11 items-center self-start text-sm text-[var(--action)]">
+            ส่งกล่องของขวัญ
+          </Link>}
         </div>
       </aside>
 

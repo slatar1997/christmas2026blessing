@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, Menu, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Gift, Mail, MapPin, Menu, Snowflake, Sparkles, TreePine, X } from "lucide-react";
 import { useState } from "react";
-import { ACTIVITIES } from "@/config/activities";
+import { ACTIVITIES, FESTIVAL_EXPERIENCE } from "@/config/activities";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { HeaderMusicSlot } from "@/components/ui/HomeMusicPlayer";
 
+const activityIcons = { tree: TreePine, locations: MapPin, letter: Mail, globe: Snowflake, gift: Gift, countdown: Sparkles };
+const workshopRoutes = /^\/(activities|letters|globes|gifts)(\/|$)/;
+
 interface SiteHeaderProps {
-  title: string;
+  title?: string;
   countdownLocationId?: string;
   backHref?: string;
 }
@@ -18,102 +21,77 @@ export function SiteHeader({ title, countdownLocationId, backHref }: SiteHeaderP
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
+  function isSection(section: typeof FESTIVAL_EXPERIENCE[number]["section"]) {
+    if (section === "scene") return /^\/(scene|community)(\/|$)/.test(pathname);
+    if (section === "workshops") return workshopRoutes.test(pathname);
+    return pathname === "/locations";
+  }
+
   return (
     <>
-      <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--night)]/95 px-3 backdrop-blur-md sm:px-6">
-        <div className="flex min-w-0 shrink-0 items-center gap-1">
-        {backHref && <Link href={backHref} aria-label="ย้อนกลับไปหน้ากิจกรรม" title="ย้อนกลับไปหน้ากิจกรรม" className="festival-icon-button shrink-0">
-          <ChevronLeft size={18} aria-hidden="true" />
-          <span aria-hidden="true" className="text-[var(--action)] sm:hidden">✦</span>
-        </Link>}
-        <Link
-          href="/"
-          className={`font-display min-h-11 min-w-11 items-center gap-1.5 text-lg font-bold text-[var(--text)] sm:text-xl ${backHref ? "hidden sm:flex" : "flex"}`}
-          aria-label="กลับหน้าแรก"
-        >
-          <span className="text-[var(--action)]" aria-hidden="true">
-            ✦
-          </span>
-          <span lang="en" className="hidden sm:inline">
-            Christmas &amp; New Year{" "}
-            <span className="text-[var(--action)]">2027</span>
-          </span>
-        </Link>
-        </div>
-
-        <h1
-          tabIndex={-1}
-          className="truncate text-center text-sm font-bold text-[var(--text)] sm:text-base"
-        >
-          {title}
-        </h1>
-
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <HeaderMusicSlot />
-          {pathname !== "/activities" && !backHref && (
-            <Link
-              href="/activities"
-              className="festival-button festival-button-secondary px-2.5 text-xs sm:px-3 sm:text-sm"
-            >
-              กิจกรรม
+      <header className="festival-header">
+        <div className="festival-header-inner">
+          <div className="festival-header-brand">
+            {backHref && <Link href={backHref} aria-label="ย้อนกลับไปหน้ากิจกรรม" className="festival-icon-button shrink-0">
+              <ChevronLeft size={19} aria-hidden="true" />
+            </Link>}
+            <Link href="/" className="festival-brand" aria-label="หน้าแรกเทศกาล" aria-current={pathname === "/" ? "page" : undefined}>
+              <Sparkles size={19} aria-hidden="true" />
+              <span lang="en">Christmas <span>2026</span></span>
             </Link>
-          )}
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-label="เมนู"
-            aria-expanded={open}
-            aria-controls="festival-menu"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#be656e] bg-[var(--accent)] px-3 text-xs font-bold text-[var(--text)] transition hover:bg-[var(--accent-hover)] sm:text-sm"
-          >
-            <Menu className="h-4 w-4" aria-hidden="true" />
-            <span className={backHref ? "hidden sm:inline" : undefined}>เมนู</span>
-          </button>
+          </div>
+
+          <nav className="festival-primary-nav" aria-label="เส้นทางหลัก">
+            {FESTIVAL_EXPERIENCE.map(({ href, title: label, section }) => (
+              <Link key={href} href={href} prefetch={false} aria-current={isSection(section) ? "location" : undefined}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+
+          {title && <h1 tabIndex={-1} className="festival-page-title">{title}</h1>}
+          <div className="festival-header-actions">
+            <HeaderMusicSlot />
+            <button type="button" className="festival-icon-button festival-menu-trigger" onClick={() => setOpen(true)}
+              aria-label="เมนู" aria-expanded={open} aria-controls={open ? "festival-menu" : undefined}>
+              <Menu size={20} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </header>
 
       {open && (
-        <ModalDialog
-          id="festival-menu"
-          aria-label="เมนูเทศกาล"
-          onDismiss={() => setOpen(false)}
-          dismissOnBackdrop
-          className="fixed inset-y-0 right-0 left-auto m-0 h-dvh rounded-l-[var(--radius-modal)] max-h-none w-full max-w-sm overflow-y-auto border-l border-[var(--border)] bg-[var(--panel)] p-5 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
-        >
-          <div className="flex items-center justify-between pb-3">
-            <h2 className="text-lg font-bold text-[var(--text)]">เมนูเทศกาล</h2>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="ปิดเมนู" title="ปิดเมนู"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--raised)] text-[var(--text)] hover:border-[var(--action)]"
-            >
-              <X className="h-5 w-5" />
+        <ModalDialog id="festival-menu" aria-labelledby="festival-menu-title" onDismiss={() => setOpen(false)} dismissOnBackdrop
+          className="festival-menu">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="festival-menu-title" className="text-lg">เมนูเทศกาล</h2>
+            <button type="button" className="festival-icon-button" aria-label="ปิดเมนู" onClick={() => setOpen(false)}>
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
-
-          <nav className="flex flex-col gap-1" aria-label="เมนูหลัก">
-            {ACTIVITIES.map(({ href, shortTitle: label }) => {
-              const destination = countdownLocationId && href === "/countdown/bangkok"
-                ? `/countdown/${countdownLocationId}`
-                : href;
-              const active = pathname === destination;
-              return (
-                <Link
-                  key={href}
-                  href={destination}
-                  onClick={() => setOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-[var(--raised)] text-[var(--action)]"
-                      : "text-[var(--text)] hover:bg-[var(--raised)]"
-                  }`}
-                >
-                  {label}
-                </Link>
-              );
-            })}
+          <nav aria-label="เมนูหลัก">
+            <ul className="festival-menu-primary">
+              {FESTIVAL_EXPERIENCE.map(({ href, title: label, section }) => (
+                <li key={href}>
+                  <Link href={href} prefetch={false} onClick={() => setOpen(false)} aria-current={isSection(section) ? "location" : undefined}>
+                    {label}<ChevronRight size={17} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <ul className="festival-menu-activities">
+              {ACTIVITIES.filter(({ id }) => id !== "locations").map(({ href, title: label, id }) => {
+                const destination = countdownLocationId && id === "countdown" ? `/countdown/${countdownLocationId}` : href;
+                const base = destination.split("?")[0];
+                const Icon = activityIcons[id];
+                const active = pathname === base || (id === "countdown" && pathname.startsWith("/countdown/"));
+                return (
+                  <li key={href}><Link href={destination} prefetch={false} onClick={() => setOpen(false)} aria-current={active ? "location" : undefined}>
+                    <Icon size={18} aria-hidden="true" /><span>{label}</span><ChevronRight size={17} aria-hidden="true" />
+                  </Link></li>
+                );
+              })}
+            </ul>
           </nav>
         </ModalDialog>
       )}

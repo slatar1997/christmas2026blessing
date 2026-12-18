@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./festival.css";
 
 @theme {
   --text-xs: 0.8125rem;
@@ -32,12 +33,14 @@
 :root {
   color-scheme: dark;
   --festival-font: "Noto Sans Thai", system-ui, sans-serif;
-  --night: #08172e;
-  --panel: #14283f;
-  --raised: #1d354f;
-  --text: #f5f7fa;
-  --muted: #b8c8da;
-  --border: #657b93;
+  --festival-editorial-font: "Cormorant Garamond", "Noto Serif Thai", Georgia, serif;
+  --night: #0a1524;
+  --panel: #142231;
+  --raised: #1d3040;
+  --text: #f6f2ea;
+  --muted: #c0c9ce;
+  --line: #344654;
+  --border: #687c88;
   --action: #e6c98a;
   --action-hover: #ffda89;
   --action-pressed: #d6a756;
@@ -49,9 +52,9 @@
   --error: #ffb2a4;
   --evergreen: #245c47;
   --ivory: #fff0d6;
-  --radius-control: 12px;
-  --radius-card: 14px;
-  --radius-modal: 20px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-modal: 14px;
   --ui-transition: 180ms;
   --firework-name: #ff91b3;
   --firework-wish: #ffc775;
@@ -68,11 +71,6 @@ body {
   font-family: var(--festival-font);
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
-}
-
-.landing {
-  --festival-font: "Mountains of Christmas", "Noto Sans Thai", system-ui, sans-serif;
-  font-family: var(--festival-font);
 }
 
 :where(input, select, textarea, button), body .maplibregl-map {
@@ -383,11 +381,16 @@ body {
 }
 
 @layer base {
+  :where(.festival-button) { gap: .5rem; padding-inline: .875rem; }
   :where(input:not([type="range"], [type="file"], [type="checkbox"], [type="radio"], [type="color"]), select, textarea) {
     border-radius: var(--radius-control);
   }
   :where(select, input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"])) {
     min-height: 44px;
+  }
+  :where(select:not([multiple], [size])) {
+    line-height: 1.35;
+    padding-block: .375rem;
   }
   :where(button, input, select, textarea):disabled { cursor: not-allowed; }
 }

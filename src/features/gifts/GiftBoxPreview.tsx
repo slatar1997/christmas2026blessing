@@ -72,7 +72,10 @@ export function GiftBoxPreview({ appearance, openedAt, animating = false, photoU
         </span>
         <GiftBoxScene {...appearance} quality={quality} angle={angle} openedAt={openedAt} reduced={reduced} animating={animating} />
       </button>
-      <div className="text-center"><GraphicsQualitySelect quality={quality} onChange={setQuality} /></div>
+      <details className="festival-disclosure mx-auto mt-2 w-full max-w-sm px-2">
+        <summary className="text-sm">การแสดงผล · Display</summary>
+        <GraphicsQualitySelect quality={quality} onChange={setQuality} />
+      </details>
       {reveal && photoUrls.length > 0 && (
         <div className={styles.polaroids} data-gift-polaroids data-count={photoUrls.length}>
           {photoUrls.map((url, index) => (

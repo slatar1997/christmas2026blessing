@@ -9,7 +9,7 @@ import { Feedback, LoadingSpinner } from "@/components/ui/FestivalControls";
 import { GiftAttachLink } from "@/features/gifts/GiftAttachLink";
 import { ShareButton } from "@/components/ui/ShareButton";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Paperclip, Send, X } from "lucide-react";
@@ -31,7 +31,7 @@ function startingPhotos(initial?: OwnedLetter): Photo[] {
     path, url: "/api/letters/photo?" + new URLSearchParams({ owner: initial.token, slot: String(index + 1) }),
   } : {});
 }
-const desktopQuery = "(min-width: 1024px)";
+const desktopQuery = "(min-width: 900px)";
 const desktopSnapshot = () => matchMedia(desktopQuery).matches;
 const subscribeDesktop = (update: () => void) => {
   const media = matchMedia(desktopQuery);
@@ -57,6 +57,9 @@ export function LetterWorkshop({ initial, onSaved, giftDraft }: { initial?: Owne
   const initialAppearance = initial?.customization ? JSON.stringify(initial.customization) : "";
   const storedSong = readSongAttachment(initial?.songUrl);
   const initialSong = storedSong?.type === "youtube" ? "https://www.youtube.com/watch?v=" + storedSong.value : storedSong?.value ?? "";
+  const messageErrorId = useId();
+  const messageField = useRef<HTMLTextAreaElement>(null);
+  const [messageError, setMessageError] = useState(false);
   const [mobileView, setMobileView] = useState<"write" | "preview">("write");
   const desktop = useSyncExternalStore(subscribeDesktop, desktopSnapshot, () => false);
   const [paper, setPaper] = useDraftField(draftKey, "paper", initial?.paperStyle ?? "cream");
@@ -165,6 +168,7 @@ export function LetterWorkshop({ initial, onSaved, giftDraft }: { initial?: Owne
     setSender(initial?.senderName ?? "");
     setRecipient(initial?.recipientName ?? "");
     setMessage(initial?.message ?? "");
+    setMessageError(false);
     setVisibility(initial?.visibility ?? "link");
     setSticker(initial?.sticker ?? "");
     setSongUrl(initialSong);
@@ -182,7 +186,12 @@ export function LetterWorkshop({ initial, onSaved, giftDraft }: { initial?: Owne
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (receipt || !message.trim() || saveLock.current || uploading || hasPhotoError || (songUrl.trim() && !song)) return;
+    if (!message.trim()) {
+      setMessageError(true);
+      messageField.current?.focus();
+      return;
+    }
+    if (receipt || saveLock.current || uploading || hasPhotoError || (songUrl.trim() && !song)) return;
     saveLock.current = true;
     setSaving(true);
     setSavedNotice("");
@@ -239,13 +248,13 @@ export function LetterWorkshop({ initial, onSaved, giftDraft }: { initial?: Owne
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-7xl flex-1 items-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)] lg:px-8">
+    <div className="festival-workbench w-full flex-1">
       {/* Live Envelope & Paper Stage */}
-      <div role="group" aria-label="มุมมองจดหมาย" className={receipt ? "hidden" : "flex flex-wrap gap-2 lg:hidden"}>
+      <div role="group" aria-label="มุมมองจดหมาย" className={receipt ? "hidden" : "flex flex-wrap gap-2 min-[900px]:hidden"}>
         <button type="button" aria-pressed={mobileView === "write"} onClick={() => setMobileView("write")} className="festival-tab px-4">เขียน · Write</button>
         <button type="button" aria-pressed={mobileView === "preview"} onClick={() => setMobileView("preview")} className="festival-tab px-4">ดูตัวอย่าง · Preview</button>
       </div>
-      <section className={`${mobileView === "preview" ? "flex" : "hidden lg:flex"} min-w-0 flex-col items-center justify-center gap-6 rounded-2xl border border-[var(--action)]/30 bg-[var(--night)] p-4 shadow-2xl sm:p-7 lg:sticky lg:top-6`}>
+      <section className={`${mobileView === "preview" ? "flex" : "hidden min-[900px]:flex"} festival-workbench-preview min-w-0 flex-col items-center gap-4 rounded-xl bg-[var(--raised)] p-4 sm:p-6`}>
         {(desktop || mobileView === "preview") && <LetterReader preview live paperStyle={paper} envelopeStyle={envelope}
           senderName={sender.trim()} recipientName={recipient.trim()}
           message={message}
@@ -256,75 +265,13 @@ export function LetterWorkshop({ initial, onSaved, giftDraft }: { initial?: Owne
       {/* Form Workshop */}
       <form
         onSubmit={handleSave}
-        className={`${receipt || mobileView === "write" ? "flex" : "hidden lg:flex"} min-w-0 flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 shadow-xl`}
+        className={`${receipt || mobileView === "write" ? "flex" : "hidden min-[900px]:flex"} festival-editor-panel flex-col gap-4`}
       >
         <fieldset hidden={!!receipt} disabled={saving || !!receipt} className="min-w-0 space-y-4">
-        <div>
-          <h2 className="font-display text-3xl font-bold text-[var(--action)]">{initial ? "แก้ไขจดหมาย · Edit letter" : "เขียนจดหมายซานต้า"}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-bold">{initial ? "แก้ไขจดหมาย · Edit letter" : "ข้อความของคุณ"}</h2>
           {!initial && <Link href="/letters/mine" className="inline-flex min-h-11 items-center font-semibold text-[var(--action)]">จดหมายของฉัน · My Letters</Link>}
-          <p lang="en" className="mt-1 text-sm text-[var(--muted)]">Santa’s letter workshop</p>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">เขียนจดหมายสมมติและแชร์ให้คนที่คุณรัก · Write a fictional letter and share it with someone you love.</p>
         </div>
-
-        <fieldset>
-          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">กระดาษจดหมาย · Paper</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {PAPER_STYLES.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setPaper(p.id)}
-                aria-pressed={paper === p.id}
-                className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
-                  paper === p.id
-                    ? "border-[var(--action)] bg-[var(--raised)] text-[var(--action)]"
-                    : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
-                }`}
-              >
-                <span aria-hidden="true" className="mx-auto mb-1 block h-2 w-8 rounded-sm border"
-                  style={{ background: p.paper, borderColor: p.frame }} />
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สีซองจดหมาย · Envelope</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {ENVELOPE_STYLES.map((env) => (
-              <button
-                key={env.id}
-                type="button"
-                onClick={() => setEnvelope(env.id)}
-                aria-pressed={envelope === env.id}
-                className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
-                  envelope === env.id
-                    ? "border-[var(--action)] bg-[var(--raised)] text-[var(--action)]"
-                    : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
-                }`}
-              >
-                <span className="mr-1 inline-block size-3 rounded-full border border-white/35 align-middle" style={{ backgroundColor: env.light }} />
-                {env.label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สติกเกอร์บนซอง · Envelope sticker</legend>
-          <div className="flex flex-wrap gap-2">
-            {LETTER_STICKERS.slice(0, 6).map((item) => (
-              <button key={item.id} type="button" aria-label={"สติกเกอร์" + item.label} aria-pressed={sticker === item.id}
-                onClick={() => setSticker(sticker === item.id ? "" : item.id)}
-                className="min-h-11 min-w-11 rounded-lg border border-[var(--border)] bg-[var(--night)] px-2 text-xl aria-pressed:border-[var(--action)]">
-                <Image unoptimized src={stickerArtwork(item.id)} width={30} height={30} draggable={false} alt="" />
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <LetterDecorations value={customization} onChange={next => setAppearance(JSON.stringify(next))} />
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs font-bold">
@@ -357,50 +304,126 @@ export function LetterWorkshop({ initial, onSaved, giftDraft }: { initial?: Owne
             <span className="font-normal text-[var(--muted)]">{message.length}/1200</span>
           </span>
           <textarea
-            rows={4}
+            ref={messageField}
+            aria-invalid={messageError || undefined}
+            aria-describedby={messageError ? messageErrorId : undefined}
+            onInvalid={() => setMessageError(true)}
+            rows={5}
             maxLength={1200}
             placeholder="พิมพ์คำอวยพรของคุณ · Write your message"
             required
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            className="rounded-xl border border-[var(--border)] bg-[var(--night)] p-3 text-sm font-normal text-[var(--text)]"
+            onChange={(e) => { setMessage(e.target.value); if (e.target.value.trim()) setMessageError(false); }}
+            className="rounded-xl border border-[var(--border)] aria-invalid:border-[var(--error)] bg-[var(--night)] p-3 text-sm font-normal text-[var(--text)]"
           />
         </label>
+        {messageError && <p id={messageErrorId} role="alert" className="text-sm text-[var(--error)]">กรุณาเขียนข้อความก่อนสร้างลิงก์ · Write a message to continue.</p>}
 
-        <fieldset>
-          <legend className="mb-2 flex items-center gap-1.5 text-xs font-bold">
-            <Paperclip className="size-4 text-[var(--action)]" aria-hidden="true" /> แนบได้สองรูป รูปละไม่เกิน 1 MB หลังย่อ
-          </legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {photos.map((photo, index) => (
-              <div key={index} className="min-w-0 rounded-lg border border-[var(--border)] p-2">
-                <label className="flex flex-col gap-1 text-xs font-bold">
-                  รูปที่ {index + 1} · Photo {index + 1}
-                  <input type="file" accept="image/jpeg,image/png,image/webp" disabled={saving || photo.busy}
-                    onChange={(event) => {
-                      const file = event.currentTarget.files?.[0];
-                      event.currentTarget.value = "";
-                      void handlePhoto(index, file);
-                    }}
-                    className="min-h-11 min-w-0 text-xs text-[var(--muted)]" />
-                </label>
-                {photo.busy && <p role="status" className="text-xs">กำลังอัปโหลดรูป… · Uploading…</p>}
-                {photo.error && <p role="alert" className="text-xs text-[var(--error)]">{photo.error}</p>}
-                {(photo.url || photo.error) && <button type="button" onClick={() => removePhoto(index)} disabled={saving}
-                  className="inline-flex min-h-11 items-center gap-1 text-xs"><X className="size-4" aria-hidden="true" /> เอารูปที่ {index + 1} ออก</button>}
+        <details className="festival-disclosure">
+          <summary>แต่งจดหมายและซอง · Customize</summary>
+          <div className="space-y-4 pb-3">
+            <fieldset>
+              <legend className="mb-2 text-xs font-bold text-[var(--muted)]">กระดาษจดหมาย · Paper</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {PAPER_STYLES.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPaper(p.id)}
+                    aria-pressed={paper === p.id}
+                    className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
+                      paper === p.id
+                        ? "border-[var(--action)] bg-[var(--raised)] text-[var(--action)]"
+                        : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
+                    }`}
+                  >
+                    <span aria-hidden="true" className="mx-auto mb-1 block h-5 w-9 rounded-sm border"
+                      style={{ background: p.paper, borderColor: p.frame }} />
+                    {p.label}
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
-        </fieldset>
+            </fieldset>
 
-        <label className="flex flex-col gap-1 text-xs font-bold">
-          ลิงก์เพลง (ไม่บังคับ) · Music link (optional)
-          <input type="url" value={songUrl} onChange={(event) => setSongUrl(event.currentTarget.value)} maxLength={2048}
-            placeholder="https://www.youtube.com/watch?v=…"
-            className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal" />
-          <span className="font-normal text-[var(--muted)]">วางลิงก์ YouTube หรือลิงก์ไฟล์เสียง HTTPS</span>
-          {songUrl.trim() && !song && <span className="text-[var(--error)]">กรุณาใช้ลิงก์วิดีโอ YouTube หรือลิงก์ไฟล์เสียง HTTPS</span>}
-        </label>
+            <fieldset>
+              <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สีซองจดหมาย · Envelope</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {ENVELOPE_STYLES.map((env) => (
+                  <button
+                    key={env.id}
+                    type="button"
+                    onClick={() => setEnvelope(env.id)}
+                    aria-pressed={envelope === env.id}
+                    className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition ${
+                      envelope === env.id
+                        ? "border-[var(--action)] bg-[var(--raised)] text-[var(--action)]"
+                        : "border-[var(--border)] bg-[var(--raised)] text-[var(--text)]"
+                    }`}
+                  >
+                    <span className="mr-1 inline-block size-3 rounded-full border border-white/35 align-middle" style={{ backgroundColor: env.light }} />
+                    {env.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend className="mb-2 text-xs font-bold text-[var(--muted)]">สติกเกอร์บนซอง · Envelope sticker</legend>
+              <div className="flex flex-wrap gap-2">
+                {LETTER_STICKERS.slice(0, 6).map((item) => (
+                  <button key={item.id} type="button" aria-label={"สติกเกอร์" + item.label} aria-pressed={sticker === item.id}
+                    onClick={() => setSticker(sticker === item.id ? "" : item.id)}
+                    className="min-h-11 min-w-11 rounded-lg border border-[var(--border)] bg-[var(--night)] px-2 text-xl aria-pressed:border-[var(--action)]">
+                    <Image unoptimized src={stickerArtwork(item.id)} width={30} height={30} draggable={false} alt="" />
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <LetterDecorations value={customization} onChange={next => setAppearance(JSON.stringify(next))} />
+          </div>
+        </details>
+
+        <details className="festival-disclosure">
+          <summary>แนบรูปและเพลง · Photos and music</summary>
+          <div className="space-y-3 pb-3">
+            <fieldset>
+              <legend className="mb-2 flex items-center gap-1.5 text-xs font-bold">
+                <Paperclip className="size-4 text-[var(--action)]" aria-hidden="true" /> แนบได้สองรูป รูปละไม่เกิน 1 MB หลังย่อ
+              </legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {photos.map((photo, index) => (
+                  <div key={index} className="min-w-0 rounded-lg border border-[var(--border)] p-2">
+                    <label className="flex flex-col gap-1 text-xs font-bold">
+                      รูปที่ {index + 1} · Photo {index + 1}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={saving || photo.busy}
+                        onChange={(event) => {
+                          const file = event.currentTarget.files?.[0];
+                          event.currentTarget.value = "";
+                          void handlePhoto(index, file);
+                        }}
+                        className="min-h-11 min-w-0 text-xs text-[var(--muted)]" />
+                    </label>
+                    {photo.busy && <p role="status" className="text-xs">กำลังอัปโหลดรูป… · Uploading…</p>}
+                    {photo.error && <p role="alert" className="text-xs text-[var(--error)]">{photo.error}</p>}
+                    {(photo.url || photo.error) && <button type="button" onClick={() => removePhoto(index)} disabled={saving}
+                      className="inline-flex min-h-11 items-center gap-1 text-xs"><X className="size-4" aria-hidden="true" /> เอารูปที่ {index + 1} ออก</button>}
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+
+            <label className="flex flex-col gap-1 text-xs font-bold">
+              ลิงก์เพลง (ไม่บังคับ) · Music link (optional)
+              <input type="url" value={songUrl} onChange={(event) => setSongUrl(event.currentTarget.value)} maxLength={2048}
+                placeholder="https://www.youtube.com/watch?v=…"
+                className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal" />
+              <span className="font-normal text-[var(--muted)]">วางลิงก์ YouTube หรือลิงก์ไฟล์เสียง HTTPS</span>
+              {songUrl.trim() && !song && <span className="text-[var(--error)]">กรุณาใช้ลิงก์วิดีโอ YouTube หรือลิงก์ไฟล์เสียง HTTPS</span>}
+            </label>
+
+          </div>
+        </details>
 
         <fieldset>
           <legend className="mb-2 text-xs font-bold text-[var(--muted)]">การเผยแพร่ · Visibility</legend>

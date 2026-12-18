@@ -26,7 +26,7 @@ function Windows({ portrait }: { portrait?: boolean }) {
   ));
 }
 
-async function loadSubject(path: string) {
+async function loadImage(path: string) {
   const image = new Image();
   image.src = path;
   await image.decode();
@@ -35,7 +35,7 @@ async function loadSubject(path: string) {
 
 export function LandingBackground() {
   const background = useRef<HTMLImageElement>(null);
-  const patch = useRef<HTMLImageElement>(null);
+  const patch = useRef<HTMLDivElement>(null);
   const flight = useRef<HTMLCanvasElement>(null);
   const lights = useRef<HTMLDivElement>(null);
   const wideLights = useRef<HTMLDivElement>(null);
@@ -94,7 +94,7 @@ export function LandingBackground() {
       const bounds = source.getBoundingClientRect();
       const scale = Math.max(bounds.width / sourceWidth, bounds.height / sourceHeight);
       const left = (bounds.width - sourceWidth * scale) * .5;
-      const top = (bounds.height - sourceHeight * scale) * (centered.matches ? .5 : .4);
+      const top = (bounds.height - sourceHeight * scale) * (centered.matches ? .2 : .4);
       Object.assign(lighting.style, {
         left: `${left}px`, top: `${top}px`,
         width: `${sourceWidth * scale}px`, height: `${sourceHeight * scale}px`,
@@ -160,9 +160,10 @@ export function LandingBackground() {
       }
       requested = variant;
       const prefix = `/assets/ui/landing-flight-${variant.name}`;
-      sky.src = prefix + "-sky.webp";
-      void Promise.all([sky.decode(), loadSubject(prefix + "-subjects.webp")]).then(([, subjects]) => {
+      const skyUrl = prefix + "-sky.webp";
+      void Promise.all([loadImage(skyUrl), loadImage(prefix + "-subjects.webp")]).then(([, subjects]) => {
         if (disposed || requested !== variant || cannotRender) return;
+        sky.style.backgroundImage = `url("${skyUrl}")`;
         renderer?.prepare(variant, subjects);
         ready = variant;
         refresh();
@@ -205,10 +206,9 @@ export function LandingBackground() {
       <source media="(max-width: 660px) and (min-resolution: 2dppx)" srcSet="/assets/ui/christmas-village-portrait-2k.webp" />
       <source media="(max-width: 660px)" srcSet="/assets/ui/christmas-village-portrait.webp" />
       <img ref={background} src="/assets/ui/christmas-village.webp" alt="" fetchPriority="high"
-        className="h-full w-full object-cover object-[50%_40%] sm:object-center" />
+        className="h-full w-full object-cover object-[50%_40%] sm:object-[50%_20%]" />
     </picture>
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img ref={patch} data-landing-sky-repair className="absolute max-w-none" alt="" hidden />
+    <div ref={patch} data-landing-sky-repair className="absolute bg-size-[100%_100%]" hidden />
     <canvas ref={flight} data-landing-flight className="absolute top-0 left-0 will-change-transform" hidden />
     <div className="landing-shade absolute inset-0" />
     <div ref={lights} data-landing-village className={styles.lighting} hidden>

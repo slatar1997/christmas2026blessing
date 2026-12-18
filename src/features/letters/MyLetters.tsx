@@ -103,9 +103,9 @@ export function MyLetters() {
     }} />
   </>;
 
-  return <main className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-8">
+  return <main className="festival-container flex max-w-4xl flex-col gap-5 py-8">
     <div>
-      <h1 className="text-3xl font-bold text-[var(--action)]">จดหมายของฉัน · My Letters</h1>
+      <h2 className="text-xl font-bold">จดหมายของฉัน · My Letters</h2>
       <p className="mt-2 text-sm text-[var(--muted)]">สิทธิ์แก้ไขอยู่ในเบราว์เซอร์นี้ หากล้างข้อมูลเว็บไซต์หรือคุกกี้หมดอายุ จะเสียสิทธิ์เข้าจัดการ · Clearing site data or losing this browser cookie removes your editing access.</p>
     </div>
     <div className="flex flex-wrap gap-2">
@@ -119,10 +119,10 @@ export function MyLetters() {
     </div>}
     {!error && (selected ? !letter : !list) && <div role="status" className="flex items-center gap-2"><LoadingSpinner /> กำลังโหลด · Loading</div>}
     {!selected && list && <>
-      {list.letters.length === 0 && <p className="rounded-xl border border-[var(--border)] p-5">ยังไม่มีจดหมายในเบราว์เซอร์นี้ · No letters in this browser</p>}
+      {list.letters.length === 0 && <p className="festival-editor-panel">ยังไม่มีจดหมายในเบราว์เซอร์นี้ · No letters in this browser</p>}
       <ul className="grid gap-2">
         {list.letters.map(item => <li key={item.token}>
-          <button type="button" onClick={() => show(item.token)} className="flex min-h-14 w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--panel)] px-4 py-2 text-left">
+          <button type="button" onClick={() => show(item.token)} className="flex min-h-14 w-full flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-2 py-3 text-left hover:bg-[var(--panel)]">
             <span className="break-all font-semibold">{item.recipient || "จดหมายซานต้า · Santa Letter"}</span>
             <span className="text-sm text-[var(--muted)]">{visibilities[item.visibility]} · {thaiDate.format(new Date(item.created))}</span>
           </button>

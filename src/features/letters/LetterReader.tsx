@@ -78,7 +78,7 @@ export function LetterReader({
         <div aria-hidden="true" className={styles.flap} />
         <span aria-hidden="true" className={styles.seal} style={appearance ? { "--wax": SEAL_COLORS[appearance.sealColor] } as CSSProperties : undefined}>{appearance ? LETTER_SEALS[appearance.seal] : "✦"}</span>
         {appearance && appearance.stamp !== "none" && <Image unoptimized src={stampArtwork(LETTER_STAMPS[appearance.stamp])} width={72} height={88} className={styles.postage} alt="" />}
-        {sealSticker && <Image unoptimized src={stickerArtwork(sealSticker.id)} width={68} height={68} className={styles.envelopeSticker} alt={sealSticker.label} />}
+        {sealSticker && <Image unoptimized src={stickerArtwork(sealSticker.id)} width={68} height={68} loading="eager" className={styles.envelopeSticker} alt={sealSticker.label} />}
         {step === "open" && <button ref={pull} type="button" className={styles.action + " " + styles.pull + " text-sm font-bold"} onClick={() => setStep("read")}>
           <ArrowUp className="mr-1 inline size-4" aria-hidden="true" /> ดึงจดหมายออกมา · Read letter
         </button>}
@@ -126,7 +126,7 @@ export function LetterReader({
           <span role="status">{currentPage + 1} / {pages.length}</span>
           <button type="button" className="festival-button festival-button-secondary min-h-11" disabled={currentPage + 1 === pages.length} onClick={() => setPage(currentPage + 1)}>ถัดไป · Next</button>
         </>}
-        <button type="button" className="festival-button festival-button-secondary min-h-11" disabled={exportState === "busy"} onClick={() => void download()}>
+        <button type="button" className="festival-button festival-button-secondary min-h-11 px-4" disabled={exportState === "busy"} onClick={() => void download()}>
           {exportState === "busy" ? "กำลังเตรียม PNG… · Preparing PNG…" : "บันทึกหน้านี้ · Download page (PNG)"}
         </button>
         {exportState === "failed" && <p className="w-full text-center text-[var(--error)]" role="alert">บันทึกรูปไม่ได้ ลองอีกครั้ง · Could not export image. Try again.</p>}

@@ -6,7 +6,7 @@ export function TreeProgress({ growth, lockedOccupied }: { growth: TreeGrowth; l
   const { level, capacity, maxCapacity, totalHangs, occupiedAnchors, remainingWishes, nextThreshold, additionalAnchors, progress } = growth;
   return <section aria-label="ความคืบหน้าต้นไม้ · Tree progress" data-growth-panel
     data-tree-level={level} data-tree-capacity={capacity} data-public-wish-count={totalHangs} data-occupied-branches={occupiedAnchors}
-    className="mb-3 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--raised)]/90 p-3 text-xs">
+    className="mb-3 min-w-0 [overflow-wrap:anywhere] space-y-2 rounded-xl border border-[var(--border)] bg-[var(--raised)]/90 p-3 text-xs">
     <h3 className="flex items-center gap-1.5 font-bold text-[var(--action)]">
       <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
       ระดับ {level}/6 <span lang="en">· Tree Level {level}</span>

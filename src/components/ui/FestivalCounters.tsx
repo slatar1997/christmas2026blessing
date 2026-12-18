@@ -33,12 +33,12 @@ export function FestivalCounters({ counts }: { counts?: (number | null)[] }) {
         {counters.map(({ label, unit, Icon }, index) => {
           const count = counts?.[index];
           return (
-            <div key={label} className="festival-glass min-w-0 px-3 py-2.5">
+            <div key={label} className="min-w-0 border-t border-[var(--line)] px-1 py-3">
               <dt className="flex items-center gap-2 text-xs text-[var(--muted)]">
                 <Icon aria-hidden="true" className="size-4 shrink-0 text-[var(--action)]" />
                 {label}
               </dt>
-              <dd className="ps-6 font-semibold tabular-nums text-[var(--text)]">
+              <dd className="ps-6 font-countdown text-lg font-semibold tabular-nums text-[var(--text)]">
                   {typeof count === "number" ? <>{formatCount.format(count)} <span className="text-xs font-normal">{unit}</span></> : counts ? <span aria-label="ยังโหลดข้อมูลไม่ได้">—</span> : <span className="festival-skeleton" aria-label="กำลังโหลด" />}
                 </dd>
             </div>

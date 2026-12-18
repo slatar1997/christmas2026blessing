@@ -23,7 +23,7 @@ export default async function LocationsPage({ searchParams }: {
   const wishCounts = await getLocationWishCounts().catch(() => null);
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--night)]">
-      <SiteHeader backHref="/activities" title={countdown ? "เลือกฉากเคาท์ดาวน์" : "Explore Locations"} />
+      <SiteHeader backHref="/activities" title={countdown ? "เลือกฉากนับถอยหลัง" : "สำรวจสถานที่"} />
       <main className="flex flex-1 flex-col">
         <LocationPicker initialLocationId={countdown ? from : undefined} countdown={countdown} wishCounts={wishCounts} />
       </main>

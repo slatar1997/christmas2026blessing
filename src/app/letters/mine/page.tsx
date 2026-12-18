@@ -5,7 +5,7 @@ export const metadata = { robots: { index: false, follow: false } };
 
 export default function MyLettersPage() {
   return <div className="flex min-h-dvh flex-col bg-[var(--night)]">
-    <SiteHeader title="จดหมายซานต้า" />
+    <SiteHeader title="จดหมายของฉัน" />
     <MyLetters />
   </div>;
 }

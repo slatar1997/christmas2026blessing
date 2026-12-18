@@ -1,5 +1,5 @@
 .scene {
-  --scene-top: max(13rem, 38svh);
+  --scene-top: max(8rem, 25svh);
   --scene-bottom: max(1rem, env(safe-area-inset-bottom));
   --fullscreen-row: 0rem;
   --grabber-height: 2.75rem;
@@ -7,14 +7,14 @@
   padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right));
 }
 
-.scene[data-room="true"] { --scene-top: 9rem; }
+.scene[data-room="true"] { --scene-top: 7rem; }
 .scene[data-playing="true"] { --scene-top: 6rem; }
 .scene[data-text-visible="true"] { --fullscreen-row: 3.25rem; }
 
 @media (min-width: 40rem) {
   .scene,
   .scene[data-room="true"] {
-    --scene-top: max(13rem, 38svh);
+    --scene-top: max(8rem, 25svh);
     --scene-bottom: max(1.75rem, env(safe-area-inset-bottom));
     padding-inline: max(1.5rem, env(safe-area-inset-left)) max(1.5rem, env(safe-area-inset-right));
   }

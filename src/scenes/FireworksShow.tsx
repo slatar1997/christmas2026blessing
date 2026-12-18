@@ -306,9 +306,9 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
                 {messageOnly ? "พลุข้อความส่วนตัว · Message preview" : ended ? "เล่นย้อนหลัง · Replay" : "ตัวอย่างโชว์ · Preview"}
               </p>}
               {remaining > 0 ? <dl data-countdown={remaining} className="mt-3 grid grid-cols-4 gap-1.5 text-center sm:gap-2">
-                {units.map(([value, label]) => <div key={label} className="flex flex-col-reverse gap-1 rounded-lg bg-[var(--raised)] p-1.5 sm:p-2">
-                  <dt className="text-xs text-[var(--muted)]">{label}</dt>
-                  <dd className="text-2xl font-countdown tabular-nums text-[var(--action)] sm:text-3xl">{String(value).padStart(2, "0")}</dd>
+                {units.map(([value, label]) => <div key={label} className="grid min-w-0 grid-rows-[auto_1fr] gap-1 rounded-lg bg-[var(--raised)] p-1.5 sm:p-2">
+                  <dt className="row-start-2 text-xs text-[var(--muted)]">{label}</dt>
+                  <dd className="row-start-1 text-2xl font-countdown tabular-nums text-[var(--action)] sm:text-3xl">{String(value).padStart(2, "0")}</dd>
                 </div>)}
               </dl> : <p role="status" className="mt-2 text-sm text-[var(--action)]">
                 {live ? "โชว์สดกำลังเล่น · Live celebration" : ended ? "โชว์สดจบแล้ว · Live show ended" : "กำลังยืนยันเวลา · Confirming time"}
@@ -322,7 +322,7 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
                 </button>}
                 <Link className={control} href={destination}>เปลี่ยนสถานที่ · Locations</Link>
                 <button type="button" aria-haspopup="dialog" onClick={() => setInvitationOrigin(window.location.origin)}
-                  className="festival-button festival-button-secondary min-h-11 px-3 text-sm">
+                  className="festival-button festival-button-primary min-h-11 px-3 text-sm">
                   ชวนเพื่อนเคานต์ดาวน์ด้วยกัน · Countdown Together
                 </button>
               </div>
@@ -330,29 +330,35 @@ export function FireworksShow({ locationId, locationName, locationEnglish, initi
                 <CountdownRoomStatus connectionState={multiplayer.connectionState} count={multiplayer.count} />}
               {roomCue && !roomPlaying && <p role="status" className="mt-1 text-xs">กำลังรอจุดพลุ · Fireworks queued</p>}
               {multiplayer.sendError && <p role="status" className="mt-1 text-xs">ส่งพลุไม่ได้ในขณะนี้ ลองอีกครั้ง · Could not send fireworks. Try again shortly.</p>}
-              <div className="mt-2 flex flex-wrap items-start gap-x-4 text-xs text-[var(--muted)]">
-                <label className="flex min-h-11 items-center gap-2">
-                  <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={event => setLessMotion(event.currentTarget.checked)} />
-                  ลดเอฟเฟกต์ · Reduce effects
-                </label>
-              </div>
-              {!live && !roomPlaying && (!previewing || connected) && <form className="mt-2 grid gap-2" onSubmit={event => { event.preventDefault(); startPreview(true); }}>
-                <label htmlFor="firework-message" className="text-sm font-semibold">เขียนข้อความพลุของคุณ · Your Fireworks Message</label>
-                <textarea id="firework-message" aria-describedby="firework-message-limit"
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--night)] p-2 text-sm" rows={2}
-                  placeholder="พิมพ์ข้อความให้สว่างบนฟ้า · Turn your words into fireworks"
-                  maxLength={MAX_FIREWORK_TEXT} value={message}
-                  onChange={event => setMessage(event.currentTarget.value.split("\n").slice(0, 3).join("\n"))} />
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p id="firework-message-limit" className="text-xs text-[var(--muted)]">
-                    {message.length}/{MAX_FIREWORK_TEXT} · ไทย / English
-                  </p>
-                  <button className="festival-button festival-button-primary min-h-11 px-3 text-xs"
-                    disabled={!confirmed || multiplayer.sending || !readFireworkText(message)} type="submit">
-                    {connected ? "จุดพลุให้ห้อง · Launch Message Fireworks" : "ทดลองแสดงพลุข้อความ · Preview Message Fireworks"}
-                  </button>
+              {!live && !roomPlaying && (!previewing || connected) && <details className="festival-disclosure mt-2">
+                <summary className="text-sm">เขียนข้อความพลุ · Fireworks message</summary>
+                <form className="mt-2 grid gap-2" onSubmit={event => { event.preventDefault(); startPreview(true); }}>
+                  <label htmlFor="firework-message" className="text-sm font-semibold">เขียนข้อความพลุของคุณ · Your Fireworks Message</label>
+                  <textarea id="firework-message" aria-describedby="firework-message-limit"
+                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--night)] p-2 text-sm" rows={2}
+                    placeholder="พิมพ์ข้อความให้สว่างบนฟ้า · Turn your words into fireworks"
+                    maxLength={MAX_FIREWORK_TEXT} value={message}
+                    onChange={event => setMessage(event.currentTarget.value.split("\n").slice(0, 3).join("\n"))} />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p id="firework-message-limit" className="text-xs text-[var(--muted)]">
+                      {message.length}/{MAX_FIREWORK_TEXT} · ไทย / English
+                    </p>
+                    <button className="festival-button festival-button-primary min-h-11 px-3 text-xs"
+                      disabled={!confirmed || multiplayer.sending || !readFireworkText(message)} type="submit">
+                      {connected ? "จุดพลุให้ห้อง · Launch Message Fireworks" : "ทดลองแสดงพลุข้อความ · Preview Message Fireworks"}
+                    </button>
+                  </div>
+                </form>
+              </details>}
+              <details className="festival-disclosure mt-2">
+                <summary className="text-sm">การแสดงผล · Display</summary>
+                <div className="mt-2 flex flex-wrap items-start gap-x-4 text-xs text-[var(--muted)]">
+                  <label className="flex min-h-11 items-center gap-2">
+                    <input type="checkbox" checked={reduced} disabled={systemReduced} onChange={event => setLessMotion(event.currentTarget.checked)} />
+                    ลดเอฟเฟกต์ · Reduce effects
+                  </label>
                 </div>
-              </form>}
+              </details>
             </div>
           </div>
         </div>

@@ -76,8 +76,8 @@ export function MySnowGlobes() {
   }
 
   const visibilityLabels = { private: "ส่วนตัว · Private", gift_only: "ในของขวัญ · Gift only", link: "ผ่านลิงก์ · Link" };
-  return <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6 sm:px-8">
-    <h1 className="text-2xl font-bold text-[var(--action)]">ลูกแก้วหิมะของฉัน · My Snow Globes</h1>
+  return <main className="festival-container w-full space-y-4 py-8">
+    <h2 className="text-xl font-bold">ลูกแก้วหิมะของฉัน · My Snow Globes</h2>
     <p className="text-sm text-[var(--muted)]">สิทธิ์จัดการอยู่ในเบราว์เซอร์นี้ · Clearing site data removes access in this browser.</p>
     <div className="flex flex-wrap gap-2">
       <Link href="/globes/new" className="festival-button festival-button-primary min-h-11">สร้างลูกแก้ว · Create</Link>
@@ -92,7 +92,7 @@ export function MySnowGlobes() {
       <ul className="grid gap-2">
         {list.globes.map(item => <li key={item.share_token}>
           <button type="button" onClick={() => choose(item.share_token)}
-            className="flex min-h-12 w-full flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] px-4 py-2 text-left">
+            className="flex min-h-12 w-full flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-2 py-3 text-left hover:bg-[var(--panel)]">
             <span className="break-all">{item.message || "ลูกแก้วหิมะ · Snow globe"}</span>
             <span className="text-sm text-[var(--muted)]">{visibilityLabels[item.visibility]}</span>
           </button>

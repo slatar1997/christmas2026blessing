@@ -2,12 +2,14 @@ import { festivalDescription, publicPage } from "@/lib/siteMetadata";
 import Link from "next/link";
 import { Suspense } from "react";
 import { FestivalCounters, FestivalCountersWithData } from "@/components/ui/FestivalCounters";
-import { ArrowRight, TreePine } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { CountdownStrip } from "@/components/ui/CountdownStrip";
-import { HeaderMusicSlot } from "@/components/ui/HomeMusicPlayer";
+import { SiteHeader } from "@/components/ui/SiteHeader";
+import { ActivityCard } from "@/components/ui/ActivityCard";
 import { LandingBackground } from "@/features/landing/LandingBackground";
 import { LandingSnow } from "@/components/ui/LandingSnow";
 import { getServerClockSnapshot } from "@/lib/server/time";
+import { ACTIVITIES } from "@/config/activities";
 
 export const dynamic = "force-dynamic";
 
@@ -19,42 +21,43 @@ export const metadata = publicPage(
 
 export default function HomePage() {
   return (
-    <main className="landing relative isolate flex min-h-dvh flex-col overflow-clip bg-[var(--night)] px-4 sm:px-8">
-      <LandingBackground />
-      <LandingSnow />
+    <>
+      <SiteHeader />
+      <main>
+        <section className="landing festival-hero">
+          <LandingBackground />
+          <LandingSnow />
+          <div className="festival-container festival-hero-content">
+            <h1 data-landing-flight-floor lang="en">
+              <span>Christmas 2026</span>
+              <span>&amp; New Year 2027</span>
+            </h1>
+            <p>ประดับต้นคริสต์มาส ฝากคำอวยพร และนับถอยหลังไปด้วยกัน</p>
+            <Link href="/scene/bangkok" prefetch={false} className="festival-button festival-button-primary">
+              เข้าสู่เทศกาล <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+            <div className="festival-hero-countdown">
+              <CountdownStrip initialNowMs={getServerClockSnapshot().nowMs} />
+            </div>
+          </div>
+        </section>
 
-      <header className="relative z-20 flex items-center justify-between gap-2 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-        <span lang="en" className="flex min-h-11 items-center gap-2 font-display text-lg font-bold text-[var(--action)] sm:text-xl">
-          <TreePine size={18} aria-hidden="true" />
-          Christmas 2026
-        </span>
-        <HeaderMusicSlot />
-      </header>
+        <section className="festival-container festival-home-activities" aria-labelledby="festival-start-title">
+          <div className="festival-section-heading">
+            <h2 id="festival-start-title">เริ่มต้นที่นี่</h2>
+            <Link href="/activities">ดูกิจกรรมทั้งหมด <ArrowRight size={16} aria-hidden="true" /></Link>
+          </div>
+          <div className="festival-activity-grid">
+            {ACTIVITIES.slice(0, 3).map(activity => <ActivityCard key={activity.id} activity={activity} />)}
+          </div>
+        </section>
 
-      <section className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-4 py-7 text-center sm:gap-5 sm:py-10">
-        <h1 data-landing-flight-floor lang="en" className="font-display font-bold leading-[0.98]">
-          <span className="block text-[clamp(2.6rem,8.6vw,6.25rem)] text-[var(--action)]">Merry Christmas</span>
-          <span className="mt-2 block text-[clamp(1.55rem,4.5vw,3.5rem)] text-[var(--text)]">&amp; Happy New Year 2027</span>
-        </h1>
-        <div>
-          <p lang="en" className="text-lg text-[var(--text)] sm:text-2xl">A little magic, a wish, a memory.</p>
-          <p className="mt-0.5 text-sm text-[var(--text)]">มนตร์เล็ก ๆ คำอวยพร และความทรงจำ</p>
+        <div className="festival-container festival-home-totals">
+          <Suspense fallback={<FestivalCounters />}>
+            <FestivalCountersWithData />
+          </Suspense>
         </div>
-
-        <CountdownStrip initialNowMs={getServerClockSnapshot().nowMs} presentation="cards" />
-
-        <Link href="/activities" className="festival-button festival-button-primary gap-2 px-5">
-          <span lang="en">Explore the Festival</span>
-          <ArrowRight size={17} aria-hidden="true" />
-        </Link>
-      </section>
-
-      <div className="relative mx-auto w-full max-w-3xl pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:pb-6">
-        <Suspense fallback={<FestivalCounters />}>
-          <FestivalCountersWithData />
-        </Suspense>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }
-

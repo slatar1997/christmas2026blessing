@@ -11,7 +11,7 @@ import { locationArea } from "./locationSearch";
 export function LocationThumbnail({ src, name, compact = false }: { src: string | null; name: string; compact?: boolean }) {
   const [status, setStatus] = useState<"loading" | "ready" | "missing">(src ? "loading" : "missing");
   return (
-    <div className={`relative shrink-0 overflow-hidden rounded-lg bg-[var(--night)] ${compact ? "h-12 w-16" : "aspect-video w-full"}`}>
+    <div className={`relative shrink-0 overflow-hidden rounded-lg bg-[var(--night)] ${compact ? "h-12 w-16" : "aspect-video max-h-[40svh] w-full"}`}>
       {src && status !== "missing" && <Image
         src={src} unoptimized={!compact || !src.includes("preview")} alt={compact ? "" : `ภาพตัวอย่างฉาก ${name}`} fill loading="lazy"
         sizes={compact ? "64px" : "(min-width: 1024px) 272px, 90vw"}
@@ -35,14 +35,14 @@ export function LocationPreview({ location, destination, wishes, expanded, respo
   const ignoreClick = useRef(false);
 
   return (
-    <aside className="festival-glass p-3 text-[var(--text)] shadow-xl" aria-label="ตัวอย่างสถานที่">
+    <aside className="festival-editor-panel text-[var(--text)]" aria-label="ตัวอย่างสถานที่">
       <div className="flex items-center gap-2">
         <MapPin size={18} className="shrink-0 text-[var(--action)]" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-bold leading-snug">{location.nameTh}</h2>
           <p lang="en" className="text-xs text-[var(--muted)]">{location.nameEn}</p>
         </div>
-        <div className="lg:hidden">
+        <div className="min-[960px]:hidden">
           <button type="button" className="festival-icon-button touch-none" aria-expanded={expanded}
             aria-controls="explorer-preview-details" aria-label={expanded ? "พับตัวอย่างสถานที่" : "ขยายตัวอย่างสถานที่"}
             onPointerDown={event => {
@@ -69,7 +69,7 @@ export function LocationPreview({ location, destination, wishes, expanded, respo
           </button>
         </div>
       </div>
-      <div id="explorer-preview-details" className={`mt-2 space-y-2 ${expanded ? "" : responsiveInitial ? "md:hidden lg:block" : "hidden lg:block"}`}>
+      <div id="explorer-preview-details" className={`mt-2 space-y-2 ${expanded ? "" : responsiveInitial ? "md:hidden min-[960px]:block" : "hidden min-[960px]:block"}`}>
         <LocationThumbnail key={location.id} src={location.previewImage} name={location.nameTh} />
         <p className="text-xs font-semibold text-[var(--action)]">{locationArea(location)}</p>
         <p className="text-sm leading-snug text-[var(--muted)]">{location.landmark}</p>
@@ -78,7 +78,7 @@ export function LocationPreview({ location, destination, wishes, expanded, respo
         </p>}
         {location.hasScene && <ShareButton key={destination} url={destination} title={location.nameTh} label="แชร์สถานที่ · Share location" />}
       </div>
-      {location.hasScene ? <Link href={destination} prefetch={false} onClick={onEnter}
+      {location.hasScene ? <Link id="explorer-enter-location" href={destination} prefetch={false} onClick={onEnter}
         className="festival-button festival-button-primary mt-2 w-full gap-2 px-3 text-sm">
         ไปที่นี่ <ArrowRight size={17} aria-hidden="true" />
       </Link> : <p className="mt-2 text-sm text-[var(--muted)]">ฉากนี้ยังไม่พร้อมเข้าใช้งาน</p>}

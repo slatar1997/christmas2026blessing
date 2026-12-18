@@ -247,8 +247,8 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-4 px-3 py-4 sm:gap-6 sm:px-4 sm:py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)] lg:px-8">
-      <section aria-label="ภาพตัวอย่างกล่องของขวัญ · Gift preview" className="self-start lg:sticky lg:top-20">
+    <div className="festival-workbench w-full flex-1">
+      <section aria-label="ภาพตัวอย่างกล่องของขวัญ · Gift preview" className="festival-workbench-preview self-start">
         <GiftBoxPreview appearance={readGiftAppearance(shape,paper,ribbon)} openedAt={openedAt} animating={opening}
           photoUrls={opened && !fireworks ? photos.flatMap((photo) => photo.previewUrl ? [photo.previewUrl] : []) : []}
           letter={opened && !fireworks && letterLink.trim() && <GiftDraftAttachments letter={letterLink} globe="" />}
@@ -256,7 +256,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
       </section>
 
       {/* Creator / Receiver Panel */}
-      <section className="min-w-0 flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-4 shadow-xl sm:p-5">
+      <section className="festival-editor-panel flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 ref={panelHeading} tabIndex={-1} className="scroll-mt-20 text-xl font-bold text-[var(--action)]">
             {mode === "create" ? initial ? "แก้ไขของขวัญ · Edit gift" : "สร้างกล่องของขวัญ · Create a gift" : "พรีวิวฝั่งผู้รับ · Recipient preview"}
@@ -277,18 +277,13 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
           </button>
         </div> : mode === "create" ? (
           <>
-            <ol className="grid grid-cols-3 border-b border-[var(--border)] text-center text-xs font-bold">
-              {["แต่งกล่อง · Box", "ของข้างใน · Contents", "ตั้งวันเปิด · Delivery"].map((label, idx) => (
-                <li
-                  key={label}
-                  aria-current={step === idx ? "step" : undefined}
-                  className={`border-b-2 pb-2.5 ${
-                    step === idx
-                      ? "border-[var(--action)] text-[var(--action)]"
-                      : "border-transparent text-[var(--muted)]"
-                  }`}
-                >
-                  {label}
+            <ol aria-label="ขั้นตอนสร้างของขวัญ · Gift steps" className="grid grid-cols-3 gap-1 border-b border-[var(--line)] text-center text-xs font-bold">
+              {["แต่งกล่อง", "ของข้างใน", "ตั้งวันเปิด"].map((label, index) => (
+                <li key={label}>
+                  <button type="button" onClick={() => setStep(index)} aria-current={step === index ? "step" : undefined}
+                    className="min-h-11 w-full border-b-2 border-transparent px-1 text-[var(--muted)] aria-[current=step]:border-[var(--action)] aria-[current=step]:text-[var(--action)]">
+                    {label}
+                  </button>
                 </li>
               ))}
             </ol>
@@ -374,7 +369,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
             {step === 1 && (
               <div className="flex flex-col gap-3">
                 <label className="flex flex-col gap-1 text-xs font-bold">ชื่อผู้ส่ง · From
-                  <input maxLength={40} value={senderName} onChange={event => setSenderName(event.target.value)}
+                  <input maxLength={40} value={senderName} placeholder="ชื่อผู้ส่ง · Sender name" onChange={event => setSenderName(event.target.value)}
                     className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm" />
                 </label>
                 <label className="flex flex-col gap-1 text-xs font-bold">
@@ -401,36 +396,41 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
                   />
                 </label>
 
-                <label className="flex flex-col gap-1 text-xs font-bold">
-                  ลิงก์เพลง · Music link
-                  <input type="url" value={songUrl} onChange={(event) => setSongUrl(event.currentTarget.value)}
-                    maxLength={2048} placeholder="https://www.youtube.com/watch?v=…"
-                    className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal" />
-                  <span className="font-normal text-[var(--muted)]">วางลิงก์ YouTube หรือไฟล์เสียง HTTPS · Paste a YouTube or HTTPS audio link</span>
-                  {songUrl.trim() && !song && <span className="text-[var(--error)]">ลิงก์นี้ยังใช้แนบเพลงไม่ได้ · Unsupported audio link</span>}
-                </label>
-                <fieldset className="space-y-2">
-                  <legend className="text-sm font-bold">แนบรูปภาพ · Photos</legend>
-                  <p className="text-xs text-[var(--muted)]">เพิ่มได้ 2 รูป รูปละไม่เกิน 1 MB · Up to 2 photos, 1 MB each</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {photos.map((photo, index) => (
-                      <div key={index} className="min-w-0 rounded-xl border border-[var(--border)] p-2">
-                        <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border)] px-2 text-center text-xs font-semibold focus-within:outline-2 focus-within:outline-[var(--action)]">
-                          <ImagePlus size={16} aria-hidden="true" />
-                          {photo.busy ? "กำลังอัปโหลด… · Uploading…" : photo.path ? `เปลี่ยนรูป ${index + 1} · Replace` : `เลือกรูป ${index + 1} · Select`}
-                          <input aria-label={`เลือกรูป ${index + 1} · Select photo ${index + 1}`} type="file" accept="image/*" disabled={photo.busy}
-                            onChange={(event) => void handlePhotoUpload(index, event.currentTarget)} className="sr-only" />
-                        </label>
-                        {photo.path && <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
-                          <span className="min-w-0 truncate text-xs" title={photo.name}>{photo.name || "รูปแนบ · Photo"}</span>
-                          <button type="button" disabled={photo.busy} onClick={() => { clearPhotoPreview(index); storePhoto(index,"",""); updatePhoto(index, emptyPhoto); }}
-                            className="min-h-9 text-xs text-[var(--muted)] hover:underline">ลบรูป {index + 1} · Remove</button>
-                        </div>}
-                        {photo.error && <p role="alert" className="mt-1 text-xs text-[var(--error)]">{photo.error}</p>}
+                <details className="festival-disclosure">
+                  <summary>แนบรูปและเพลง · Photos and music</summary>
+                  <div className="grid gap-3 pb-3">
+                    <label className="flex flex-col gap-1 text-xs font-bold">
+                      ลิงก์เพลง · Music link
+                      <input type="url" value={songUrl} onChange={(event) => setSongUrl(event.currentTarget.value)}
+                        maxLength={2048} placeholder="https://www.youtube.com/watch?v=…"
+                        className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--night)] px-3 text-sm font-normal" />
+                      <span className="font-normal text-[var(--muted)]">วางลิงก์ YouTube หรือไฟล์เสียง HTTPS · Paste a YouTube or HTTPS audio link</span>
+                      {songUrl.trim() && !song && <span className="text-[var(--error)]">ลิงก์นี้ยังใช้แนบเพลงไม่ได้ · Unsupported audio link</span>}
+                    </label>
+                    <fieldset className="space-y-2">
+                      <legend className="text-sm font-bold">แนบรูปภาพ · Photos</legend>
+                      <p className="text-xs text-[var(--muted)]">เพิ่มได้ 2 รูป รูปละไม่เกิน 1 MB · Up to 2 photos, 1 MB each</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {photos.map((photo, index) => (
+                          <div key={index} className="min-w-0 rounded-xl border border-[var(--border)] p-2">
+                            <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border)] px-2 text-center text-xs font-semibold focus-within:outline-2 focus-within:outline-[var(--action)]">
+                              <ImagePlus size={16} aria-hidden="true" />
+                              {photo.busy ? "กำลังอัปโหลด… · Uploading…" : photo.path ? `เปลี่ยนรูป ${index + 1} · Replace` : `เลือกรูป ${index + 1} · Select`}
+                              <input aria-label={`เลือกรูป ${index + 1} · Select photo ${index + 1}`} type="file" accept="image/*" disabled={photo.busy}
+                                onChange={(event) => void handlePhotoUpload(index, event.currentTarget)} className="sr-only" />
+                            </label>
+                            {photo.path && <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
+                              <span className="min-w-0 truncate text-xs" title={photo.name}>{photo.name || "รูปแนบ · Photo"}</span>
+                              <button type="button" disabled={photo.busy} onClick={() => { clearPhotoPreview(index); storePhoto(index,"",""); updatePhoto(index, emptyPhoto); }}
+                                className="min-h-9 text-xs text-[var(--muted)] hover:underline">ลบรูป {index + 1} · Remove</button>
+                            </div>}
+                            {photo.error && <p role="alert" className="mt-1 text-xs text-[var(--error)]">{photo.error}</p>}
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    </fieldset>
                   </div>
-                </fieldset>
+                </details>
                 <GiftItemPicker gift={initial?.share_token} kind="letters" value={letterLink} onChange={setLetterLink} />
                 <GiftItemPicker gift={initial?.share_token} kind="globes" value={globeLink} onChange={setGlobeLink} />
               </div>
@@ -513,15 +513,6 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
             <button type="button" disabled={creatingLink || photos.some(photo => photo.busy)}
               className="min-h-11 self-start text-xs text-[var(--muted)] disabled:opacity-50" onClick={resetDraft}>ล้างแบบร่าง · Reset draft</button>
             <div className="mt-auto flex gap-2 pt-3">
-              {step > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setStep(step - 1)}
-                  className="min-h-12 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-4 text-sm font-bold text-[var(--text)]"
-                >
-                  ย้อนกลับ · Back
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => {
@@ -532,7 +523,7 @@ export function GiftWorkshop({ initial, onSaved }: { initial?: GiftOwned; onSave
                     setMode("receive");
                   }
                 }}
-                className="min-h-12 flex-1 rounded-xl bg-[var(--action)] px-4 text-sm font-bold text-[var(--action-ink)] hover:bg-[var(--action-hover)]"
+                className={`festival-button min-h-12 flex-1 text-sm ${step === 2 ? "festival-button-secondary" : "festival-button-primary"}`}
               >
                 {step === 0 ? "เลือกของข้างใน · Contents" : step === 1 ? "ตั้งวันเปิด · Delivery" : "ทดลองเปิด · Preview opening"}
               </button>

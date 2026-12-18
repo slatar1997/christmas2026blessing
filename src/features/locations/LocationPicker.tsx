@@ -129,7 +129,12 @@ export function LocationPicker({ initialLocationId, countdown, wishCounts }: {
   function select(location: FestivalLocation, fromList: boolean) {
     setSelectedId(location.id);
     setHighlight(-1);
-    if (fromList) setFocusRequest({ ...location });
+    if (fromList) {
+      setFocusRequest({ ...location });
+      if (view === "list" && !matchMedia("(min-width: 960px)").matches && location.hasScene) {
+        requestAnimationFrame(() => document.getElementById("explorer-enter-location")?.scrollIntoView({ block: "nearest" }));
+      }
+    }
     else results.current?.querySelector(`[data-location-id="${location.id}"]`)?.scrollIntoView({ block: "nearest" });
     if (view === "map") setSuggestions(false);
   }
@@ -216,7 +221,7 @@ export function LocationPicker({ initialLocationId, countdown, wishCounts }: {
     </div>
   </>;
 
-  const list = <ul ref={results} aria-label="ผลการค้นหาสถานที่" className={`max-h-[38dvh] space-y-2 overflow-y-auto p-1 lg:block lg:max-h-[53dvh] ${view === null ? "md:hidden" : showResults ? "" : "hidden"}`}>
+  const list = <ul ref={results} aria-label="ผลการค้นหาสถานที่" className={`max-h-[38dvh] space-y-2 overflow-y-auto p-1 min-[960px]:block min-[960px]:max-h-[53dvh] ${view === null ? "md:hidden" : showResults ? "" : "hidden"}`}>
     {filtered.map((location, index) => <li key={location.id} data-location-id={location.id}>
       <button type="button" aria-pressed={selectedId === location.id}
         onClick={() => select(location, true)}
@@ -236,27 +241,27 @@ export function LocationPicker({ initialLocationId, countdown, wishCounts }: {
   </ul>;
 
   return (
-    <div className={`mx-auto grid w-full max-w-screen-2xl min-w-0 gap-3 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] lg:px-5 ${sidebarOpen ? "lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]" : "lg:grid-cols-[3.25rem_minmax(0,1fr)]"}`}>
-      <section className={`min-w-0 space-y-2 lg:rounded-2xl lg:border lg:border-[var(--border)] lg:bg-[var(--panel)] lg:p-3 ${sidebarOpen ? "" : "lg:px-1"}`}>
-        <div className="hidden lg:flex lg:items-center lg:justify-between">
+    <div className={`mx-auto grid w-full max-w-screen-2xl min-w-0 gap-3 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] min-[960px]:px-5 ${sidebarOpen ? "min-[960px]:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]" : "min-[960px]:grid-cols-[3.25rem_minmax(0,1fr)]"}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 min-[960px]:col-span-2">{switcher}
+        {mapNotice && <p role="status" className="text-xs text-[var(--action)]">{mapNotice}</p>}
+      </div>
+      <section className={`min-w-0 space-y-2 min-[960px]:rounded-2xl min-[960px]:border min-[960px]:border-[var(--border)] min-[960px]:bg-[var(--panel)] min-[960px]:p-3 ${sidebarOpen ? "" : "min-[960px]:px-1"}`}>
+        <div className="hidden min-[960px]:flex min-[960px]:items-center min-[960px]:justify-between">
           {sidebarOpen && <h2 className="font-bold">ค้นหาสถานที่</h2>}
           <IconButton label={sidebarOpen ? "พับแถบสถานที่" : "เปิดแถบสถานที่"} aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
             {sidebarOpen ? <ChevronLeft size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
           </IconButton>
         </div>
-        <div className={`space-y-2 ${sidebarOpen ? "" : "lg:hidden"}`}>
+        <div className={`space-y-2 ${sidebarOpen ? "" : "min-[960px]:hidden"}`}>
           {controls}
-          {!q && scope === "all" && sort === "alphabetical" && sidebarOpen && wishCounts && <div className="hidden lg:block">
+          {!q && scope === "all" && sort === "alphabetical" && sidebarOpen && wishCounts && <div className="hidden min-[960px]:block">
             {Object.values(wishCounts).some(count => count > 0) && <button type="button" className="festival-tab px-3 text-xs" onClick={() => { setSort("popular"); switchView("list"); }}>ดูสถานที่ยอดนิยม</button>}
           </div>}
           {sidebarOpen || view === "map" ? list : null}
         </div>
       </section>
       <section className="min-w-0 space-y-2" aria-label="สำรวจสถานที่">
-        <div className="flex flex-wrap items-center justify-between gap-2">{switcher}
-          {mapNotice && <p role="status" className="text-xs text-[var(--action)]">{mapNotice}</p>}
-        </div>
-        <div className={`relative min-w-0 ${view === "map" ? "h-[max(340px,calc(100dvh-20rem))] lg:h-[max(540px,calc(100dvh-9rem))]" : view === null ? "md:h-[max(340px,calc(100dvh-20rem))] lg:h-[max(540px,calc(100dvh-9rem))]" : ""}`}>
+        <div className={`relative min-w-0 ${view === "map" ? "h-[max(340px,calc(100dvh-20rem))] min-[960px]:h-[max(540px,calc(100dvh-9rem))]" : view === null ? "md:h-[max(340px,calc(100dvh-20rem))] min-[960px]:h-[max(540px,calc(100dvh-9rem))]" : ""}`}>
           {view === null && <div role="status" className="absolute inset-0 hidden place-content-center gap-2 rounded-2xl bg-[var(--panel)] md:grid"><LoadingSpinner /> กำลังเปิดแผนที่…</div>}
           {openedMap && <div hidden={view !== "map"} className="absolute inset-0">
             <LocationMap locations={filtered} selectedId={selected.id} visible={view === "map"} camera={initialCamera} focus={focusRequest}
@@ -265,9 +270,9 @@ export function LocationPicker({ initialLocationId, countdown, wishCounts }: {
               onFallbackToList={reason => { setMapNotice(reason); setOpenedMap(false); setView("list"); }} />
           </div>}
           <div className={view === "map"
-            ? "absolute inset-x-2 bottom-2 max-h-[60%] overflow-y-auto overscroll-contain lg:left-auto lg:right-2 lg:max-h-[76%] lg:w-64"
-            : view === null ? "max-w-md md:absolute md:inset-x-2 md:bottom-2 md:max-h-[60%] md:max-w-none md:overflow-y-auto lg:left-auto lg:right-2 lg:max-h-[76%] lg:w-64"
-            : "max-w-md"}>
+            ? "absolute inset-x-2 bottom-2 max-h-[60%] overflow-y-auto overscroll-contain min-[960px]:left-auto min-[960px]:right-2 min-[960px]:max-h-[76%] min-[960px]:w-64"
+            : view === null ? "max-w-md md:absolute md:inset-x-2 md:bottom-2 md:max-h-[60%] md:max-w-none md:overflow-y-auto min-[960px]:left-auto min-[960px]:right-2 min-[960px]:max-h-[76%] min-[960px]:w-64"
+            : "w-full"}>
             <LocationPreview location={selected} destination={destination} wishes={wishCounts ? wishCounts[selected.id] ?? 0 : undefined}
               expanded={expanded || view === "list"} responsiveInitial={view === null} onToggle={() => setExpanded(!expanded)} onEnter={visit} />
           </div>

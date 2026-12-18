@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Music2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { Music2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { ATTACHMENT_AUDIO_CHANGE, claimAudioTab, isAttachmentPlaying, watchAudioTab } from "@/lib/client/attachmentPlayback";
 import { mediaTime, MUSIC_DEFAULTS, MUSIC_TRACKS, musicQueue, readMusicPreferences, writeMusicPreferences, type MusicPreferences, type RepeatMode } from "@/lib/client/musicPreferences";
 import { saveFireworkAudioPreferences, useFireworkAudioPreferences } from "@/lib/client/fireworkAudioPreferences";
@@ -17,7 +17,7 @@ const needsGesture = "แตะหน้าหรือกดเล่นเพ�
 
 export function HeaderMusicSlot() {
   const setSlot = useContext(MusicSlotContext);
-  return <div ref={setSlot} className="relative" />;
+  return <div ref={setSlot} className="relative size-11 shrink-0" />;
 }
 
 export function FestivalMusic({ children }: { children: ReactNode }) {
@@ -317,13 +317,11 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
       event.currentTarget.querySelector("summary")?.focus();
     }}>
       <summary aria-label="เพลงเทศกาล · Festival music"
-        className="ml-auto flex min-h-11 min-w-11 w-fit cursor-pointer list-none items-center justify-center gap-2 rounded-full border border-white/25 bg-[var(--night)] text-sm font-semibold text-[var(--text)] shadow-lg hover:bg-[var(--raised)] sm:px-3 [&::-webkit-details-marker]:hidden">
+        className="festival-icon-button cursor-pointer list-none text-[var(--action)] [&::-webkit-details-marker]:hidden">
         <Music2 size={17} aria-hidden="true" className="text-[var(--action)]" />
-        <span className="hidden sm:inline">เพลง</span>
-        <ChevronDown size={14} aria-hidden="true" className="hidden group-open:rotate-180 sm:block" />
       </summary>
       <section aria-label="ตัวเล่นเพลง · Music player"
-        className="festival-glass fixed inset-x-3 top-[calc(env(safe-area-inset-top)+3.65rem)] max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain p-4 text-[var(--text)] shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[min(22rem,calc(100vw-2rem))]">
+        className="festival-music-panel fixed z-50 inset-x-3 top-[calc(env(safe-area-inset-top)+3.65rem)] max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain p-4 text-[var(--text)] shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[min(22rem,calc(100vw-2rem))]">
         <header className="flex items-center gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-[var(--border)] bg-[var(--raised)] text-[var(--action)]">
             <Music2 size={19} aria-hidden="true" />
@@ -371,13 +369,18 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
             <span aria-hidden="true" className="w-10 text-right text-xs tabular-nums">{options.volume}%</span>
           </label>
         </div>
-        <div className="mt-2 grid gap-2">
-          <label htmlFor={trackField} className="text-xs text-[var(--muted)]">รายการเพลง · Playlist <span className="sr-only">· Select track</span></label>
+        <details className="festival-disclosure mt-2">
+          <summary className="text-sm">รายการเพลง · Playlist</summary>
+        <div className="grid gap-2 pb-3">
+          <label htmlFor={trackField} className="sr-only">เลือกเพลง · Select track</label>
           <select id={trackField} className={inputStyle} value={options.track} disabled={!ready} onChange={event => choose(Number(event.currentTarget.value), true)}>
             {MUSIC_TRACKS.map((track, index) =>
               <option key={track.src} value={index}>{track.title}</option>)}
           </select>
         </div>
+        </details>
+        <details className="festival-disclosure">
+          <summary className="text-sm">เสียงเอฟเฟกต์และพลุ · Effects and fireworks audio</summary>
         <label className="mt-2 flex min-h-11 items-center gap-2 text-xs text-[var(--muted)]">
           <span>เสียงเอฟเฟกต์ · Effects</span>
           <input type="range" min={0} max={100} value={options.effectsVolume} aria-valuetext={`${options.effectsVolume}%`}
@@ -402,6 +405,7 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
               className="min-w-0 flex-1 accent-[var(--action)]" />
           </label>
         </div>}
+        </details>
         {(status || waiting) && <p role="status" className="mt-2 text-xs">{waiting ? "พักเพลงระหว่างเล่นเสียงกิจกรรม · Paused for activity audio" : status}</p>}
       </section>
     </details>
@@ -432,7 +436,7 @@ function HomeMusicPlayer({ slot }: { slot: HTMLDivElement | null }) {
         } else skip(1, false);
       }} />
     {slot ? createPortal(controls, slot) : !path.startsWith("/countdown/") && (
-      <div className="fixed right-4 top-[calc(env(safe-area-inset-top)+.75rem)] z-40 sm:right-8">{controls}</div>
+      <div className="festival-music-fallback fixed right-4 top-[calc(env(safe-area-inset-top)+.75rem)] z-40 sm:right-8">{controls}</div>
     )}
   </>;
 }
